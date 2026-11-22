@@ -101,7 +101,6 @@ does not have — so every hook registered through it silently never fired.
 
 | | why |
 |---|---|
-| IceCream-Bash (`ic`/`icp`/…) | relies on `${!var}` indirection and `export -f`. |
 | bash-format completions, by default | `bashcompinit` bridges them, but it is a shim and a completion that reaches into `COMP_WORDS` can misbehave. Opt in with `LOADOUT_CFG_ZSH_ENABLE_BASHCOMPINIT=1`. The native ones (`uv`, `ruff`, `ty`) and zsh's own `_*` functions always load. |
 
 Starship, fzf and zoxide **do** all work — unlike tcsh, upstream ships real zsh

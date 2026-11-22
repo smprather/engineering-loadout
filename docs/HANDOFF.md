@@ -13,6 +13,29 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-11-21 (1): IceCream-Bash removed
+
+**Removed every live IceCream-Bash surface.** Deleted
+`envs/bash/global/icecream-bash/` (LICENSE, PROVENANCE, `ic.sh`) and
+`envs/bash/global/icecream-ext.sh`; dropped `LOADOUT_CFG_ENABLE_ICECREAM` from
+`config.sh`, the sourcing/`export -f` block from `bashrc`, the settings-table
+row, the tcsh/zsh "absent" rows, the AGENTS layout/config text, and the
+`env-shell-parity`/`docs-sync` exceptions. Historical entries (`docs/archive/`,
+`docs/superpowers/`) and Rich's unrelated `icecream` emoji name remain by
+policy. `payload/installed-sizes.json` (6421 artifacts) and
+`.content-manifest` regenerated; no payload files or registry entries existed.
+
+**Live cleanup.** Re-ran `loadout reinstall env-bash` against the real HOME;
+the `--dest-dir` form stages env-only configs, so it did not touch
+`~/.config/bash`. `~/.config/bash/global/icecream*` is gone, the switch is
+absent from `global/config.sh`, and the managed files are sealed 0444 again.
+Existing shells keep the already-loaded `ic`/`icp`/`ict`/`ictp` functions until
+`exec bash`; new shells never source them.
+
+**Gates.** T1 PASS; T2 318 s, 0 failures (with `XDG_DATA_HOME`/`XDG_BIN_HOME`
+unset as required on this host). No release cut; the next release picks this
+up.
+
 ## 2026-11-20 (1): issue #25 -- open-eda rebuilt at ed884cc; release 2026.11.10 staged
 
 **Issue #25 fixed** (`ac1730e`). `./build/update open-eda-file-tools` in

@@ -39,8 +39,6 @@ export LOADOUT_CFG_ENABLE_LINELIGHT="1"
 # it once per agent lifetime yourself. See docs/RELEASE.md for why the fixed
 # socket matters for release signing specifically.
 export LOADOUT_CFG_ENABLE_SSH_AGENT="0"
-# IceCream-Bash ic/icp/ict/ictp debug-print helpers
-export LOADOUT_CFG_ENABLE_ICECREAM="1"
 export LOADOUT_CFG_ENABLE_STARSHIP="1"
 export LOADOUT_CFG_STARSHIP_USERIDS_TO_HIGHLIGHT=""
 # wezterm shell integration: semantic zones, OSC 7 cwd reporting, and user

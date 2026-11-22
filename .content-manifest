@@ -3201,7 +3201,6 @@ sha256  b845bf00f7f7293e8ad578858c04092719372fdabc8d900221cd5e2abda637e9  payloa
 sha256  b845bf00f7f7293e8ad578858c04092719372fdabc8d900221cd5e2abda637e9  payload/treesitter/vendor/nvim-treesitter/runtime/queries/scheme/folds.scm
 sha256  b861c0288ce2fa56209a9a6412d2e066ac664b3873b89c26c9d8415e8e32996f  payload/python-loaded/wheels/sqlparse-0.6.0-py3-none-any.whl
 sha256  b877217a36d8279691f01568035ab75c96d46216232ac20c3e2cc2a8002077a3  payload/el8.x86_64.glibc2p28/lib64/libQt5XmlPatterns.so.5.bz2
-sha256  b8887b03bfe2c209713c6dc6f97a7a6a539a1af74f47e84a6a53cd9419c27f91  payload/installed-sizes.json
 sha256  b88e3a09c8d973abe3461ce5011451537ccd2055fa1ffd87e810b2a423b3d7b6  payload/treesitter/vendor/nvim-treesitter/tests/indent/julia/curly_expression.jl
 sha256  b89a86200cd6e48521cdf67f125243323d119491b67781f4d70a658c8433a404  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/snl/highlights.scm
 sha256  b89a86200cd6e48521cdf67f125243323d119491b67781f4d70a658c8433a404  payload/treesitter/vendor/nvim-treesitter/runtime/queries/snl/highlights.scm
@@ -3843,6 +3842,7 @@ sha256  e2234d79a1c0bc5f5ebf86cb42f1500ef5852e3766fbf3fd82454bee39df64cc  payloa
 sha256  e22c59d8352a41eeb53b82a24874483a1b75244e2609757f32c9c17dbf728da0  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/html/indents.scm
 sha256  e230dbdfc9066f731e0120d66b9f4d22f9b755b7af3eec35d76e3bb39169b11a  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/gstlaunch.lua
 sha256  e2640386040d985e57557d45037550e2668897c8d6aff41fd2825cfa51c23f39  payload/treesitter/vendor/nvim-treesitter/tests/indent/python/match_case.py
+sha256  e28672f0dbefa089c51d9e86629d8d73497a3c110944e57cf8357651c4c7ed2e  payload/installed-sizes.json
 sha256  e28e3e90c139df2482b9359eca1e7b5ea9d29836b3fdbe768a6f26e090647ecb  payload/treesitter/prebuilt/linux-x86_64-glibc/parser/hoon.so.bz2
 sha256  e29c04451e7cf9d19d1804eab0481af994556cd34de9fd8059e0d8689015c24c  payload/treesitter/vendor/nvim-treesitter/.github/PULL_REQUEST_TEMPLATE/new_language.md
 sha256  e29e739d63ca1796a6815f977e3e66056482cad0cb2a9d721420b01f3d63a940  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/snakemake/highlights.scm

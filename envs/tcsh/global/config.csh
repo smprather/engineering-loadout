@@ -5,7 +5,7 @@
 #
 # Deliberately omitted, because upstream ships no tcsh target for the thing they
 # control (see envs/tcsh/README.md): LOADOUT_CFG_ENABLE_FZF,
-# LOADOUT_CFG_ENABLE_ZOXIDE, LOADOUT_CFG_ENABLE_ICECREAM,
+# LOADOUT_CFG_ENABLE_ZOXIDE,
 # LOADOUT_CFG_ENABLE_WEZTERM_SHELL_INTEGRATION,
 # LOADOUT_CFG_PRESERVE_FUNCTIONS (csh has no functions to preserve).
 # Setting them here would be a variable nothing reads.

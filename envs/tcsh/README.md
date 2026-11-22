@@ -242,7 +242,6 @@ that only exists for bash/zsh/fish.
 | fzf keybindings (`Ctrl+T`, `Ctrl+R`, `Alt+C`) | `fzf --bash` / `--zsh` / `--fish` only. fzf itself works fine as a command. |
 | zoxide (`z` / `zi`) | `zoxide init` has no tcsh target. |
 | OSC 133 semantic zones | Needs a preexec framework (bash-preexec), which csh does not expose. OSC 7 cwd reporting IS carried, by `cwdcmd` (see above). |
-| IceCream-Bash (`ic`/`icp`/`ict`/`ictp`) | A bash function library that relies on `${!var}` indirect expansion and `export -f`. |
 
 **Starship IS supported.** The tcsh prompt used to be hand-rolled because
 `starship init` had no tcsh target — that stopped being true when the payload
