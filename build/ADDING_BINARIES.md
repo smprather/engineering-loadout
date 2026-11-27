@@ -7540,16 +7540,35 @@ delegation.
 
 ## xfce4-terminal 1.0.4 -- GTK3/VTE terminal (EL8 EPEL shanghai repack, added 2026-10-06)
 
-Upstream publishes source tarballs only, and a source build would mean building
-the whole Xfce stack; EPEL8 carries `xfce4-terminal-1.0.4-1.el8` built against
-EL8's GTK3/VTE, so this is an RPM repack (same technique as mate-terminal /
-Xephyr / firefox).
+Upstream publishes source tarballs only, and a source build used to mean
+building the whole Xfce stack; EPEL8 carries `xfce4-terminal-1.0.4-1.el8`
+built against EL8's GTK3/VTE, so the original path is an RPM repack (same
+technique as mate-terminal / Xephyr / firefox).
 
-**Build:** `build/build-xfce4-terminal.sh --tag 1.0.4` in the EL8 container.
-The script `dnf download`s the pinned NVR plus every consumed lib-provider RPM
-(no root, no system install), extracts with `rpm2cpio | cpio`, then
-strip -> patchelf -> bzip2. `EPEL_RELEASE=1.el8` is pinned at the top -- bump it
-deliberately. Lib-provider NVRs are recorded but not pinned (same as Xephyr).
+**Build (binary repack):** `build/build-xfce4-terminal.sh --tag 1.0.4` in the
+EL8 container. The script `dnf download`s the pinned NVR plus every consumed
+lib-provider RPM (no root, no system install), extracts with `rpm2cpio | cpio`,
+then strip -> patchelf -> bzip2. `EPEL_RELEASE=1.el8` is pinned at the top --
+bump it deliberately. Lib-provider NVRs are recorded but not pinned.
+
+**Build (local source, 2026-11-27):** `build/build-xfce4-terminal.sh --tag 1.0.4
+--source`. The checked-out pinned source lives at
+`~/xfce4-terminal-1.0.4/xfce4-terminal-1.0.4` (the SRPM, tarball, spec and
+checksums sit beside it). `build/sync-xfce4-terminal-src` copies it into
+`~/.cache/loadout-build/xfce4-terminal-src`, which `build-shell` mounts as
+`/cache/xfce4-terminal-src`; the script builds a throwaway copy with
+`./configure --prefix=/usr` + `make install DESTDIR=...` (a stage prefix bakes
+its own path into the ELF and fails stage-verify), applies
+`build/xfce4-terminal/*.patch`, and takes ONLY the binary from that build.
+Support libs still come from the pinned EPEL RPMs, so the SONAME closure is
+unchanged. `PROVENANCE` records the local path, tree SHA and patch list.
+
+`build/xfce4-terminal/0001-keep-window-size-on-font-change.patch` fixes the
+font/zoom behavior: `terminal_screen_update_font()` used to hold grid_w/grid_h
+fixed and resize the window; the patch captures the old cell size, converts the
+old terminal pixel area to a new row/column count after the font change, and
+lets `terminal_screen_force_resize_window()` keep the window pixels steady.
+
 
 **Payload:** `bin/xfce4-terminal` (prefix-deriving launcher composed from
 `build/gui-wrapper-env.sh` + `build/gtk3-launcher-env.sh`, like mate-terminal) +

@@ -1,0 +1,29 @@
+#!/bin/sh
+# Copy the local xfce4-terminal source checkout into the persistent build
+# cache, where build/build-shell exposes it to the EL8 container as /cache.
+#
+# Usage (host):
+#   build/sync-xfce4-terminal-src [SRC_DIR]
+#
+# Default SRC_DIR: ~/xfce4-terminal-1.0.4/xfce4-terminal-1.0.4
+# Default destination: ~/.cache/loadout-build/xfce4-terminal-src
+# Override with LOADOUT_XFCE4_SRC_CACHE.
+set -eu
+
+SRC=${1:-"$HOME/xfce4-terminal-1.0.4/xfce4-terminal-1.0.4"}
+DST=${LOADOUT_XFCE4_SRC_CACHE:-"$HOME/.cache/loadout-build/xfce4-terminal-src"}
+
+[ -f "$SRC/configure" ] || {
+    echo "sync-xfce4-terminal-src: no configure in $SRC" >&2
+    echo "  Point this at the extracted xfce4-terminal-1.0.4 source tree." >&2
+    exit 1
+}
+
+mkdir -p "$(dirname "$DST")"
+rm -rf "$DST"
+mkdir -p "$DST"
+cp -a "$SRC/." "$DST/"
+
+echo "synced $SRC -> $DST"
+printf '  source sha256: '
+( cd "$DST" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | awk '{print $1}' )

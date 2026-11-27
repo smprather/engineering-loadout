@@ -13,6 +13,35 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-11-27 (1): xfce4-terminal now built from a local source checkout
+
+**Preparation for pulling xfce4-terminal from source.** The pinned
+`xfce4-terminal-1.0.4-1.el8` SRPM was extracted to
+`~/xfce4-terminal-1.0.4/` (upstream tree, tarball, spec, original SRPM,
+`SHA256SUMS`, `README.loadout`). The EPEL binary repack remains the default;
+`build/build-xfce4-terminal.sh --tag 1.0.4 --source` now builds ONLY the binary
+from that tree. `build/sync-xfce4-terminal-src` copies it into the persistent
+build cache (`/cache/xfce4-terminal-src` in the container). `Dockerfile` now
+carries the Xfce/VTE `-devel` packages. The binary is configured with a neutral
+`/usr` prefix + `DESTDIR` (a stage prefix bakes into the ELF and fails
+stage-verify); support libs still come from the pinned EPEL RPMs, so the
+SONAME closure is unchanged. `PROVENANCE` records the local path, tree SHA and
+patch list.
+
+**Zoom behavior patch.** `build/xfce4-terminal/0001-keep-window-size-on-font-change.patch`
+changes `terminal_screen_update_font()` to convert the old terminal pixel area
+into a new row/column count at the new cell size, so zoom changes rows/columns
+while the window pixel size stays fixed. xfce4-terminal has no config key for
+this; MATE Terminal, Konsole and QTerminal have none either. Patches apply to
+a throwaway copy; the local checkout is not modified. A behavioral test for
+the grid change is still to be written.
+
+**Verified:** in-container source build applied the patch, passed the NEEDED
+closure check, had no embedded build prefix, reported `xfce4-terminal 1.0.4`
+and mapped a window under Xvfb. Payload chain (strip -> sizes -> manifest ->
+both `--check` modes) green; T1 PASS; `tests/install-open-eda-file-tools`
+PASS. No release cut.
+
 ## 2026-11-21 (1): IceCream-Bash removed
 
 **Removed every live IceCream-Bash surface.** Deleted

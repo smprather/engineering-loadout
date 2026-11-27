@@ -67,8 +67,16 @@
 # the script writes build/xfce4-terminal/PROVENANCE recording every source RPM
 # NVR it actually consumed.
 #
+# --source switches the BINARY to a local source build. The source must be in
+# the container's /cache mount (default /cache/xfce4-terminal-src), synced from
+# the host with build/sync-xfce4-terminal-src. Patches in
+# build/xfce4-terminal/*.patch are applied to a throwaway copy; the local tree
+# is never modified. Support libraries still come from the pinned EPEL RPMs so
+# the SONAME closure is unchanged.
+#
 # Usage (run from any directory, inside the EL8 build container):
 #   ./build/build-xfce4-terminal.sh --tag 1.0.4
+#   ./build/build-xfce4-terminal.sh --tag 1.0.4 --source
 #
 # Then, as for every payload change:
 #   ./build/strip-all-elf-binaries
@@ -133,13 +141,17 @@ libSM.so.6 libICE.so.6"
 # Never bundled -- must match the host's ld-linux exactly (see AGENTS.md).
 base_libs="libc.so.6 libm.so.6 libpthread.so.0 libdl.so.2 librt.so.1 libgcc_s.so.1"
 
-tag=""
+source_mode=0
+SOURCE_SRC="${LOADOUT_XFCE4_TERMINAL_SRC:-/cache/xfce4-terminal-src}"
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --tag)
             shift
             [ "$#" -gt 0 ] || { echo "missing value for --tag" >&2; exit 2; }
             tag="$1"
+            ;;
+        --source)
+            source_mode=1
             ;;
         -h|--help)
             sed -n '2,/^$/p' "$0"
@@ -170,6 +182,16 @@ case "$tag" in
 esac
 
 loadout_require_cmds dnf rpm2cpio cpio bzip2 objdump readelf strip
+if [ "$source_mode" -eq 1 ]; then
+    loadout_require_cmds gcc make pkg-config patch sha256sum
+    [ -f "$SOURCE_SRC/configure" ] || {
+        echo "ERROR: no configure in $SOURCE_SRC" >&2
+        echo "  Sync the local checkout first: build/sync-xfce4-terminal-src" >&2
+        echo "  (or set LOADOUT_XFCE4_TERMINAL_SRC to a container-visible path)." >&2
+        exit 1
+    }
+    SOURCE_SHA=$(cd "$SOURCE_SRC" && find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | awk '{print $1}')
+fi
 
 PATCHELF="${LOADOUT_PATCHELF:-$HOME/.local/bin/patchelf}"
 [ -x "$PATCHELF" ] || PATCHELF="$(command -v patchelf || true)"
@@ -222,25 +244,30 @@ trap cleanup EXIT INT TERM
 
 mkdir -p "$STAGE/bin" "$STAGE/lib64" "$STAGE/rpm" "$STAGE/rpm-libs"
 
-# --- acquire the pinned xfce4-terminal RPM ----------------------------------
-echo "==> Downloading $EXPECTED_NVR ..."
-( cd "$STAGE/rpm" && dnf download "$EXPECTED_NVR" >/dev/null 2>&1 ) || {
-    echo "ERROR: dnf download $EXPECTED_NVR failed (no such build in the repos?)." >&2
-    echo "  Check: dnf list --available $RPM_NAME" >&2
-    exit 1
-}
-RPM_PATH="$STAGE/rpm/$EXPECTED_BASENAME"
-[ -f "$RPM_PATH" ] || {
-    # dnf may have chosen a different release than EPEL_RELEASE. Never guess:
-    # a different release is a different build and must be pinned deliberately.
-    echo "ERROR: expected $EXPECTED_BASENAME, got:" >&2
-    ls "$STAGE/rpm" >&2
-    echo "  EPEL moved or added a release. Bump EPEL_RELEASE in this script (and" >&2
-    echo "  re-verify) rather than shipping an unpinned build." >&2
-    exit 1
-}
-RPM_NVR=$(basename "$RPM_PATH" .rpm)
-echo "==> Confirmed RPM: $RPM_NVR"
+# --- acquire the pinned xfce4-terminal RPM (binary-repack mode only) --------
+RPM_NVR=""
+if [ "$source_mode" -eq 0 ]; then
+    echo "==> Downloading $EXPECTED_NVR ..."
+    ( cd "$STAGE/rpm" && dnf download "$EXPECTED_NVR" >/dev/null 2>&1 ) || {
+        echo "ERROR: dnf download $EXPECTED_NVR failed (no such build in the repos?)." >&2
+        echo "  Check: dnf list --available $RPM_NAME" >&2
+        exit 1
+    }
+    RPM_PATH="$STAGE/rpm/$EXPECTED_BASENAME"
+    [ -f "$RPM_PATH" ] || {
+        # dnf may have chosen a different release than EPEL_RELEASE. Never guess:
+        # a different release is a different build and must be pinned deliberately.
+        echo "ERROR: expected $EXPECTED_BASENAME, got:" >&2
+        ls "$STAGE/rpm" >&2
+        echo "  EPEL moved or added a release. Bump EPEL_RELEASE in this script (and" >&2
+        echo "  re-verify) rather than shipping an unpinned build." >&2
+        exit 1
+    }
+    RPM_NVR=$(basename "$RPM_PATH" .rpm)
+    echo "==> Confirmed RPM: $RPM_NVR"
+else
+    echo "==> Source mode: binary from $SOURCE_SRC (sha256 $SOURCE_SHA)"
+fi
 
 # --- acquire the lib provider RPMs -----------------------------------------
 # --arch x86_64 keeps dnf from dragging the 32-bit build down; a plain
@@ -260,12 +287,36 @@ for pkg in $LIB_PKGS; do
     CONSUMED_LIB_NVRS="$CONSUMED_LIB_NVRS $(basename "$p" .rpm)"
 done
 
-# --- extract xfce4-terminal -------------------------------------------------
-echo "==> Extracting $RPM_NVR ..."
-( cd "$STAGE" && rpm2cpio "$RPM_PATH" | cpio -idm --quiet )
-
-SRC_BIN="$STAGE/usr/bin/$PKG_NAME"
-[ -f "$SRC_BIN" ] || { echo "ERROR: usr/bin/$PKG_NAME not in $RPM_NVR" >&2; exit 1; }
+# --- obtain the binary -----------------------------------------------------
+if [ "$source_mode" -eq 1 ]; then
+    echo "==> Building from local source ..."
+    BUILD_SRC="$STAGE/src"
+    mkdir -p "$BUILD_SRC"
+    cp -a "$SOURCE_SRC/." "$BUILD_SRC/"
+    for patch_file in "$REPO"/build/xfce4-terminal/*.patch; do
+        [ -f "$patch_file" ] || continue
+        echo "    applying $(basename "$patch_file")"
+        patch -d "$BUILD_SRC" -p1 --forward < "$patch_file"
+    done
+    (
+        cd "$BUILD_SRC"
+        # A neutral /usr prefix is what the EPEL RPM bakes in. Using the stage
+        # path here would embed it in the binary and fail stage-verify.
+        ./configure --prefix=/usr
+        make -j"$(nproc 2>/dev/null || echo 8)"
+        make install DESTDIR="$STAGE/install"
+    ) >"$STAGE/build.log" 2>&1 || {
+        echo "ERROR: source build failed; last 60 lines:" >&2
+        tail -60 "$STAGE/build.log" >&2
+        exit 1
+    }
+    SRC_BIN="$STAGE/install/usr/bin/$PKG_NAME"
+else
+    echo "==> Extracting $RPM_NVR ..."
+    ( cd "$STAGE" && rpm2cpio "$RPM_PATH" | cpio -idm --quiet )
+    SRC_BIN="$STAGE/usr/bin/$PKG_NAME"
+fi
+[ -f "$SRC_BIN" ] || { echo "ERROR: $PKG_NAME binary not produced" >&2; exit 1; }
 
 cp "$SRC_BIN" "$STAGE/bin/$PKG_NAME.bin"
 chmod 755 "$STAGE/bin/$PKG_NAME.bin"
@@ -535,13 +586,21 @@ PROV="$PROV_DIR/PROVENANCE"
     echo "# Written by build/build-xfce4-terminal.sh on $(date -u +%Y-%m-%dT%H:%M:%SZ)."
     echo "# Do not edit by hand; the script overwrites this on each build."
     echo ""
-    echo "Source:       EL8 EPEL RPMs (${ARCH} only), pinned by --tag + EPEL_RELEASE"
+    if [ "$source_mode" -eq 1 ]; then
+        echo "Source:       local source $SOURCE_SRC (tree sha256 $SOURCE_SHA)"
+        echo "              support libs: EL8 EPEL RPMs (${ARCH} only)"
+        echo "Patches:      $(cd "$REPO/build/xfce4-terminal" && ls *.patch 2>/dev/null | tr '\n' ' ')"
+    else
+        echo "Source:       EL8 EPEL RPMs (${ARCH} only), pinned by --tag + EPEL_RELEASE"
+    fi
     echo "Platform:     ${PLATFORM}"
     echo "Version:      ${tag}"
     echo "Built:        $(date -u +%Y-%m-%d)"
     echo ""
     echo "Consumed RPM NVRs:"
-    echo "  ${RPM_NVR}"
+    if [ -n "$RPM_NVR" ]; then
+        echo "  ${RPM_NVR}"
+    fi
     for nvr in $CONSUMED_LIB_NVRS; do
         echo "  ${nvr}"
     done

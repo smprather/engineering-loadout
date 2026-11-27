@@ -1,13 +1,14 @@
-# Written by build/build-xfce4-terminal.sh on 2026-11-18T18:45:05Z.
+# Written by build/build-xfce4-terminal.sh on 2026-11-27T18:17:11Z.
 # Do not edit by hand; the script overwrites this on each build.
 
-Source:       EL8 EPEL RPMs (x86_64 only), pinned by --tag + EPEL_RELEASE
+Source:       local source /cache/xfce4-terminal-src (tree sha256 0e111d8360adda3f680041a066a82971f621ea24299e2fbb8872f08d52c763e9)
+              support libs: EL8 EPEL RPMs (x86_64 only)
+Patches:      0001-keep-window-size-on-font-change.patch 
 Platform:     el8.x86_64.glibc2p28
 Version:      1.0.4
-Built:        2026-11-18
+Built:        2026-11-27
 
 Consumed RPM NVRs:
-  xfce4-terminal-1.0.4-1.el8.x86_64
   libxfce4ui-4.16.0-2.el8.x86_64
   libxfce4util-4.16.0-4.el8.x86_64
   xfconf-4.16.0-1.el8.x86_64

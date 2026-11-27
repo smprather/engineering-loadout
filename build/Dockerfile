@@ -143,6 +143,10 @@ RUN dnf install -y -q epel-release \
         libxcb-devel libSM-devel libICE-devel cups-devel \
         libxkbcommon-devel libxkbcommon-x11-devel sqlite-devel \
         gtk3-devel krb5-devel cyrus-sasl-devel \
+        # xfce4-terminal source-build mode (build/build-xfce4-terminal.sh
+        # --source): configure needs these Xfce/VTE devel pkg-config files.
+        libxfce4ui-devel libxfce4util-devel xfconf-devel vte291-devel \
+        intltool desktop-file-utils \
         qt5-qtbase-devel qt5-qtsvg-devel qt5-qttools-devel \
         qt5-qtxmlpatterns-devel \
         # Per-target prerequisites absorbed from build-*.sh headers (the

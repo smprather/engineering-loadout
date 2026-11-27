@@ -1,0 +1,43 @@
+--- a/terminal/terminal-screen.c
++++ b/terminal/terminal-screen.c
+@@ -2862,6 +2862,8 @@
+   gchar                *font_name = NULL;
+   PangoFontDescription *font_desc;
+   glong                 grid_w = 0, grid_h = 0;
++  glong                 old_char_w = 0, old_char_h = 0;
++  glong                 new_char_w = 0, new_char_h = 0;
+   GSettings            *settings;
+   XfconfChannel        *channel;
+   gdouble               font_scale = PANGO_SCALE_MEDIUM;
+@@ -2926,7 +2928,10 @@
+     }
+ 
+   if (gtk_widget_get_realized (GTK_WIDGET (screen)))
+-    terminal_screen_get_size (screen, &grid_w, &grid_h);
++    {
++      terminal_screen_get_size (screen, &grid_w, &grid_h);
++      terminal_screen_get_geometry (screen, &old_char_w, &old_char_h, NULL, NULL);
++    }
+ 
+   if (G_LIKELY (font_name != NULL))
+     {
+@@ -2946,6 +2951,19 @@
+   vte_terminal_set_cell_width_scale (VTE_TERMINAL (screen->terminal), cell_width_scale);
+   vte_terminal_set_cell_height_scale (VTE_TERMINAL (screen->terminal), cell_height_scale);
+ 
++  /* Keep the window's pixel size: translate the old terminal area into a new
++   * grid at the new cell size, so zoom changes rows/columns, not pixels. */
++  if (old_char_w > 0 && old_char_h > 0 && grid_w > 0 && grid_h > 0)
++    {
++      terminal_screen_get_geometry (screen, &new_char_w, &new_char_h, NULL, NULL);
++      if (new_char_w > 0 && new_char_h > 0)
++        {
++          grid_w = MAX (2, (grid_w * old_char_w) / new_char_w);
++          grid_h = MAX (2, (grid_h * old_char_h) / new_char_h);
++          vte_terminal_set_size (VTE_TERMINAL (screen->terminal), grid_w, grid_h);
++        }
++    }
++
+   /* update window geometry it required (not needed for drop-down) */
+   if (TERMINAL_IS_WINDOW (toplevel) && !terminal_window_is_drop_down (TERMINAL_WINDOW (toplevel)) && grid_w > 0 && grid_h > 0)
+     terminal_screen_force_resize_window (screen, GTK_WINDOW (toplevel), grid_w, grid_h);
