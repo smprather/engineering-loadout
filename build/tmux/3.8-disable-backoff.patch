@@ -7,7 +7,7 @@
 +	{ .name = "disable-backoff",
 +	  .type = OPTIONS_TABLE_FLAG,
 +	  .scope = OPTIONS_TABLE_SERVER,
-+	  .default_num = 0,
++	  .default_num = 1,
 +	  .text = "Whether to disable output backoff for slow clients."
 +	},
 +

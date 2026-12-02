@@ -207,7 +207,6 @@ sha256  0cbd57c368113b6af493830edcd010e8fe7a9a82726f2e726527ed59a664cd61  payloa
 sha256  0cc9651013ba9bb73bcc46853baa3694d6c67d2fecd283a3db54c42aa724bb81  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/terraform.lua
 sha256  0cd875c190e1f677f02154aa729f292c342b854c447db50fcb8e5095cf149f4a  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/hyprlang/highlights.scm
 sha256  0cd875c190e1f677f02154aa729f292c342b854c447db50fcb8e5095cf149f4a  payload/treesitter/vendor/nvim-treesitter/runtime/queries/hyprlang/highlights.scm
-sha256  0ce639d956604a53283052d22b1ec65f66c70b126d2e922cc6b20783b2cd36f6  payload/el8.x86_64.glibc2p28/bin/tmux.bz2
 sha256  0cf125b035a8df384f9d8c7399757fac36f2b96a3d8f694e2ea769aadb9f6a42  payload/treesitter/vendor/nvim-treesitter/tests/indent/ql/module.ql
 sha256  0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3  payload/el8.x86_64.glibc2p28/wheels/urllib3-2.8.0-py3-none-any.whl
 sha256  0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3  payload/python-loaded/wheels/urllib3-2.8.0-py3-none-any.whl
@@ -3186,6 +3185,7 @@ sha256  b7db0e44c277942d304b4bb3274a64eb44ef9802a52ed3926869c21aff9618a2  payloa
 sha256  b7e88d14a062d34a43baf8a19c359c4db4b88a56361c282f69341e6b94b920cf  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/enforce/locals.scm
 sha256  b7e88d14a062d34a43baf8a19c359c4db4b88a56361c282f69341e6b94b920cf  payload/treesitter/vendor/nvim-treesitter/runtime/queries/enforce/locals.scm
 sha256  b807054a9eabcf7e6b1966f8c1bb7785fa0bb14e996351f0dce1f4fc62ec6e18  payload/el8.x86_64.glibc2p28/runtime/rust.tar.bz2.part-003
+sha256  b80e1af2af4d5da3e28201501e6d86d2ea03d02e8729ae174f5e778482e44209  payload/installed-sizes.json
 sha256  b81414faebf94e2931e6620e12dde73cf777f0ffef1ee10399484266bab2e328  payload/treesitter/vendor/nvim-treesitter/runtime/queries/blade/folds.scm
 sha256  b81573e3edf5352019b850a507787458a42b1dd09f5ec9b16c53e6bc56ffcede  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/http/injections.scm
 sha256  b81573e3edf5352019b850a507787458a42b1dd09f5ec9b16c53e6bc56ffcede  payload/treesitter/vendor/nvim-treesitter/runtime/queries/http/injections.scm
@@ -3613,7 +3613,6 @@ sha256  d30f13d6fc9f66967bca57dc57ff8616c080bdceb2aac4c4941faf173729ea15  payloa
 sha256  d323ce64cb7b713f0c9ae5f72e3fc0a27ac10e646669fe6d72c30dc3c5b781a1  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/ninja/folds.scm
 sha256  d323ce64cb7b713f0c9ae5f72e3fc0a27ac10e646669fe6d72c30dc3c5b781a1  payload/treesitter/vendor/nvim-treesitter/runtime/queries/ninja/folds.scm
 sha256  d33192282aa0622f69d5eee011734d7005d0826cf9992649f95cf81c24329a32  payload/el8.x86_64.glibc2p28/lib64/libClpSolver.so.1.bz2
-sha256  d35e491bab8a1d824746384ffbce6ecfa014b96770f363ebbfba2d0f1148adec  payload/installed-sizes.json
 sha256  d3768d241d51a539132edcbe5e7b3a90d0747753745430a1c1b62e506184491f  payload/treesitter/vendor/nvim-treesitter/tests/indent/php/issue-6888.php
 sha256  d37acae9420be1bf5805ea6ca091d7eb20343190fe33df2fc85ad5afc84a78b9  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/html_tags.lua
 sha256  d384432be9fe066f6ef103e87288e4a797847189bdc414f977be71043d1cb0cf  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/dart/folds.scm
@@ -4529,6 +4528,7 @@ sha256  fcb7f47f6ed1fefcc7c9dfc5b46e3c7d43f16a562e6d92fe4aad4963435c276f  payloa
 sha256  fcda5a3c9491785a3db6656e9a6b57cb4e8ebd6be1ded94a4ff3cec4e0c0910e  payload/treesitter/prebuilt/linux-x86_64-glibc/parser/gap.so.bz2
 sha256  fd138518aa623659907ab724473651c312c36c6e396f0d6a9153b4108e6dc77e  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/wgsl.lua
 sha256  fd2738a89c6862069b825745aebc7e23fdc6583f01e0b6f6a1cfeec70018b644  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/usd.lua
+sha256  fd2bf26bebea1249e79f8986e93240488c5543fc9ba153eac7b90c795c47fbc9  payload/el8.x86_64.glibc2p28/bin/tmux.bz2
 sha256  fd69ef19c8f1180063532fe73b3dcbdc7f9cc25861d690effa33a27c47f46afd  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/facility.lua
 sha256  fd88cb919d82f0332510d2f0f87f758060c91e5d34cf365821cdeb9fce838f9a  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/pug/injections.scm
 sha256  fd88cb919d82f0332510d2f0f87f758060c91e5d34cf365821cdeb9fce838f9a  payload/treesitter/vendor/nvim-treesitter/runtime/queries/pug/injections.scm

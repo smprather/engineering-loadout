@@ -17334,3 +17334,9 @@
 2026-11-27T18:18:48Z	test:security-pipeline	1	PASS	mode=build
 2026-11-27T18:18:49Z	test:total	47	PASS	flags=--fast skipped=0
 2026-12-02T20:16:34Z	build:build-tmux.sh	38	PASS	build-shell
+2026-12-02T20:51:04Z	build:build-tmux.sh	4	FAIL	build-shell
+2026-12-02T20:51:19Z	build:build-tmux.sh --tag 3.8	1	FAIL	build-shell
+2026-12-02T20:51:37Z	build:build-tmux.sh --tag 3.8	3	FAIL	build-shell
+2026-12-02T20:51:50Z	build:shell	2	FAIL	build-shell
+2026-12-02T20:51:56Z	build:shell	2	PASS	build-shell
+2026-12-02T20:54:18Z	build:build-tmux.sh --tag 3.8	38	PASS	build-shell
