@@ -68,6 +68,19 @@ if ! git rev-parse "$tag" >/dev/null 2>&1; then
     git fetch --tags
 fi
 git checkout "$tag"
+# Apply loadout patches carried in build/tmux/<tag>-*.patch, in name order.
+# See build/tmux/3.8-disable-backoff.patch for the tmux 3.8 backoff fix.
+PATCH_DIR="$REPO/build/tmux"
+if [ -d "$PATCH_DIR" ]; then
+    for patch_file in "$PATCH_DIR/${tag}-"*.patch; do
+        [ -f "$patch_file" ] || continue
+        echo "Applying patch: $(basename "$patch_file")"
+        patch -p1 --forward <"$patch_file" >/dev/null 2>&1 || {
+            echo "ERROR: patch $(basename "$patch_file") failed to apply" >&2
+            exit 1
+        }
+    done
+fi
 
 if [ "$clean" -eq 1 ]; then
     [ -f Makefile ] && make distclean || true

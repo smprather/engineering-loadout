@@ -1,0 +1,61 @@
+--- a/options-table.c
++++ b/options-table.c
+@@ -381,6 +381,13 @@
+ 	  .text = "Default for the 'TERM' environment variable."
+ 	},
+
++	{ .name = "disable-backoff",
++	  .type = OPTIONS_TABLE_FLAG,
++	  .scope = OPTIONS_TABLE_SERVER,
++	  .default_num = 0,
++	  .text = "Whether to disable output backoff for slow clients."
++	},
++
+ 	{ .name = "editor",
+ 	  .type = OPTIONS_TABLE_STRING,
+ 	  .scope = OPTIONS_TABLE_SERVER,
+--- a/tmux.h
++++ b/tmux.h
+@@ -1821,6 +1821,7 @@
+ #define TTY_WAITBG 0x4000
+ #define TTY_BRACKETPASTE 0x8000
+ #define TTY_HAVESYNC 0x10000
++#define TTY_NOBACKOFF 0x20000
+ #define TTY_ALL_REQUEST_FLAGS \
+ 	(TTY_HAVEDA|TTY_HAVEDA2|TTY_HAVEXDA|TTY_HAVESYNC)
+ 	int		 flags;
+--- a/tty.c
++++ b/tty.c
+@@ -224,7 +224,7 @@
+ 
+ 	if (size == 0)
+ 		tty->flags &= ~TTY_NOBLOCK;
+-	else if (tty->flags & TTY_NOBLOCK)
++	if (tty->flags & (TTY_NOBLOCK|TTY_NOBACKOFF))
+ 		return (0);
+
+ 	if (size < TTY_BLOCK_START(tty))
+@@ -285,6 +285,10 @@
+ 	tty->flags |= TTY_OPENED;
+
+ 	tty->flags &= ~(TTY_NOCURSOR|TTY_FREEZE|TTY_BLOCK|TTY_TIMER);
++	if (options_get_number(global_options, "disable-backoff"))
++		tty->flags |= TTY_NOBACKOFF;
++	else
++		tty->flags &= ~TTY_NOBACKOFF;
+ 
+ 	event_set(&tty->event_in, c->fd, EV_PERSIST|EV_READ,
+ 	    tty_read_callback, tty);
+--- a/tmux.1
++++ b/tmux.1
+@@ -4892,6 +4892,10 @@
+ .Ql screen ,
+ .Ql tmux
+ or a derivative of them.
++.It Xo Ic disable\-backoff
++.Op Cm on | off
++.Xc
++Disable output backoff for slow clients.
+ .It Ic escape\-time Ar time
+ Set the time in milliseconds for which
+ .Nm
