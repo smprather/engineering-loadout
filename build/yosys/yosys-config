@@ -49,7 +49,7 @@ prefix=$(CDPATH= cd -- "$(dirname -- "$script")/.." && pwd) || exit 1
 
 cxx=${CXX:-g++}
 # shellcheck disable=SC2089  # embedded quotes are intentional: config-script tokens
-cxxflags="-std=c++20 -fPIC -D_YOSYS_ -DYOSYS_VER=\"0.68+post\" -DYOSYS_MAJOR=0 -DYOSYS_MINOR=68 -DYOSYS_COMMIT= -I${prefix}/share/yosys/include"
+cxxflags="-std=c++20 -fPIC -D_YOSYS_ -DYOSYS_VER=\"0.71+post\" -DYOSYS_MAJOR=0 -DYOSYS_MINOR=71 -DYOSYS_COMMIT= -I${prefix}/share/yosys/include"
 linkflags="-fPIC"
 ldflags="-fPIC"
 libs=""

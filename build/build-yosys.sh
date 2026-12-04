@@ -14,7 +14,7 @@
 #   # builds bison 3.8.2 itself -- see step 5.
 #
 # Usage (run from any directory):
-#   ./build/build-yosys.sh --tag v0.68
+#   ./build/build-yosys.sh --tag v0.71
 
 set -eu
 
@@ -40,11 +40,11 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 
-loadout_require_tag "$tag" "$0" "$RELEASES_URL" "v0.68"
+loadout_require_tag "$tag" "$0" "$RELEASES_URL" "v0.71"
 loadout_enable_gcc_toolset
 loadout_require_cmds curl tar cmake make gcc g++ flex bzip2 strip readelf python3
 
-version=${tag#v}  # v0.68 -> 0.68
+version=${tag#v}  # v0.71 -> 0.71
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/build-yosys-XXXXXX")
 # Version-scoped install prefix so successive builds cannot contaminate each
@@ -116,7 +116,7 @@ fi
 # ---------------------------------------------------------------------------
 # Step 7: build with CMake.
 #
-# v0.68 uses CMake; there is no top-level Makefile and `make config-gcc`
+# v0.71 uses CMake; there is no top-level Makefile and `make config-gcc`
 # no longer exists. Do not try either.
 # ---------------------------------------------------------------------------
 echo "==> Building Yosys (this takes several minutes) ..."
@@ -217,6 +217,7 @@ PYOSYS_VERSION="${YOSYS_PYOSYS_VERSION:-$version}"
 # verification -- add the pin when adding the version.
 case "$PYOSYS_VERSION" in
     0.69) PYOSYS_SHA256="c357596079333319795925dcd76babd257f306b4a9cfbb598335c4cc7f680147" ;;
+    0.71) PYOSYS_SHA256="57558913c237773fd489bd23f83929b76ab091fb70b3a80d6feda9230481849c" ;;
     *)    PYOSYS_SHA256="" ;;
 esac
 PYOSYS_WHEEL="$REPO/payload/$(basename "$PLATFORM_DIR")/wheels/pyosys-${PYOSYS_VERSION}-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"

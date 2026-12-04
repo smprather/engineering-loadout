@@ -17340,3 +17340,21 @@
 2026-12-02T20:51:50Z	build:shell	2	FAIL	build-shell
 2026-12-02T20:51:56Z	build:shell	2	PASS	build-shell
 2026-12-02T20:54:18Z	build:build-tmux.sh --tag 3.8	38	PASS	build-shell
+2026-12-04T16:54:10Z	build:build-yosys.sh --tag v0.71	535	PASS	build-shell
+2026-12-04T16:54:49Z	build:shell	1	FAIL	build-shell
+2026-12-04T16:54:56Z	build:shell	1	PASS	build-shell
+2026-12-04T16:55:10Z	build:shell	1	PASS	build-shell
+2026-12-04T16:55:22Z	build:shell	2	PASS	build-shell
+2026-12-04T16:55:32Z	build:shell	2	PASS	build-shell
+2026-12-04T16:55:42Z	build:shell	1	PASS	build-shell
+2026-12-04T16:55:51Z	build:shell	1	PASS	build-shell
+2026-12-04T16:56:17Z	build:shell	1	PASS	build-shell
+2026-12-04T16:56:28Z	build:shell	3	PASS	build-shell
+2026-12-04T16:56:59Z	build:shell	2	PASS	build-shell
+2026-12-04T16:57:12Z	build:shell	1	PASS	build-shell
+2026-12-04T16:57:23Z	build:shell	2	PASS	build-shell
+2026-12-04T16:57:33Z	build:shell	1	PASS	build-shell
+2026-12-04T16:57:51Z	build:shell	4	PASS	build-shell
+2026-12-04T16:58:13Z	build:shell	3	PASS	build-shell
+2026-12-04T16:58:21Z	build:shell	0	FAIL	build-shell
+2026-12-04T16:58:36Z	build:shell	4	FAIL	build-shell
