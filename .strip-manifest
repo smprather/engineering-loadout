@@ -483,6 +483,7 @@ tar-meta  20725924  1786646654  payload/el8.x86_64.glibc2p28/runtime/helix.tar.b
 tar-meta  1891503  1786420088  payload/el8.x86_64.glibc2p28/runtime/iverilog.tar.bz2
 tar-meta  41943040  1792621571  payload/el8.x86_64.glibc2p28/runtime/klayout.tar.bz2.part-000
 tar-meta  3051561  1792857086  payload/el8.x86_64.glibc2p28/runtime/lua-language-server.tar.bz2
+tar-meta  1735586  1796672214  payload/el8.x86_64.glibc2p28/runtime/magic.tar.bz2
 tar-meta  41943040  1791321354  payload/el8.x86_64.glibc2p28/runtime/marktext.tar.bz2.part-000
 tar-meta  172766  1790221421  payload/el8.x86_64.glibc2p28/runtime/mate-terminal.tar.bz2
 tar-meta  414409  1784306281  payload/el8.x86_64.glibc2p28/runtime/meld.tar.bz2

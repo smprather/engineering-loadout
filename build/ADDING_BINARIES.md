@@ -7742,3 +7742,76 @@ and the manifest. Gate: `tests/uv-launchers`.
 
 Tier 3 installs `@shared @python-versions` and probes every declared minor
 (`probe_python_versions`) for a working interpreter and its modulefile.
+
+## magic 8.3.710 -- VLSI layout editor (added 2026-12-07)
+
+Magic (Berkeley layout: DRC, extraction, SPICE netlisting) is the @eda
+complement to KLayout / OpenROAD / xschem+ngspice. It is a Tcl/Tk
+APPLICATION: `magicexec` is a wish replacement, the command layer is
+`lib/magic/tcl/magic.tcl`, and `tclmagic.so` is dlopen'd.
+
+**Build**: `build/build-magic.sh --tag 8.3.710` in the EL8 container
+(`build/build-shell`). Source: `https://github.com/RTimothyEdwards/magic.git`
+(stable tag only). Script: `build/build-magic.sh`.
+
+**Tcl/Tk 9.0.3 from the payload, not a private copy.** Magic 8.3.710 has
+explicit Tcl 9 support, and loadout ships Tcl/Tk 9.0.3 as `tcl`/`tk`. The
+payload has no headers, so the pinned 9.0.3 tarballs are fetched and
+CONFIGURED only (never built/installed) for `tclConfig.sh`/`tkConfig.sh` +
+`generic/` headers:
+
+```
+tcl https://github.com/tcltk/tcl/releases/download/core-9-0-3/tcl9.0.3-src.tar.gz
+tk  https://downloads.sourceforge.net/project/tcl/Tcl/9.0.3/tk9.0.3-src.tar.gz
+```
+
+The payload's own `libtcl9.0.so` + `libtcl9tk9.0.so` are decompressed into a
+staging lib dir and linked against -- byte-identical to what installs.
+`libtcl9tk9.0.so` has NO SONAME: the link must name it (`-ltcl9tk9.0`), or
+NEEDED would record a name nothing installs. Asserted: `magicexec` NEEDED
+names `libtcl9tk9.0.so` and `libtcl9.0.so`, never `libtk9.0.so`.
+
+**Stub archives.** `tclmagic.so` is compiled with `-DUSE_TCL_STUBS`/
+`-DUSE_TK_STUBS`; the payload libs do not export `tclStubsPtr`/`tkStubsPtr`
+(verified), so `make libtclstub.a libtkstub.a` in the configured source trees
+is required -- two single-file archives, not a Tcl/Tk build.
+
+**Configure** (out-of-tree build dir; `--prefix` is a NEUTRAL path and the
+install is staged with `make install DESTDIR=...`, so no build-machine path
+is baked into CAD_DIR/TCL_DIR/BIN_DIR):
+
+```
+./configure --prefix=/usr/local \
+    --with-tcl=<tcl unix> --with-tk=<tk unix> \
+    --with-tclincls=<tcl generic> --with-tkincls=<tk generic> \
+    --with-tcllibs=<staged payload libs> --with-tklibs=<staged payload libs> \
+    --without-opengl --disable-ccache --disable-magic-builddate
+```
+
+**Launcher** (`bin/magic`, sh): derives `prefix` from `$0`, exports
+`CAD_ROOT=$prefix/lib` (magic's `$CAD_ROOT/magic/{sys,tcl}`), exports
+`TK_LIBRARY=$prefix/lib/tk9.0` when present (Tk's executable-relative search
+cannot see it from `lib/magic/tcl/`), inlines `build/gui-wrapper-env.sh`, and
+routes `--version/--commit/--prefix` and `-dnull` to `magicdnull` (batch, no
+Tk/display) -- everything else to `magicexec -- "$@"`. `ext2spice`/`ext2sim`
+are upstream's scripts with the same `$0`-derived `CAD_ROOT` header.
+
+**RPATHs** (strip FIRST, patchelf SECOND):
+- `lib/magic/tcl/{magicexec,magicdnull}`:
+  `$ORIGIN/../../../lib64:$ORIGIN/../../../lib`
+- `lib/magic/tcl/tclmagic.so`:
+  `$ORIGIN:$ORIGIN/../../../lib64:$ORIGIN/../../../lib`
+- any `bin/` ELF: `$ORIGIN/../lib64:$ORIGIN/../lib` (none today)
+
+**NEVER strip or patchelf `libtcl9tk9.0.so`** -- it embeds Tk's script library
+in zipfs and a post-link rewrite breaks it. It is owned by the `tk` package
+and is not in magic's archive (asserted).
+
+**Stage-verify** (build prefix MOVED AWAY): a tiny NMOS cell is loaded,
+`extract all` + `ext2spice`, and a `M... nfet` device line is required; under
+Xvfb, `magic -d XR` must map the layout window AND evaluate a Tk command
+(`winfo screenwidth` / `winfo ismapped .layout1`). GUI is skipped with a note
+when Xvfb is absent.
+
+**Measured**: `build/build-shell build/build-magic.sh --tag 8.3.710` ~43 s
+end to end on 24 CPUs (2026-12-07), including the payload strip/repack chain.
