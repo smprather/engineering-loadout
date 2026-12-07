@@ -44,6 +44,41 @@ both proves Tk and avoids the event loop); tests/install-magic (T2) drives Tk
 through Magic under Xvfb. No release cut yet -- plan Task 5 is the 2026.12.1
 release.
 
+## 2026-12-07 (3) -- Release 2026.12.1 (trusted)
+
+Cut from `599abc6` and verified per RELEASE.md section 9: signed tag
+(`git tag -v` good, ED25519), `isDraft=false`, all four assets present
+(sha256sums, default.content-manifest, nvim-plugin-stash 328 MB, sbom),
+the tag message binds `sha256sums.txt`, and `origin/main` equals the tag
+commit.
+
+**What it carries:**
+- `magic` 8.3.710 (`@eda`) -- VLSI layout editor/DRC/extractor/netlister,
+  linked against the payload Tcl/Tk 9.0.3 (`build/build-magic.sh`), plus the
+  repaired Tk runtime tree (`tk` now ships `lib/tk9.0`; the embedded zipfs
+  copy in `libtcl9tk9.0.so` does not mount on a deployed host, and that .so is
+  never rewritten). Launcher derives `CAD_ROOT`/`TK_LIBRARY` from its own
+  path. New T2 gate `tests/install-magic`.
+- Wheel security refresh: lxml-html-clean 0.4.7, mistune 3.3.4, semver 3.1.3
+  (advisories with fixed versions; `assurance/vuln-baseline.json` stays
+  empty). Dependency metadata is unchanged, and all 14 python-tools still
+  resolve offline under cp315.
+- Currency sweep: YARA rules 20261206, tmux plugin pins (tpm,
+  tmux-persist), taplo schemas. `env-nvim` was skipped deliberately: the lazy
+  lockfile has not moved since bootstrap, so the stash is equivalent.
+
+**Lesson worth keeping:** Tier 1's `completion in sync` reported a cached
+PASS while the committed completion was stale after the registry gained
+`magic`; the Tier 3 container smoke caught it. After a registry edit, trust
+the container smoke or a `--no-cache` T1 run over a cached T1 line. The
+regenerated completion is itself a sized payload artifact, so it needs the
+sizes -> manifest chain like any payload change.
+
+**Still open (not release-blocking):** `wish` remains `NO_EXEC` (no
+zero-exit invocation proves Tk; Magic exercises it under Xvfb instead); the
+tkcon console window path is ungated; the parked review minors are recorded
+in the review history (git-only, no workspace remains).
+
 ## 2026-12-07 (2) — spice-subckt-rc-reduce 0.1.2
 
 Built tag `v0.1.2` (`48c8c05`) in EL8 with the bundled Rust toolchain.
