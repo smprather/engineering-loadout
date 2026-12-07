@@ -17369,3 +17369,80 @@
 2026-12-07T16:26:37Z	build:prune-pyosys-wheel	25.08	PASS	open issues (exit 0)
 2026-12-07T16:27:30Z	test:env-modules	0.45	PASS	open issues (exit 0)
 2026-12-07T16:27:31Z	test:wheelhouse-closure	0.89	PASS	open issues (exit 0)
+2026-12-07T16:27:48Z	git:commit	0.28	PASS	open issues (exit 0)
+2026-12-07T16:28:07Z	test:ruff check	0	PASS	mode=python
+2026-12-07T16:28:07Z	test:ruff format check	0	PASS	mode=python
+2026-12-07T16:28:07Z	test:py_compile	0	PASS	mode=python
+2026-12-07T16:28:07Z	test:unit-resolver	0	PASS	mode=payload+loader
+2026-12-07T16:28:07Z	test:unit-install-steps	0	CACHED	mode=loader
+2026-12-07T16:28:07Z	test:install-atomic-replace	0	CACHED	mode=loader
+2026-12-07T16:28:07Z	test:unit-private-state	0	PASS	mode=payload+loader
+2026-12-07T16:28:12Z	test:config-toml-exclude	5	PASS	mode=payload+loader
+2026-12-07T16:28:12Z	test:doctor-system-newer	0	CACHED	mode=loader
+2026-12-07T16:28:12Z	test:search-groups	0	CACHED	mode=loader
+2026-12-07T16:28:12Z	test:tar-safety	0	CACHED	mode=loader
+2026-12-07T16:28:12Z	test:registry-integrity	0	PASS	mode=payload+loader
+2026-12-07T16:28:12Z	test:content-verify	0	CACHED	mode=loader
+2026-12-07T16:28:13Z	test:python-requires	1	PASS	mode=payload+loader
+2026-12-07T16:28:13Z	test:content-manifest shipped-set	0	PASS	mode=export+build
+2026-12-07T16:28:14Z	test:installed-sizes in sync	1	PASS	mode=envs+payload
+2026-12-07T16:28:15Z	test:content-manifest in sync	2	PASS	mode=payload+export+build
+2026-12-07T16:28:15Z	test:incremental-verdicts	0	CACHED	mode=smoke
+2026-12-07T16:28:20Z	test:content-manifest matches export	7	PASS	mode=export+build
+2026-12-07T16:28:20Z	test:st font list in sync	0	CACHED	mode=stfonts
+2026-12-07T16:28:20Z	test:README table in sync	0	PASS	mode=readme
+2026-12-07T16:28:20Z	test:parser-locks in sync	0	PASS	mode=locks
+2026-12-07T16:28:20Z	test:assurance-check	0	CACHED	mode=assurance
+2026-12-07T16:28:20Z	test:env-bash-profile-shim	0	PASS	mode=envs
+2026-12-07T16:28:20Z	test:env-shell-parity	0	PASS	mode=envs+loader
+2026-12-07T16:28:20Z	test:docs-sync	0	PASS	mode=docs
+2026-12-07T16:28:20Z	test:install-zsh-relocation	0	CACHED	mode=loader
+2026-12-07T16:28:21Z	test:shell-typeahead	1	PASS	mode=envs
+2026-12-07T16:28:21Z	test:env-bash-runtime	1	PASS	mode=envs
+2026-12-07T16:28:21Z	test:python-tool-source-patches	0	PASS	mode=payload+loader
+2026-12-07T16:28:22Z	test:portable-python-ca	2	PASS	mode=payload
+2026-12-07T16:28:22Z	test:shim-bootstrap	0	CACHED	mode=loader
+2026-12-07T16:28:22Z	test:env-nvim-no-git	0	PASS	mode=envs
+2026-12-07T16:28:25Z	test:payload-interpreter-abi	3	PASS	mode=payload+loader+build
+2026-12-07T16:28:25Z	test:env-nvim-smart-quit	0	PASS	mode=envs
+2026-12-07T16:28:41Z	test:needed-closure	19	PASS	mode=payload+sonames
+2026-12-07T16:28:41Z	test:python-suite	0	PASS	mode=payload+loader+build
+2026-12-07T16:28:41Z	test:wheelhouse-closure	0	PASS	mode=payload+loader
+2026-12-07T16:28:44Z	test:nodejs-runpath	3	PASS	mode=payload+build+loader
+2026-12-07T16:28:47Z	test:install-noop-stamps	6	PASS	mode=payload+loader+envs
+2026-12-07T16:28:47Z	test:release-timings	0	PASS	mode=timings+build
+2026-12-07T16:28:47Z	test:test-cleanup	0	PASS	mode=tests
+2026-12-07T16:28:47Z	test:pre-commit-hook	0	CACHED	mode=hooks
+2026-12-07T16:28:48Z	test:prompt-no-rc	1	PASS	mode=envs
+2026-12-07T16:28:50Z	test:env-tcsh-starship	3	PASS	mode=envs
+2026-12-07T16:28:50Z	test:tmux-managed-hook-names	0	PASS	mode=envs
+2026-12-07T16:28:50Z	test:export-stash	0	PASS	mode=build
+2026-12-07T16:28:50Z	test:nvim-formatters-resolve	0	PASS	mode=payload+envs
+2026-12-07T16:28:51Z	test:env-modules	1	PASS	mode=envs
+2026-12-07T16:28:51Z	test:check-installer	0	CACHED	mode=loader
+2026-12-07T16:28:51Z	test:st-wrapper	0	PASS	mode=build
+2026-12-07T16:28:51Z	test:oom-guard-reap	0	PASS	mode=build+loader
+2026-12-07T16:28:51Z	test:dep-capture	1	PASS	mode=payload+envs
+2026-12-07T16:28:51Z	test:update-cadence	0	PASS	mode=build
+2026-12-07T16:28:51Z	test:release-tag-scheme	0	PASS	mode=build
+2026-12-07T16:28:52Z	test:fetch-stash-trust	1	PASS	mode=build+tools
+2026-12-07T16:28:52Z	test:env-helix-config	1	PASS	mode=envs+payload
+2026-12-07T16:28:52Z	test:check-versions-contract	0	PASS	mode=build
+2026-12-07T16:28:53Z	test:security-pipeline	1	PASS	mode=build
+2026-12-07T16:28:54Z	test:install-modules	1	PASS	mode=auto
+2026-12-07T16:28:58Z	test:install-fonts-shared	5	PASS	mode=auto
+2026-12-07T16:28:59Z	test:env-modules-literal-path-red	0.39	FAIL	open issues (exit 1)
+2026-12-07T16:29:11Z	test:install-fonts-rejoin	19	PASS	mode=loader+payload
+2026-12-07T16:29:12Z	test:env-modules	0.39	PASS	open issues (exit 0)
+2026-12-07T16:29:29Z	test:python-suite-install	37	PASS	mode=auto
+2026-12-07T16:29:33Z	test:install-env-bash	4	PASS	mode=auto
+2026-12-07T16:29:33Z	test:stale-env-cargo-config	4	PASS	mode=auto
+2026-12-07T16:29:34Z	test:valgrind-smoke	5	PASS	mode=auto
+2026-12-07T16:29:47Z	build:shell	27	PASS	build-shell
+2026-12-07T16:29:47Z	build:refresh-payload-manifests	27.50	PASS	open issues (exit 0)
+2026-12-07T16:29:50Z	test:install-python-versions	39	PASS	mode=auto
+2026-12-07T16:29:50Z	test:install-env-st	0	PASS	mode=auto
+2026-12-07T16:29:54Z	test:snapshot-restore	4	PASS	mode=auto
+2026-12-07T16:29:56Z	test:env-private-dirs	6	PASS	mode=auto
+2026-12-07T16:30:04Z	test:install-env-zsh	8	PASS	mode=auto
+2026-12-07T16:30:05Z	test:env-ls-choice	9	PASS	mode=auto

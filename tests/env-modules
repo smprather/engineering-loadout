@@ -129,7 +129,7 @@ def main():
     try:
         home = os.path.join(tmp, "home")
         os.makedirs(home)
-        prefix = os.path.join(tmp, "prefix")
+        prefix = os.path.join(tmp, "prefix[shared]")
         log = os.path.join(tmp, "module.log")
         fake_modules(prefix, log)
 
@@ -221,6 +221,7 @@ def main():
             LOADOUT_CFG_SHARED_PREFIX=prefix,
             LOADOUT_CFG_USE_LOADOUT_MODULES="1",
             LOADOUT_CFG_SHM_DIR=os.path.join(tmp, "shm"),
+            PATH=f"/usr/bin:/bin:{shared_bin}",
         )
         res = run(
             [
@@ -229,7 +230,7 @@ def main():
                 'source "$TCSH_CONFIG_DIR/global/tcshrc" >& /dev/null; '
                 "which module >& /dev/null && echo HAVE_MODULE; "
                 # csh has no $( ): command substitution is backticks.
-                "echo loaded=`printenv FAKE_EM_LOADED`",
+                'echo loaded=`printenv FAKE_EM_LOADED`; echo "PATH=`printenv PATH`"',
             ],
             env,
         )
@@ -237,6 +238,13 @@ def main():
             "tcsh -c (non-interactive): modules-init runs and defines module",
             "HAVE_MODULE" in res.stdout and "loaded=1" in res.stdout,
             f"stdout={res.stdout.strip()!r} stderr={res.stderr.strip()[:120]!r}",
+        )
+        path_line = res.stdout.partition("PATH=")[2].strip()
+        path_entries = path_line.split(":")
+        check(
+            "tcsh: Modules initialization keeps a literal shared bin entry once",
+            res.returncode == 0 and path_entries[-3:] == env["PATH"].split(":") and path_entries.count(shared_bin) == 1,
+            f"stdout={res.stdout.strip()!r}",
         )
 
         # --- #18 tcsh: a broken inherited state is PURGED -------------------

@@ -264,8 +264,13 @@ if ( $?LOADOUT_CFG_USE_LOADOUT_MODULES ) then
         if ( -r "${_loadout_global}/modules-init.csh" ) then
             source "${_loadout_global}/modules-init.csh"
             # A stale inherited module can own this PATH entry and remove it on purge.
-            if ( -d "${_loadout_prefix}/bin" && ! ( ":${PATH}:" =~ *":${_loadout_prefix}/bin:"* ) ) then
-                set path = ( $path:q "${_loadout_prefix}/bin" )
+            if ( -d "${_loadout_prefix}/bin" ) then
+                set _loadout_seen = 0
+                foreach _loadout_p ( $path:q )
+                    if ( "$_loadout_p" == "${_loadout_prefix}/bin" ) set _loadout_seen = 1
+                end
+                if ( $_loadout_seen == 0 ) set path = ( $path:q "${_loadout_prefix}/bin" )
+                unset _loadout_seen _loadout_p
             endif
         endif
     endif

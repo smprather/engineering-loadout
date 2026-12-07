@@ -714,6 +714,7 @@ sha256  27c1ca24f12f13a381db9dd5fc2d9dbd2dccf839daa38b048635d120f48ef5b5  payloa
 sha256  27c1ca24f12f13a381db9dd5fc2d9dbd2dccf839daa38b048635d120f48ef5b5  payload/treesitter/vendor/nvim-treesitter/runtime/queries/capnp/locals.scm
 sha256  27f3ad093877a977c82b3f2f3b14be5995054de5d17980284342f39745afb44c  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/vento/highlights.scm
 sha256  27f3ad093877a977c82b3f2f3b14be5995054de5d17980284342f39745afb44c  payload/treesitter/vendor/nvim-treesitter/runtime/queries/vento/highlights.scm
+sha256  280d61fe0a29be2a8df91f288ca118d320de4d66e2216595ed5370056961e499  payload/installed-sizes.json
 sha256  281536c8e957ee2d5d9f515806319b573effb3b7ad1db3fa25a7392f0cf43313  payload/treesitter/vendor/nvim-treesitter/tests/indent/c/switch.c
 sha256  281b620fdf18d2d76628bb3cdeb56c6e321f954a3dd9f07c5512b3b5da3f08f9  payload/el8.x86_64.glibc2p28/bin/llvm-symbolizer.bz2
 sha256  281f1339c17aa9a160234ed86f3bba8ee192c25c7e57ce8096014b4d3d72adf6  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/git_config/folds.scm
@@ -1129,7 +1130,6 @@ sha256  418c38b8aff709df77496f5ac3aaee0f2a6f5c449905dfe174bb7bd3052ac061  payloa
 sha256  41af2495fa5ede6a9d67c56f79e5fab4fba1b8e029c63e35f5171056ebaab317  payload/el8.x86_64.glibc2p28/bin/od.bz2
 sha256  41d6b6fe6fb6761a0134243200a4cdb2b20ef0c5fc697019be9b59bc8b4f8a13  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/doxygen/injections.scm
 sha256  41d6b6fe6fb6761a0134243200a4cdb2b20ef0c5fc697019be9b59bc8b4f8a13  payload/treesitter/vendor/nvim-treesitter/runtime/queries/doxygen/injections.scm
-sha256  41e5cd615e084ca9722c574a8e2e163bcf0c17df1ebd6c0f07e7e4dffd93d486  payload/installed-sizes.json
 sha256  41f684ee6212e411196ab054f8308faf6605f154950e6f4686fb8f2103d624b0  payload/el8.x86_64.glibc2p28/wheels/fonttools-4.65.0-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
 sha256  4209240579027296f068f4a0d324111fc82b420cd57fd08e8a534eea648e5c79  payload/treesitter/vendor/nvim-treesitter/tests/indent/usd_spec.lua
 sha256  4209ab8a22399b675bf049bb7e238c5237deec1d894ee206b357013b13841548  envs/tmux/vendor/plugins/tpm/scripts/variables.sh
