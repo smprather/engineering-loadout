@@ -13,6 +13,26 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-07 (1) — Issues #25 and #26
+
+GitHub main already contains the open-eda-file-tools build at `ed884cc`
+(`ac1730e`). The primary dev install runs `def-tools` 2026.11.13.1 from the
+consolidated environment and has no retired split tool environments.
+The Yosys 0.71 bump added an unused CPython 3.14 Pyosys wheel that failed
+`tests/wheelhouse-closure`. The EL8 build now uses the Python 3.15 source
+build exclusively and the wheel was pruned from the payload.
+
+Bash, tcsh and zsh restore the shared bin directory after Environment
+Modules initialization so a stale inherited module cannot remove it before
+tool discovery. System tool priority and PATH deduplication still apply.
+`tests/env-modules` exercises a purge that drops the directory in
+interactive and batch Bash and in tcsh. A separate startup probe using
+Environment Modules and Starship reproduced the fallback with the old
+Bash startup file and initialized Starship with the repaired file.
+The full native and network-isolated AlmaLinux suite passed, and a
+sequential Tier 1 rerun passed after the full suite released its
+dependency-capture marker.
+
 ## 2026-11-27 (1): xfce4-terminal now built from a local source checkout
 
 **Preparation for pulling xfce4-terminal from source.** The pinned

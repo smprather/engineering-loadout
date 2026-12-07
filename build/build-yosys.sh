@@ -200,80 +200,22 @@ install -m 755 "$REPO/build/yosys/yosys-config" "$INST/bin/yosys-config"
 #                      which case it runs the script under portable-python with
 #                      the pyosys package on sys.path
 #   bin/yosys.bin      the real Yosys binary (this build)
-#   lib/yosys-pyosys/  the upstream `pyosys` wheel: libyosys.so + data tree
+#   lib/yosys-pyosys/  the Pyosys module, built for portable-python
 #
-# WHY: LibreLane runs every synthesis step as `yosys -y <script.py>`, and `-y`
-# only exists when Yosys was compiled with YOSYS_ENABLE_PYTHON. That needs a
-# Python development prefix and a pybind11/cxxheaderparser build env in the EL8
-# container; the upstream wheel already ships a libyosys built from this same
-# release, so the wrapper is smaller and closer to what upstream ships for
-# non-python builds. Full rationale in build/yosys/yosys-wrapper's header.
+# LibreLane calls `yosys -y <script.py>` for synthesis. The wrapper runs
+# those scripts under portable-python with the separately built Pyosys
+# module on sys.path. See build/yosys/yosys-wrapper.
 # ---------------------------------------------------------------------------
-PYOSYS_VERSION="${YOSYS_PYOSYS_VERSION:-$version}"
-# Pinned sha256 of the cp314 manylinux wheel, per version. The check below
-# applies to a vendored wheel and to a freshly fetched one alike: if PyPI ever
-# serves different bytes for a pinned version the build stops rather than
-# shipping them. A version with no pin here is fetched and accepted without
-# verification -- add the pin when adding the version.
-case "$PYOSYS_VERSION" in
-    0.69) PYOSYS_SHA256="c357596079333319795925dcd76babd257f306b4a9cfbb598335c4cc7f680147" ;;
-    0.71) PYOSYS_SHA256="57558913c237773fd489bd23f83929b76ab091fb70b3a80d6feda9230481849c" ;;
-    *)    PYOSYS_SHA256="" ;;
-esac
-PYOSYS_WHEEL="$REPO/payload/$(basename "$PLATFORM_DIR")/wheels/pyosys-${PYOSYS_VERSION}-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
-echo "==> Packaging yosys-pyosys $PYOSYS_VERSION ..."
-if [ ! -f "$PYOSYS_WHEEL" ]; then
-    WHEELS_DIR="$(dirname "$PYOSYS_WHEEL")"
-    echo "  wheel not present -- fetching pyosys $PYOSYS_VERSION from PyPI ..."
-    mkdir -p "$WHEELS_DIR"
-    python3 - "$WHEELS_DIR" "$PYOSYS_VERSION" << 'PYEOF'
-import json, os, sys, urllib.request
 
-out, ver = sys.argv[1], sys.argv[2]
-with urllib.request.urlopen(f"https://pypi.org/pypi/pyosys/{ver}/json") as fh:
-    data = json.load(fh)
-# Pick the cp314 manylinux artefact explicitly: the wheel also exists for other
-# interpreters and for musl, and pip's tag matching is exact (no downward
-# implication), so a loose "latest" choice would hand a future bump the wrong
-# ABI.
-want = [
-    u for u in data["urls"]
-    if u["filename"].endswith("cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl")
-]
-if len(want) != 1:
-    sys.exit(f"expected exactly 1 cp314 manylinux wheel for pyosys {ver}, found {len(want)}")
-u = want[0]
-urllib.request.urlretrieve(u["url"], os.path.join(out, u["filename"]))
-print(f"  fetched {u['filename']}")
-print(f"  sha256 {u['digests']['sha256']}")
-PYEOF
-fi
-[ -f "$PYOSYS_WHEEL" ] || { echo "ERROR: no pyosys wheel at $PYOSYS_WHEEL" >&2; exit 1; }
-
-# Verify the wheel against the pin. Applies to a vendored wheel and to a
-# freshly fetched one alike.
-if [ -n "$PYOSYS_SHA256" ]; then
-    have=$(sha256sum "$PYOSYS_WHEEL" | cut -d' ' -f1)
-    if [ "$have" != "$PYOSYS_SHA256" ]; then
-        echo "ERROR: pyosys wheel sha256 mismatch" >&2
-        echo "  expected $PYOSYS_SHA256" >&2
-        echo "  actual   $have" >&2
-        exit 1
-    fi
-    echo "  sha256 verified against pin"
-else
-    echo "  WARNING: no sha256 pin for pyosys $PYOSYS_VERSION -- wheel accepted unverified" >&2
-fi
-
-# Extract ONLY the import surface + the shared library, laid out as a package
+# Package ONLY the import surface + the shared library, laid out as a package
 # directory so `import pyosys` works:
 #     lib/yosys-pyosys/pyosys/{__init__.py,libyosys.so}
 #     lib/yosys-pyosys/click/           vendored, see below
 # PYTHONPATH=<prefix>/lib/yosys-pyosys makes both importable in the -y process.
 #
 # The package is ONLY the two files above (plus the vendored click). Both the
-# upstream wheel and the source build's install directory also carry a share/
-# tree and a second yosys-abc, and those are NOT packed:
+# source build's install directory also carries a share/ tree and a second
+# yosys-abc, neither of which is packed.
 #   - python3.15 in the same prefix is the interpreter, so libyosys resolves its
 #     data tree through the readlink("/proc/self/exe") path this repo's yosys
 #     already installs (share/yosys) and finds the sibling yosys-abc.
@@ -304,13 +246,8 @@ fi
 # interpreter's development files -- the payload's own portable-python 3.15
 # provides the headers and libpython3.15.so.
 #
-# The wheel is still fetched and kept as the FALLBACK for the case where this
-# build cannot run (no network, no pip): a cp314 module under a 3.15
-# interpreter is broken, but a missing module is equally broken, and the
-# fallback keeps the tree installable. The ABI check below decides which one
-# is actually usable, and the build fails if NEITHER is.
 PYOSYS_STAGE="$INST/lib/yosys-pyosys"
-rm -rf "$PYOSYS_STAGE" "$WORK/pyosys-x"
+rm -rf "$PYOSYS_STAGE"
 # The package itself is NOT staged here: it is copied into $WORK/pyosys-pkg
 # (a path unique to this run) and appended to the runtime archive from
 # there. $INST/lib has to exist for the archive's ./lib member.
@@ -465,9 +402,14 @@ if [ "$PYOSYS_FROM_SOURCE" -eq 0 ] && [ -n "$VENV_PY" ]; then
     else
         echo "  WARNING: pybind11 headers not found -- cannot build pyosys from source." >&2
     fi
-else
+elif [ "$PYOSYS_CACHED" -eq 0 ]; then
     echo "  WARNING: could not create a pybind11/cxxheaderparser venv." >&2
     echo "           (EL8's system python3 is 3.6, whose pip cannot resolve pybind11 3.x)" >&2
+fi
+
+if [ "$PYOSYS_FROM_SOURCE" -eq 0 ]; then
+    echo "ERROR: the Python 3.15 Pyosys source build is required for this payload." >&2
+    exit 1
 fi
 
 # The package is used WHERE IT IS -- no copy. A 49MB copy into another
@@ -481,7 +423,7 @@ fi
 # readdir() but not found by a stat() on its name).
 PYOSYS_PKG="$PYOSYS_CACHE"
 
-if [ "$PYOSYS_FROM_SOURCE" -eq 1 ] && [ "$PYOSYS_CACHED" -eq 0 ]; then
+if [ "$PYOSYS_CACHED" -eq 0 ]; then
     # upstream installs <sitearch>/pyosys/{__init__.py,libyosys.so} plus the
     # techlib share/ tree and a second yosys-abc. Only the two files of the
     # package are staged, because __init__.py prefers a package-local share/
@@ -516,17 +458,8 @@ if [ "$PYOSYS_FROM_SOURCE" -eq 1 ] && [ "$PYOSYS_CACHED" -eq 0 ]; then
     rm -f "$PYOSYS_PKG/pyosys/yosys-abc"
     ln -s ../../../bin/yosys-abc "$PYOSYS_PKG/pyosys/yosys-abc"
     echo "  pyosys module built for python3.15 (source build)"
-elif [ "$PYOSYS_CACHED" -eq 1 ]; then
-    echo "  pyosys module reused from the cache ($PYOSYS_CACHE)"
 else
-    echo "  falling back to the upstream wheel (cp314 -- needs a 3.14 interpreter)"
-    python3 -c "
-import sys, zipfile
-zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])
-" "$PYOSYS_WHEEL" "$WORK/pyosys-x"
-    mkdir -p "$PYOSYS_PKG/pyosys"
-    cp "$WORK/pyosys-x/pyosys/__init__.py" "$WORK/pyosys-x/pyosys/liblyosys.so" \
-        "$PYOSYS_PKG/pyosys/"
+    echo "  pyosys module reused from the cache ($PYOSYS_CACHE)"
 fi
 
 # The layout check runs in python, not in the shell: on this build host the
@@ -585,7 +518,7 @@ else:
 # passes. A stamp written before the gate could mark the yosys CORE library
 # (also called libyosys.so) as a usable module -- it is not a Python module
 # at all.
-if [ "$PYOSYS_FROM_SOURCE" -eq 1 ] && [ "$PYOSYS_CACHED" -eq 0 ]; then
+if [ "$PYOSYS_CACHED" -eq 0 ]; then
     printf '%s\n' "$tag" "$PYOSYS_CACHE/pyosys/liblyosys.so" \
         "$PYOSYS_CACHE/pyosys/__init__.py" > "$PYOSYS_CACHE_STAMP"
     echo "  marked the verified module in $PYOSYS_CACHE as reusable"

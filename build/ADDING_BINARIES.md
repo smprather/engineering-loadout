@@ -4763,10 +4763,8 @@ false-green is what bit the `iverilog` packaging (see its section).
 synthesis, false for LibreLane. Every shipped LibreLane flow runs its first two
 stages (`Yosys.JsonHeader`, `Yosys.Synthesis`) as `yosys -y <script.py>`, and
 `-y` is compile-time-gated in `kernel/driver.cc`: it is registered ONLY under
-`YOSYS_ENABLE_PYTHON`, i.e. `-DYOSYS_WITH_PYTHON=ON`, which additionally wants
-a Python 3.14 development prefix and a PyosysEnv with `pybind11>=3,<4` plus
-`cxxheaderparser` or `uv`. Our EL8 build container has none of those. Without
-the flag the option does not exist at all, so the flow dies at stage 5 with
+`YOSYS_ENABLE_PYTHON`, i.e. `-DYOSYS_WITH_PYTHON=ON`. The EL8 build enables
+Python in a separate module build, so the native executable alone would exit with
 `Error parsing options: Option 'y' does not exist`.
 
 So the tree now ships a wrapper, the same arrangement as wezterm/expect/octave:
@@ -4775,7 +4773,7 @@ So the tree now ships a wrapper, the same arrangement as wezterm/expect/octave:
 |---|---|
 | `bin/yosys` | the wrapper: `${0%/*}/yosys.bin` unless `-y` is used |
 | `bin/yosys.bin` | the real Yosys ELF (this build) |
-| `lib/yosys-pyosys/pyosys/{__init__.py,libyosys.so}` | upstream `pyosys` wheel's import surface |
+| `lib/yosys-pyosys/pyosys/{__init__.py,libyosys.so}` | Pyosys module built for portable-python 3.15 |
 | `lib/yosys-pyosys/click/` | vendored click (the pyosys scripts are click CLIs) |
 
 On `-y SCRIPT` the wrapper execs `<prefix>/bin/python3.15 SCRIPT "$@"` with
@@ -4783,18 +4781,15 @@ On `-y SCRIPT` the wrapper execs `<prefix>/bin/python3.15 SCRIPT "$@"` with
 LibreLane sets `PYTHONPATH` to its own `scripts/pyosys` dir and those sibling
 imports must keep resolving. `/proc/self/exe` then points at the prefix's
 `python3.15`, so `libyosys` finds the ALREADY-INSTALLED `share/yosys` and
-`yosys-abc` -- which is why the wheel's own ~32 MB duplicate data tree and
-second `yosys-abc` are dropped and only `__init__.py` + `libyosys.so`
-(~49 MB) ship.
+`yosys-abc`. The module ships its two import files and a symlink to the
+installed `yosys-abc`.
 
-**The wheel is a build input, committed under `payload/<platform>/wheels/`**
-(`pyosys-<ver>-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl`,
-29 MB, sha256 `c357596079333319795925dcd76babd257f306b4a9cfbb598335c4cc7f680147`
-for 0.69) -- matching `build-cicwave.sh`/`build-sby.sh`, which also pull wheels
-from the payload wheelhouse. `build-yosys.sh` fetches it from PyPI if absent
-and verifies it against a per-version sha256 pin; a version with no pin warns
-rather than accepting silently. `libyosys.so`'s floor is max GLIBC_2.27 /
-GLIBCXX_3.4.22 -- inside EL8's 2.28/3.4.25.
+`build-yosys.sh` builds Pyosys from the Yosys source tree in the EL8
+container. CMake uses the bundled Python 3.15 development prefix and a
+build-time environment with `pybind11` and `cxxheaderparser`. The script verifies
+the module by importing it under the bundled interpreter before stamping the
+cache or packaging. The upstream CPython 3.14 wheel is incompatible with this
+interpreter and has been removed from the payload wheelhouse.
 
 Both trees ride in the ONE runtime archive the registry declares
 (`archive` is a single field, so a second archive has nowhere to be listed):

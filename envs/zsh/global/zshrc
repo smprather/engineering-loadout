@@ -310,6 +310,8 @@ fi
 # Environment Modules (upstream ships init/zsh alongside init/bash).
 if is_truthy "${LOADOUT_CFG_USE_LOADOUT_MODULES}"; then
     source_if_exists "$ZSH_CONFIG_DIR/global/modules-init.zsh"
+    # A stale inherited module can own this PATH entry and remove it on purge.
+    path_append_if_dir "$_loadout_prefix/bin"
 fi
 
 ### Prompt / terminal state ###
