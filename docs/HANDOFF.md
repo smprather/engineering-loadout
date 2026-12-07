@@ -25,7 +25,7 @@ The installed-binary smoke checks lump mode and its JSON report.
 All 124 upstream tests passed without network access. A clean AlmaLinux
 8.10 install with networking disabled verified default TICER (5 to 2
 nodes) and lump reduction (5 to 3 nodes with both ports preserved and a
-JSON report).
+JSON report). Tier 1 and the full AlmaLinux 8.10 container gate passed.
 
 ## 2026-12-07 (1) — Issues #25 and #26
 
