@@ -27,6 +27,9 @@ Two rules that bite first:
   interpreter or analyzer over it, and never add parentheses back.
 - All compiling and payload-mutating work happens in the EL8 build container
   (`build/build-shell`), never on the host.
+- Per-package versions and pins live in `payload/packages.json` and each
+  package's `build/build-*.sh` header; never infer a version or an install
+  path from a launcher script or a build directory name.
 
 ## Gates
 

@@ -7754,6 +7754,11 @@ APPLICATION: `magicexec` is a wish replacement, the command layer is
 (`build/build-shell`). Source: `https://github.com/RTimothyEdwards/magic.git`
 (stable tag only). Script: `build/build-magic.sh`.
 
+**Prereqs** (all baked into `build/Dockerfile`): `gcc`/`g++`, `make`, `m4`,
+X11/cairo/readline/zlib headers, `tcl-devel`/`tk-devel` (X11 build closure
+only -- the link is the payload's 9.0.3, never the system 8.6), `patchelf`,
+`bzip2`, `git`, `curl`, and `Xvfb`/`xdpyinfo`/`xwininfo` for the GUI smoke.
+
 **Tcl/Tk 9.0.3 from the payload, not a private copy.** Magic 8.3.710 has
 explicit Tcl 9 support, and loadout ships Tcl/Tk 9.0.3 as `tcl`/`tk`. The
 payload has no headers, so the pinned 9.0.3 tarballs are fetched and
@@ -7775,6 +7780,12 @@ names `libtcl9tk9.0.so` and `libtcl9.0.so`, never `libtk9.0.so`.
 `-DUSE_TK_STUBS`; the payload libs do not export `tclStubsPtr`/`tkStubsPtr`
 (verified), so `make libtclstub.a libtkstub.a` in the configured source trees
 is required -- two single-file archives, not a Tcl/Tk build.
+
+**Tk script tree.** `tk` ships `runtime/tk.tar.bz2` -> `<prefix>/lib/tk9.0`
+(see `build-tk.sh`): the shipped `libtcl9tk9.0.so` is stripped, so its
+embedded zipfs copy of the script library cannot mount on a deployed host.
+The stage-verify extracts that archive beside the relocated magic tree, so
+the GUI check runs against the same layout a deployed host has.
 
 **Configure** (out-of-tree build dir; `--prefix` is a NEUTRAL path and the
 install is staged with `make install DESTDIR=...`, so no build-machine path

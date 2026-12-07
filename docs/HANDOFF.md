@@ -13,6 +13,35 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-07 (3) — Magic 8.3.710 packaged; Tk script tree repaired
+
+Magic (Berkeley VLSI layout: DRC, extraction, SPICE netlisting) is now an
+`@eda` package: registry `magic` 8.3.710, runtime archive
+`runtime/magic.tar.bz2`, sentinel `lib/magic/tcl/magic.tcl`, `install_to`
+`~/.local`, depends `gui_libs`+`tcl`+`tk`, declares `libz.so.1`. It links the
+payload's Tcl/Tk **9.0.3** (`magicexec` NEEDs `libtcl9tk9.0.so` +
+`libtcl9.0.so`, asserted -- never `libtk9.0.so`); a private Tcl/Tk 8.6 like
+xschem's was the rejected fallback. The launcher derives
+`CAD_ROOT=<prefix>/lib` from `$0` and exports `TK_LIBRARY=<prefix>/lib/tk9.0`;
+batch (`-dnull`, `--version`) routes to `magicdnull`, everything else to
+`magicexec`.
+
+**Why the Tk repair:** the shipped `libtcl9tk9.0.so` is stripped, which
+invalidates the zipfs copy of Tk's script library it embeds -- on a deployed
+host `wish` died with "Can't find a usable tk.tcl" and Magic's `Tk_Init()`
+would abort. The `.so` is fragile (any post-link rewrite shifts the zip
+central directory), so it was not touched; instead `tk` ships
+`runtime/tk.tar.bz2` -- the 9.0.3 script tree installed at
+`<prefix>/lib/tk9.0`, exactly where Tk's own library search looks. Both come
+from the same pinned source, so their patchlevels cannot skew.
+
+**Remaining gaps:** BLT is not bundled (Magic's tree-view console degrades;
+the GUI still starts), and the IRSIM module and OpenGL device are not built.
+`wish` stays `NO_EXEC` in tests/prebuilt-binaries (no zero-exit invocation
+both proves Tk and avoids the event loop); tests/install-magic (T2) drives Tk
+through Magic under Xvfb. No release cut yet -- plan Task 5 is the 2026.12.1
+release.
+
 ## 2026-12-07 (2) — spice-subckt-rc-reduce 0.1.2
 
 Built tag `v0.1.2` (`48c8c05`) in EL8 with the bundled Rust toolchain.
