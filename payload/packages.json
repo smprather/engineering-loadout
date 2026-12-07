@@ -2708,6 +2708,12 @@
       "libs": [
         "libtcl9tk9.0.so"
       ],
+      "archive": "payload/PLATFORM/runtime/tk.tar.bz2",
+      "sentinel": "lib/tk9.0/tk.tcl",
+      "install_to": "~/.local",
+      "remove_before_extract": [
+        "lib/tk9.0"
+      ],
       "depends": [
         "tcl",
         "gui_libs"

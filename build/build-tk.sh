@@ -16,9 +16,16 @@
 # on every host (this shipped broken once). So the .so ships with NO RPATH
 # (configure --disable-rpath; wish's own $ORIGIN/../lib64 RUNPATH resolves
 # whatever it needs) and the recipe PROVES the embedded copy every build by
-# requiring Tk with the file tree hidden. Do not strip the shared library
-# either. tcl (libtcl9.0.so) is unaffected... (its zipfs survived its own
-# patchelf; do not generalize from it).
+# requiring Tk with the file tree hidden. Never strip or patchelf the shared
+# library again. tcl (libtcl9.0.so) is unaffected... (its zipfs survived its
+# own patchelf; do not generalize from it).
+#
+# The SHIPPED .so is nevertheless stripped (recorded in .strip-manifest),
+# which invalidates the embedded zipfs copy on deployed hosts -- so the Tk
+# script tree is also packaged as runtime/tk.tar.bz2 and installed to
+# <prefix>/lib/tk9.0, where Tk's own library search finds it. The zipfs proof
+# below still guards any future unstripped rebuild; the archive is what makes
+# wish work today.
 #
 # Usage (run from any directory):
 #   ./build/build-tk.sh --tag core-9-0-3
@@ -215,6 +222,14 @@ fi
 bzip2 -kf "$WORK_LIB"
 cp "${WORK_LIB}.bz2" "$LIB_DIR/${TKLIB_NAME}.bz2"
 
+echo "==> Packaging Tk script library ..."
+# The script tree is what deployed hosts actually load: the shipped
+# libtcl9tk9.0.so is stripped (see header), so its embedded zipfs copy cannot
+# mount. Root the archive at lib/tk9.0 so extracting it at the install root
+# (<prefix>) lands exactly where Tk searches: <prefix>/lib/tk9.0.
+(cd "$TK_INST_DIR" && tar cf - lib/tk9.0) | bzip2 -9 \
+    > "$REPO/payload/el8.x86_64.glibc2p28/runtime/tk.tar.bz2"
+
 echo "==> Updating packages.json ..."
 python3 -c "
 import json, sys
@@ -252,4 +267,4 @@ echo ""
 echo "Produced:"
 echo "  $BIN_DIR/wish.bz2"
 echo "  $LIB_DIR/${TKLIB_NAME}.bz2"
-echo "  (No runtime archive -- Tk 9.x script library is embedded in ${TKLIB_NAME} via zipfs, verified working above)"
+echo "  $REPO/payload/el8.x86_64.glibc2p28/runtime/tk.tar.bz2 (lib/tk9.0 script tree)"

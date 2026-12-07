@@ -132,9 +132,10 @@ NO_EXEC = {
     "wish",  # INTERACTIVE Tk shell: none of DEFAULT_PROBE's flags is a version
     # flag, so every attempt starts the event loop -- a visible "wish" window on
     # a desktop host -- or blocks in Tk's "Can't find a usable tk.tcl" dialog,
-    # which the timeout path then scored as OK. No zero-exit invocation exists
-    # that also proves anything, so ldd-only (this is why `build/build-tk.sh`
-    # verifies the freshly built binary with a stdin script instead).
+    # which the timeout path then scored as OK. The Tk runtime is now installed
+    # (lib/tk9.0), but wish stays NO_EXEC because no zero-exit invocation both
+    # proves Tk and avoids the event loop; the T2 magic test exercises it with a
+    # stdin script under Xvfb.
 }
 
 # Per-binary probe flags tried in order. First flag set that exits 0 wins.
