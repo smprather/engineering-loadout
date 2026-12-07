@@ -26,7 +26,12 @@ Bash, tcsh and zsh restore the shared bin directory after Environment
 Modules initialization so a stale inherited module cannot remove it before
 tool discovery. System tool priority and PATH deduplication still apply.
 `tests/env-modules` exercises a purge that drops the directory in
-interactive and batch Bash and in tcsh.
+interactive and batch Bash and in tcsh. A separate startup probe using
+Environment Modules and Starship reproduced the fallback with the old
+Bash startup file and initialized Starship with the repaired file.
+The full native and network-isolated AlmaLinux suite passed, and a
+sequential Tier 1 rerun passed after the full suite released its
+dependency-capture marker.
 
 ## 2026-11-27 (1): xfce4-terminal now built from a local source checkout
 
