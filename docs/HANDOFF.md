@@ -74,10 +74,17 @@ the container smoke or a `--no-cache` T1 run over a cached T1 line. The
 regenerated completion is itself a sized payload artifact, so it needs the
 sizes -> manifest chain like any payload change.
 
-**Still open (not release-blocking):** `wish` remains `NO_EXEC` (no
-zero-exit invocation proves Tk; Magic exercises it under Xvfb instead); the
-tkcon console window path is ungated; the parked review minors are recorded
-in the review history (git-only, no workspace remains).
+**Still open (not release-blocking, from the final review):** `wish` remains
+`NO_EXEC` (no zero-exit invocation proves Tk; Magic exercises it under Xvfb
+instead); the tkcon console window path is ungated; `build-tk.sh`'s
+`tar | bzip2` has no pipe-failure guard and its embedded packages.json update
+block omits the tk archive keys (a from-scratch regen would lose them);
+setting an archive on `tk` makes doctor's bin-artifact check skip
+`wish.bz2`; `build-magic.sh`'s GUI poll/kill race, its `-x`-only payload-chain
+interpreter choice, and its non-symlink-resolving `$0`; `tests/install-magic`
+hardcodes the version, has a display-lock race, and keys its leak scan on a
+literal path; `magic`'s archive ships undeclared `ext2spice`/`ext2sim`
+launchers.
 
 ## 2026-12-07 (2) — spice-subckt-rc-reduce 0.1.2
 
