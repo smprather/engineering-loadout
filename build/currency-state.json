@@ -11,7 +11,7 @@
       "last_auto_update": "2026-11-20"
     },
     "taplo-schemas": {
-      "last_auto_update": "2026-09-13"
+      "last_auto_update": "2026-12-07"
     },
     "text-serdes": {
       "last_auto_update": "2026-09-13"
@@ -20,10 +20,10 @@
       "last_auto_update": "2026-10-24"
     },
     "tmux-plugins": {
-      "last_auto_update": "2026-10-02"
+      "last_auto_update": "2026-12-07"
     },
     "yara-rules": {
-      "last_auto_update": "2026-11-20"
+      "last_auto_update": "2026-12-07"
     }
   }
 }

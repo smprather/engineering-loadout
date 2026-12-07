@@ -1,4 +1,3 @@
 # tmux plugin pins: owner/repo  commit -- git-tracked, reviewed before commit
 hyoretsu/tmux-persist  e3f61ffeb3c85bf626f737f1b2e5ca48b59855b8
-nhdaly/tmux-better-mouse-mode  aa59077c635ab21b251bd8cb4dc24c415e64a58e
 tmux-plugins/tpm  e261deb1b47614eed3400089ce7197dc68acc4eb
