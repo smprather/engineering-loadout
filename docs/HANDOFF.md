@@ -13,6 +13,20 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-07 (2) — spice-subckt-rc-reduce 0.1.2
+
+Built tag `v0.1.2` (`48c8c05`) in EL8 with the bundled Rust toolchain.
+The binary uses the EL8 glibc floor and the package remains in
+`@scientific`. The new release adds lump reduction and per-subcircuit
+JSON diagnostics. Default TICER preserves first-order port admittance,
+so the build uses a resistive chain that can be eliminated exactly.
+The installed-binary smoke checks lump mode and its JSON report.
+
+All 124 upstream tests passed without network access. A clean AlmaLinux
+8.10 install with networking disabled verified default TICER (5 to 2
+nodes) and lump reduction (5 to 3 nodes with both ports preserved and a
+JSON report). Tier 1 and the full AlmaLinux 8.10 container gate passed.
+
 ## 2026-12-07 (1) — Issues #25 and #26
 
 GitHub main already contains the open-eda-file-tools build at `ed884cc`

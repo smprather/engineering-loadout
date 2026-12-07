@@ -130,6 +130,7 @@ BUILD_SCRIPTS = {
     "nvim-qt": {"script": "build-nvim-qt.sh"},
     "octave": {"script": "build-octave.sh", "runtime": "octave.tar.bz2"},
     "rsync": {"script": "build-simple-c.sh", "tool": "rsync"},
+    "spice-subckt-rc-reduce": {"script": "build-spice-subckt-rc-reduce.sh"},
     "st": {"script": "build-st.sh"},
     "tmux": {"script": "build-tmux.sh"},
     "tokei": {"script": "build-tokei.sh"},

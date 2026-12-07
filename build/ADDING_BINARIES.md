@@ -4090,85 +4090,43 @@ still reports `installed: liberty-tools, lef-tools, def-tools`. The dest ends up
 with the interpreter and `uv`, no launchers, and no `share/uv/tools`. Check for
 the launcher files, not the table row.
 
-## spice-subckt-rc-reduce 0.1.0 -- SPICE .subckt parasitic RC reduction (EDA)
+## spice-subckt-rc-reduce 0.1.2 -- SPICE .subckt parasitic RC reduction (EDA)
 
-First-party (github.com/smprather). Simplifies parasitic RC networks inside
-`.subckt` models while preserving electrical behavior at the port nodes, so
-downstream simulation runs faster. Two algorithms: TICER (time-constant
-elimination, the default) and small-resistor merge.
+First-party Rust tool that simplifies parasitic RC networks inside `.subckt`
+models. TICER is the default, merge combines compatible passives, and lump
+reduces extracted routing islands for standard-cell simulation.
 
-**Build:** `build/build-spice-subckt-rc-reduce.sh --tag v0.1.0`
+**Build:** In the EL8 build container, source `/cache/env` (initialized by
+`build/container-rust`) and run `build/build-spice-subckt-rc-reduce.sh --tag v0.1.2`.
+The script checks out the stable tag and builds with `cargo build --release
+--locked --offline`. The lock contains one package and no external crates.
+The build uses Rust 1.96 or newer and the standard strip, patchelf, and bzip2
+packaging path.
+
+**Payload:** `bin/spice-subckt-rc-reduce.bz2`. The executable and package
+names match starting at v0.1.1. The script checks the executable name against
+Cargo.toml. The dynamic dependencies come from the EL8 glibc and libgcc
+runtime. No libraries or runtime data are bundled. The package belongs to
+`@scientific` and is included in `@shared`.
+
+**Smoke:** The tool has no `--version` flag. The build verifies default TICER
+on a resistive chain. The installed-binary smoke uses lump mode, checks the
+JSON report, and verifies that both ports are preserved. As of 0.1.2, default
+TICER protects first-order port admittance and retains nodes when elimination would need negative
+capacitance. Use `--approximate` when intentional capacitance
+redistribution is acceptable. This distinction is why the older capacitive
+mesh is no longer the default smoke fixture.
+
+**Examples:**
 
 ```sh
-git clone --filter=blob:none https://github.com/smprather/spice-subckt-rc-reduce.git
-git checkout --detach v0.1.0
-cargo build --release --locked
-# -> target/release/spice-subckt-rc-reduce
+spice-subckt-rc-reduce block.subckt -o reduced.subckt --tau 1e-12 -v
+spice-subckt-rc-reduce cell.pex_rc.spice -o lumped.spice --algorithm lump --explain
 ```
 
-Prereqs: `cargo`/`rustc` (tested 1.96.0; `edition = "2024"` needs >= 1.85, and
-upstream's README asks for 1.96+), `patchelf` at `~/.local/bin/patchelf`.
-Packaging is the standard strip -> patchelf -> bzip2 via `loadout_package_bin`.
-
-**Why this one is unusually easy:** `Cargo.lock` resolves to exactly ONE package
--- itself. Zero external crates. So the build needs no network and no dependency
-source (unlike `surfer`), and there is nothing to
-vendor. The build script asserts this invariant (`grep -c '^\[\[package\]\]'
-Cargo.lock` must be 1) and fails loudly if upstream ever takes a dependency,
-rather than silently reaching for the network on some future build box.
-
-**No libs bundled.** NEEDED is `libgcc_s.so.1`, `libpthread.so.0`, `libm.so.6`,
-`libc.so.6` -- all glibc/libgcc, all present on every EL8 target, and all on the
-never-bundle list in AGENTS.md. Max glibc symbol is `GLIBC_2.28`, exactly the
-EL8 floor. No runtime data files, so no runtime tarball.
-
-**Name asymmetry (upstream's, and load-bearing here):**
-
-| thing | value |
-|---|---|
-| repo / registry package | `spice-subckt-rc-reduce` (dashes) |
-| installed binary, `[[bin]]` name | `spice-subckt-rc-reduce` (kebab, since v0.1.1) |
-| cargo `[lib]` name | `rcreduce` |
-
-The registry `"bins"` entry MUST use the underscore form -- it names the payload
-stem `bin/spice-subckt-rc-reduce.bz2`, not the package.
-
-**The asymmetry is gone as of v0.1.1.** Through v0.1.0 the `[[bin]]` name was
-`spice_subckt_rc_reduce` while the package was dashed, and the registry had to use
-the underscore form. v0.1.1 renamed the executable to kebab-case, so package, repo
-and executable now agree. The build script reads the stem out of `Cargo.toml`
-instead of assuming it and hard-fails on a mismatch; when it moves, `bins` in
-`payload/packages.json` moves with it and the stale `bin/<old-name>.bz2` must be
-deleted, or `doctor` reports an unregistered payload.
-
-**Not `rolling_git`, despite being first-party.** `./build/update`'s rolling path
-builds Python *wheels* (`uv build --wheel`), so it cannot produce a Rust binary.
-Bump it with the build script and a stable tag like any other `build`-class
-package.
-
-**Not in `farm-versions`, deliberately.** The tool has no `--version` flag and
-embeds no version string, so every probe strategy would report `missing`
-forever. A permanently-red row is the "stale check trains people to ignore real
-signal" failure this repo already learned from (the fish `FAILED` row), so it is
-omitted instead. `tests/registry-integrity` only checks TOOLS -> registry, so
-omission is safe. Add a row if upstream ever grows `--version`.
-
-**Smoke:** `--version` does not exist and exit-0 proves nothing about a
-reduction engine -- a mis-built binary can parse a netlist and reduce nothing.
-Both the build script and `tests/prebuilt-binaries` therefore assert a real
-reduction: the build script runs `testdata/large_mesh.subckt` at `--tau 1e-9`
-and requires the node count to drop below its starting 105; the installed-binary
-probe feeds a 6-node RC chain at `--tau 1e-6` and requires `Nodes: N -> M` with
-`M < N` plus a non-empty output netlist.
-
-**Group:** `@scientific` (beside `gnuplot`, `octave`, `ngspice`, `espresso`),
-which is itself a member of `@shared-all`, so it ships in a full shared
-install. Non-optional: 305 KB compressed, no dependencies.
-
-**Usage:** `spice-subckt-rc-reduce in.subckt -o out.subckt -a ticer --tau 1e-12 -v`;
-`--pg-tau` sets a separate threshold for power/ground nets; `--power-ports` /
-`--ground-ports` default to `auto`; `-a merge --r-threshold R` selects the
-small-resistor merge algorithm instead; `--subckt NAME` targets one subcircuit.
+`--explain` emits per-subcircuit JSON. The merge mode still accepts
+`--r-threshold` and can apply it across device terminals with
+`--short-device-resistors`.
 
 ## ruby 3.3.10 -- Ruby interpreter (shanghai from AlmaLinux 8's ruby:3.3 stream)
 
