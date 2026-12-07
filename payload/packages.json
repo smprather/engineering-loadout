@@ -2003,6 +2003,37 @@
       "missing_hint": "xschem ships a private Tcl/Tk 8.6 runtime; if its archive is missing the launcher cannot start (no init.tcl)",
       "description": "Schematic capture and SPICE/VHDL/Verilog netlister for VLSI and analog design — pairs with the bundled ngspice simulator and liberty models; ships a private Tcl/Tk 8.6 so it needs no host Tcl"
     },
+    "magic": {
+      "kind": "bin",
+      "bins": [
+        "magic"
+      ],
+      "archive": "payload/PLATFORM/runtime/magic.tar.bz2",
+      "sentinel": "lib/magic/tcl/magic.tcl",
+      "install_to": "~/.local",
+      "remove_before_extract": [
+        "lib/magic"
+      ],
+      "version": "8.3.710",
+      "version_url": "https://github.com/RTimothyEdwards/magic/tags",
+      "platforms": [
+        "linux"
+      ],
+      "tags": [
+        "eda",
+        "layout",
+        "x11"
+      ],
+      "depends": [
+        "gui_libs",
+        "tcl",
+        "tk"
+      ],
+      "libs": [
+        "libz.so.1"
+      ],
+      "description": "VLSI layout editor with DRC, extraction and SPICE netlisting"
+    },
     "wezterm": {
       "kind": "bin",
       "bins": [],
@@ -3850,7 +3881,8 @@
         "spice-netlist-ls",
         "netlistsvg",
         "librelane",
-        "xschem"
+        "xschem",
+        "magic"
       ],
       "description": "EDA tools: waveform viewing, layout viewing, RTL simulation. The older EDA packages (ngspice, spice-subckt-rc-reduce, espresso) still live in @scientific, and surfer/open-eda-file-tools are reachable by name or their own groups"
     },

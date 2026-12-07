@@ -1,0 +1,193 @@
+#!/bin/sh
+# install-magic: the magic runtime tree installs behind a prefix-derived
+# launcher and actually works from a relocated prefix.
+#
+# Asserts, all through --dest-dir (never the real HOME):
+#   1. `magic --version` prints the registry version and exits 0.
+#   2. batch extraction + SPICE netlisting produces a real device line.
+#   3. `magic -d XR` maps its layout window under Xvfb with TK_LIBRARY
+#      unset: the LAUNCHER must point Tk at <prefix>/lib/tk9.0, because from
+#      lib/magic/tcl/ Tk's executable-relative search looks in the wrong dir.
+#   4. no installed text file carries the build work dir.
+#
+# A no-DISPLAY GUI run can print an init failure and still exit 0 (Tk failures
+# never become Magic's exit status), so the GUI check asserts the mapped
+# window and Tk's own $tk_library, never an exit code.
+set -eu
+
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+EXPECTED_VERSION=8.3.710
+
+TMPROOT="$(mktemp -d "${TMPDIR:-/tmp}/loadout-magic.XXXXXX")"
+TMPHOME="$TMPROOT/home"
+DEST="$TMPROOT/prefix"
+mkdir -p "$TMPHOME"
+cd "$TMPROOT"
+
+xvfb_pid=""
+magic_pid=""
+cleanup() {
+    [ -n "$magic_pid" ] && kill "$magic_pid" 2>/dev/null || true
+    [ -n "$xvfb_pid" ] && kill "$xvfb_pid" 2>/dev/null || true
+    wait 2>/dev/null || true
+    chmod -R u+w "$TMPROOT" 2>/dev/null || true
+    rm -rf "$TMPROOT"
+}
+trap cleanup EXIT
+
+fail() {
+    echo "install-magic failed: $*" >&2
+    exit 1
+}
+
+echo "Installing magic into: $DEST"
+env -i HOME="$TMPHOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin" LANG="${LANG:-C.UTF-8}" \
+    "$REPO/loadout" install -y magic --dest-dir "$DEST" --no-backup \
+    >"$TMPROOT/install.log" 2>&1 || {
+    tail -60 "$TMPROOT/install.log" >&2
+    fail "install exited non-zero"
+}
+[ -x "$DEST/bin/magic" ] || fail "magic launcher not installed"
+[ -f "$DEST/lib/magic/tcl/magic.tcl" ] || fail "sentinel lib/magic/tcl/magic.tcl missing"
+[ -d "$DEST/lib/tk9.0" ] || fail "Tk script tree (lib/tk9.0) missing from the install"
+
+# 1. version -- the launcher must route --version to magicdnull, not start a
+# GUI or hang on a missing display.
+echo "Checking magic --version ..."
+version=$(env -i HOME="$TMPHOME" PATH="$DEST/bin:/usr/bin:/bin" LANG="${LANG:-C.UTF-8}" \
+    magic --version) || fail "magic --version exited non-zero"
+[ "$version" = "$EXPECTED_VERSION" ] \
+    || fail "magic --version printed '$version' (want $EXPECTED_VERSION)"
+
+# 2. batch extraction + netlisting: a tiny NMOS must extract to a MOSFET
+# device line, which proves the technology files, the extractor and the
+# ext2spice path all loaded from the relocated tree -- not just that magic
+# started.
+cat >tiny.mag <<'MAG'
+magic
+tech scmos
+timestamp 0
+<< polysilicon >>
+rect 10 0 20 30
+<< ndiffusion >>
+rect 0 0 40 10
+<< end >>
+MAG
+
+echo "Checking batch extraction + SPICE netlisting ..."
+printf 'load tiny.mag\nextract all\next2spice\nquit -noprompt\n' \
+    | env -i HOME="$TMPHOME" PATH="$DEST/bin:/usr/bin:/bin" LANG="${LANG:-C.UTF-8}" \
+        magic -dnull -noconsole >batch.log 2>&1 || {
+    tail -40 batch.log >&2
+    fail "batch magic exited non-zero"
+}
+[ -f tiny.spice ] || {
+    tail -40 batch.log >&2
+    fail "ext2spice wrote no tiny.spice"
+}
+grep -Eq '^M[0-9]+ ' tiny.spice || {
+    cat tiny.spice >&2
+    fail "no MOSFET device line in the extracted netlist"
+}
+echo "  OK: $(grep -E '^M[0-9]+ ' tiny.spice | head -1)"
+
+# 3. GUI under Xvfb. Skipped (with a note) on hosts without an X server.
+echo "Checking GUI under Xvfb ..."
+if ! command -v Xvfb >/dev/null 2>&1; then
+    echo "  (Xvfb absent -- skipping the GUI check)"
+else
+    disp=""
+    for n in 98 97 96 95 94 93 92 91; do
+        if [ ! -e "/tmp/.X${n}-lock" ]; then
+            disp=":$n"
+            break
+        fi
+    done
+    [ -n "$disp" ] || fail "no free X display number for Xvfb"
+    Xvfb "$disp" -screen 0 1280x1024x24 >xvfb.log 2>&1 &
+    xvfb_pid=$!
+
+    x_ready() {
+        if command -v xdpyinfo >/dev/null 2>&1; then
+            DISPLAY="$disp" xdpyinfo >/dev/null 2>&1
+        elif command -v xdotool >/dev/null 2>&1; then
+            DISPLAY="$disp" xdotool getdisplaygeometry >/dev/null 2>&1
+        else
+            kill -0 "$xvfb_pid" 2>/dev/null
+        fi
+    }
+    ready=0
+    for _ in $(seq 1 40); do
+        if x_ready; then
+            ready=1
+            break
+        fi
+        sleep 0.25
+    done
+    [ "$ready" -eq 1 ] || fail "Xvfb $disp did not become ready"
+
+    cat >gui.cmd <<'CMD'
+update
+puts "MAP=[expr {[winfo exists .layout1] && [winfo ismapped .layout1]}]"
+puts "TKLIB=$tk_library"
+puts "CADROOT=$env(CAD_ROOT)"
+after 20000 {exit}
+CMD
+
+    # TK_LIBRARY and CAD_ROOT are deliberately absent from the environment:
+    # the launcher under test must supply them.
+    env -i HOME="$TMPHOME" PATH="$DEST/bin:/usr/bin:/bin" LANG="${LANG:-C.UTF-8}" \
+        DISPLAY="$disp" magic -d XR -noconsole tiny.mag <gui.cmd >gui.log 2>&1 &
+    magic_pid=$!
+
+    mapped=0
+    for _ in $(seq 1 60); do
+        if grep -q 'MAP=1' gui.log 2>/dev/null; then
+            mapped=1
+            break
+        fi
+        kill -0 "$magic_pid" 2>/dev/null || break
+        sleep 0.5
+    done
+    [ "$mapped" -eq 1 ] || {
+        tail -60 gui.log >&2
+        fail "Magic's layout window was never mapped"
+    }
+
+    # Independently of Tk's own view, ask the X server what is mapped.
+    if command -v xwininfo >/dev/null 2>&1; then
+        DISPLAY="$disp" xwininfo -root -tree >xwin.txt 2>&1 || true
+        grep -q '"tiny"' xwin.txt || fail "no mapped Magic layout window in xwininfo"
+    elif command -v xdotool >/dev/null 2>&1; then
+        DISPLAY="$disp" xdotool search --onlyvisible --name '^tiny$' >/dev/null 2>&1 \
+            || fail "no mapped Magic layout window in xdotool"
+    else
+        echo "  (no xwininfo/xdotool -- window mapping asserted from Tk's own winfo ismapped)"
+    fi
+
+    grep -Fqx "TKLIB=$DEST/lib/tk9.0" gui.log \
+        || fail "Tk did not load from the installed tk runtime (got '$(grep '^TKLIB=' gui.log || true)')"
+    grep -Fqx "CADROOT=$DEST/lib" gui.log \
+        || fail "CAD_ROOT is not the installed lib dir (got '$(grep '^CADROOT=' gui.log || true)')"
+
+    kill "$magic_pid" 2>/dev/null || true
+    wait "$magic_pid" 2>/dev/null || true
+    magic_pid=""
+    kill "$xvfb_pid" 2>/dev/null || true
+    wait "$xvfb_pid" 2>/dev/null || true
+    xvfb_pid=""
+    echo "  OK: layout window mapped, Tk loaded from $DEST/lib/tk9.0"
+fi
+
+# 4. no build-prefix leak. The build work dir is <cache>/magic-build
+# (MAGIC_WORKDIR can move the <cache> part), so the stable component is
+# /magic-build: every staged Tcl/Tk source and install path lived under it.
+# -I skips the ELF payloads.
+echo "Checking the installed tree for build-prefix leaks ..."
+if grep -rIl -F '/magic-build' "$DEST" >prefix-hits 2>/dev/null; then
+    sed -n '1,20p' prefix-hits >&2
+    fail "installed files reference the build work dir"
+fi
+echo "  OK: no build-prefix reference in the installed text files"
+
+echo "install-magic: OK"
