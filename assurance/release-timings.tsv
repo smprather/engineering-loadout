@@ -17604,3 +17604,16 @@
 2026-12-07T16:48:44Z	test:check-versions-contract	0	CACHED	mode=build
 2026-12-07T16:48:44Z	test:total	4	PASS	flags=--fast skipped=0
 2026-12-07T16:48:44Z	test:open-issues-final-t1	3.79	PASS	open issues (exit 0)
+2026-12-07T16:46:41Z	build:build-spice-subckt-rc-reduce.sh --tag v0.1.2	9	FAIL	build-shell
+2026-12-07T16:46:41Z	build:spice-0.1.2	9.88	FAIL	open issues (exit 1)
+2026-12-07T16:47:26Z	build:shell	11	PASS	build-shell
+2026-12-07T16:47:26Z	build:spice-algorithm-probes	10.79	PASS	open issues (exit 0)
+2026-12-07T16:49:58Z	build:build-spice-subckt-rc-reduce.sh --tag v0.1.2	111	PASS	build-shell
+2026-12-07T16:49:58Z	build:spice-0.1.2	111.90	PASS	open issues (exit 0)
+2026-12-07T16:50:42Z	build:shell	25	PASS	build-shell
+2026-12-07T16:50:42Z	build:spice-manifests	25.89	PASS	open issues (exit 0)
+2026-12-07T16:51:15Z	test:spice-offline-el8	0.81	PASS	open issues (exit 0)
+2026-12-07T16:52:09Z	build:shell	21	PASS	build-shell
+2026-12-07T16:52:09Z	build:spice-manifests	22.03	PASS	open issues (exit 0)
+2026-12-07T16:53:09Z	build:shell	25	PASS	build-shell
+2026-12-07T16:53:09Z	build:spice-final-payload	25.55	PASS	open issues (exit 0)

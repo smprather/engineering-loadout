@@ -2436,7 +2436,7 @@
       "bins": [
         "spice-subckt-rc-reduce"
       ],
-      "version": "0.1.1",
+      "version": "0.1.2",
       "version_url": "https://github.com/smprather/spice-subckt-rc-reduce/tags",
       "platforms": [
         "linux"
@@ -2447,7 +2447,7 @@
         "rc",
         "reduction"
       ],
-      "description": "Reduce parasitic RC networks in SPICE .subckt models (TICER / merge), preserving port behavior to cut simulation time"
+      "description": "Reduce parasitic RC networks in SPICE .subckt models with TICER, merge, and lump modes"
     },
     "visidata": {
       "kind": "python-tool",
