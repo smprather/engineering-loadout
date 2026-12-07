@@ -1696,11 +1696,12 @@ def smoke_runtime_layout(tmpdir, env):
                 print("  OK   (gem):          ruby gem resolves inside the staged tree")
 
     if has_bin("spice-subckt-rc-reduce"):
-        # A resistive chain can be reduced exactly by default TICER.
-        # Capacitive meshes can require negative capacitance and stay intact.
+        # Exercise the lump mode added in 0.1.2 and check its JSON report.
         netlist = os.path.join(tmpdir, "rc-reduce-smoke.subckt")
         with open(netlist, "w") as fh:
-            fh.write(".subckt rcchain in out\nr1 in n1 100\nr2 n1 n2 100\nr3 n2 n3 100\nr4 n3 out 100\n.ends\n")
+            fh.write(
+                ".subckt rcchain in out\nr1 in n1 100\nc1 n1 0 1p\nr2 n1 n2 200\nc2 n2 0 2p\nr3 n2 out 100\n.ends\n"
+            )
         reduced_out = os.path.join(tmpdir, "rc-reduce-smoke.out.subckt")
         try:
             proc = subprocess.run(
@@ -1709,36 +1710,32 @@ def smoke_runtime_layout(tmpdir, env):
                     netlist,
                     "-o",
                     reduced_out,
-                    "--tau",
-                    "1e-6",
-                    "-v",
+                    "--algorithm",
+                    "lump",
+                    "--explain",
                 ],
                 cwd=tmpdir,
                 env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
+                capture_output=True,
                 timeout=30,
             )
-        except Exception as exc:
+            if proc.returncode != 0:
+                raise ValueError(output_excerpt(proc.stderr or proc.stdout))
+            report = json.loads(proc.stdout)
+            if not isinstance(report, dict) or (
+                report.get("subcircuit"),
+                report.get("nodes_before"),
+                report.get("nodes_after"),
+            ) != ("rcchain", 5, 3):
+                raise ValueError(f"unexpected reduction report: {report!r}")
+            with open(reduced_out) as fh:
+                if ".subckt rcchain in out" not in fh.read().lower().splitlines():
+                    raise ValueError("reduced netlist did not retain both ports")
+        except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
             print(f"  FAIL (reduce):       spice-subckt-rc-reduce  {exc}")
             failures.append(("spice-subckt-rc-reduce", str(exc)))
         else:
-            out = proc.stdout.decode("utf-8", "replace")
-            m = re.search(r"Nodes:\s+(\d+)\s*->\s*(\d+)", out)
-            if proc.returncode != 0 or not m:
-                detail = output_excerpt(proc.stdout)
-                print(f"  FAIL (reduce):       spice-subckt-rc-reduce  {detail}")
-                failures.append(("spice-subckt-rc-reduce", detail))
-            elif int(m.group(2)) >= int(m.group(1)):
-                detail = f"no reduction: {m.group(1)} -> {m.group(2)} nodes"
-                print(f"  FAIL (reduce):       spice-subckt-rc-reduce  {detail}")
-                failures.append(("spice-subckt-rc-reduce", detail))
-            elif not os.path.isfile(reduced_out) or os.path.getsize(reduced_out) == 0:
-                detail = "reduced netlist not written"
-                print(f"  FAIL (reduce):       spice-subckt-rc-reduce  {detail}")
-                failures.append(("spice-subckt-rc-reduce", detail))
-            else:
-                print(f"  OK   (reduce):       spice-subckt-rc-reduce  {m.group(1)} -> {m.group(2)} nodes")
+            print("  OK   (reduce):       spice-subckt-rc-reduce lumped 5 -> 3 nodes")
 
     if has_bin("espresso"):
         # Functional smoke: espresso is a pure function, so --version-style checks

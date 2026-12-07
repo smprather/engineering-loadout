@@ -17617,3 +17617,4 @@
 2026-12-07T16:52:09Z	build:spice-manifests	22.03	PASS	open issues (exit 0)
 2026-12-07T16:53:09Z	build:shell	25	PASS	build-shell
 2026-12-07T16:53:09Z	build:spice-final-payload	25.55	PASS	open issues (exit 0)
+2026-12-07T16:54:38Z	test:spice-lump-smoke	0.14	PASS	open issues (exit 0)

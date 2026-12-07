@@ -19,8 +19,8 @@ Built tag `v0.1.2` (`48c8c05`) in EL8 with the bundled Rust toolchain.
 The binary uses the EL8 glibc floor and the package remains in
 `@scientific`. The new release adds lump reduction and per-subcircuit
 JSON diagnostics. Default TICER preserves first-order port admittance,
-so the build and installed-binary tests now use a resistive chain that
-can be eliminated exactly.
+so the build uses a resistive chain that can be eliminated exactly.
+The installed-binary smoke checks lump mode and its JSON report.
 
 All 124 upstream tests passed without network access. A clean AlmaLinux
 8.10 install with networking disabled verified default TICER (5 to 2

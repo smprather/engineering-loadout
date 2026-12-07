@@ -380,7 +380,7 @@ OpenSSH for those.
 | zoxide | bin | 0.10.0 | Smarter cd with frecency ranking (z/zi) |
 | octave | bin | 11.3.0 | GNU scientific computing language (MATLAB-compatible) |
 | ngspice | bin | 46 | ngspice — open-source mixed-level SPICE circuit simulator (XSPICE + CIDER enabled, no-X11 headless build); relocatable wrapper loads spinit + codemodels from the install prefix |
-| spice-subckt-rc-reduce | bin | 0.1.2 | Reduce parasitic RC networks in SPICE .subckt models (TICER / merge), preserving port behavior to cut simulation time |
+| spice-subckt-rc-reduce | bin | 0.1.2 | Reduce parasitic RC networks in SPICE .subckt models with TICER, merge, and lump modes |
 | spice-netlist-ls | bin | 2026.8.0 | spice-netlist-ls — `gofmt` for SPICE netlists: formatter, linter, and LSP server for the classic SPICE circuit-simulation netlist format (HSPICE, NGSPICE, Spectre-SPICE, LTspice dialects). Ships `spicefmt` (CLI) + `spice-netlist-ls` (LSP); .scs files get per-section dialect routing. Member of @eda |
 | xschem | bin | 3.4.7 | xschem — schematic capture and SPICE/VHDL/Verilog netlister for VLSI and analog design; the front end for the ngspice simulator and the .lib models already here. Ships its own private Tcl/Tk 8.6, so it needs no host Tcl. Member of @eda |
 | visidata | python-tool | 3.4 | TUI spreadsheet for CSV/TSV/JSON data |

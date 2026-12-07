@@ -4109,10 +4109,10 @@ Cargo.toml. The dynamic dependencies come from the EL8 glibc and libgcc
 runtime. No libraries or runtime data are bundled. The package belongs to
 `@scientific` and is included in `@shared`.
 
-**Smoke:** The tool has no `--version` flag. The build and the installed-binary
-smoke run default TICER over a resistive chain and verify that internal nodes
-are eliminated. As of 0.1.2, default TICER protects first-order port
-admittance and retains nodes when elimination would need negative
+**Smoke:** The tool has no `--version` flag. The build verifies default TICER
+on a resistive chain. The installed-binary smoke uses lump mode, checks the
+JSON report, and verifies that both ports are preserved. As of 0.1.2, default
+TICER protects first-order port admittance and retains nodes when elimination would need negative
 capacitance. Use `--approximate` when intentional capacitance
 redistribution is acceptable. This distinction is why the older capacitive
 mesh is no longer the default smoke fixture.
