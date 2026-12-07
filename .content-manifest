@@ -1652,7 +1652,6 @@ sha256  5d5191b8ed0194c2066231be5c0f66cc02e07771dad5539d5a35feec076bc164  payloa
 sha256  5d5191b8ed0194c2066231be5c0f66cc02e07771dad5539d5a35feec076bc164  payload/treesitter/vendor/nvim-treesitter/runtime/queries/matlab/locals.scm
 sha256  5d75d6a2a29931e6ff42eabbbf31f6865529b1f184ff349f111c0280c5553de9  envs/tmux/vendor/plugins/tmux-persist/tests/test_restore_all.sh
 sha256  5d78fb1c56f300fd22571b03d72247fd71070bce073488a2e9d246dfde59d961  payload/el8.x86_64.glibc2p28/bin/xfce4-terminal.bin.bz2
-sha256  5da785ed7cfc778ff635e7319664cf3cb5debadecf6b05fbb4cc6610b93951ec  payload/installed-sizes.json
 sha256  5dae8d4d79b552a71cbabc7deb25dfe8ce710b17ff41711e13010ead2abfc3e5  payload/el8.x86_64.glibc2p28/wheels/bidict-0.23.1-py3-none-any.whl
 sha256  5db37a83b1b4ef8f27076b603ca7e52d1fcd22863980c1b74e709a0c4e0c799b  payload/el8.x86_64.glibc2p28/lib64/libgsm.so.1.bz2
 sha256  5dbbbac7e872bdb6b6c1b0056cd13f7e1c6895cb938b2d5c57150507292180bd  payload/treesitter/prebuilt/linux-x86_64-glibc/parser/clojure.so.bz2
@@ -2655,6 +2654,7 @@ sha256  977ec24890da3b3fee8cb2aa16ea1c5d8fc48720836a4923457d85f7af08e3b6  payloa
 sha256  977ec24890da3b3fee8cb2aa16ea1c5d8fc48720836a4923457d85f7af08e3b6  payload/treesitter/vendor/nvim-treesitter/runtime/queries/ini/injections.scm
 sha256  97884a9b381ea12b98a8948f2da777156010e8dfa9190c25fbebb3baaf4e5c16  payload/treesitter/prebuilt/linux-x86_64-glibc/parser/slang.so.bz2
 sha256  978888a412214d763865cd3ea7b468f31e5f6065865d8450b3eec199e29e1250  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/turtle.lua
+sha256  97a51459364ec78048ba5e2b99f230518a129f832c9890ec6367810b37343eb4  payload/installed-sizes.json
 sha256  97ded2c0c82e4589f1ddcad3304d5af30e5e592a9b96c225cfaa287fa0a2c51b  payload/el8.x86_64.glibc2p28/bin/llvm-cov.bz2
 sha256  97f635672b645c89a270c348e9c07f6e7b5e782f90edaacbd35e01a1f2e6d494  payload/treesitter/prebuilt/linux-x86_64-glibc/parser/julia.so.bz2
 sha256  98018644a6e6686951eb98ec71cb9a928f559f2430016b190330fb850edf51be  payload/packages.json
