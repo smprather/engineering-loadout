@@ -261,7 +261,13 @@ setenv EGL_LOG_LEVEL fatal
 # when EM is healthy; tests/env-shell-parity pins this position.
 if ( $?LOADOUT_CFG_USE_LOADOUT_MODULES ) then
     if ( { "${_loadout_helpers}/is-truthy" "$LOADOUT_CFG_USE_LOADOUT_MODULES" } ) then
-        if ( -r "${_loadout_global}/modules-init.csh" ) source "${_loadout_global}/modules-init.csh"
+        if ( -r "${_loadout_global}/modules-init.csh" ) then
+            source "${_loadout_global}/modules-init.csh"
+            # A stale inherited module can own this PATH entry and remove it on purge.
+            if ( -d "${_loadout_prefix}/bin" && ! ( ":${PATH}:" =~ *":${_loadout_prefix}/bin:"* ) ) then
+                set path = ( $path:q "${_loadout_prefix}/bin" )
+            endif
+        endif
     endif
 endif
 

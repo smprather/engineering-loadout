@@ -17358,3 +17358,14 @@
 2026-12-04T16:58:13Z	build:shell	3	PASS	build-shell
 2026-12-04T16:58:21Z	build:shell	0	FAIL	build-shell
 2026-12-04T16:58:36Z	build:shell	4	FAIL	build-shell
+2026-12-07T16:23:26Z	test:wheelhouse-closure	0.93	FAIL	open issues (exit 1)
+2026-12-07T16:23:42Z	test:install-open-eda-file-tools	13.11	PASS	open issues (exit 0)
+2026-12-07T16:24:00Z	build:shell	0	PASS	build-shell
+2026-12-07T16:24:00Z	build:container-check	1.31	PASS	open issues (exit 0)
+2026-12-07T16:24:38Z	test:env-modules-red	0.47	FAIL	open issues (exit 1)
+2026-12-07T16:24:55Z	test:env-modules	0.45	FAIL	open issues (exit 1)
+2026-12-07T16:26:31Z	test:env-modules	0.62	PASS	open issues (exit 0)
+2026-12-07T16:26:37Z	build:shell	25	PASS	build-shell
+2026-12-07T16:26:37Z	build:prune-pyosys-wheel	25.08	PASS	open issues (exit 0)
+2026-12-07T16:27:30Z	test:env-modules	0.45	PASS	open issues (exit 0)
+2026-12-07T16:27:31Z	test:wheelhouse-closure	0.89	PASS	open issues (exit 0)

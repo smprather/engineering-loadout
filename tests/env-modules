@@ -3,7 +3,7 @@
 env-modules -- `module` reaches non-interactive jobs, a broken inherited EM
 state is really flushed, and the runtime/cache fallbacks follow XDG.
 
-Three issues, one gate, because they are all "the shell env on a farm":
+One gate for shell startup on a farm:
 
   #17  modules-init sat BELOW the interactive guard, so `bash -l -c`, `tcsh -c`,
        `ssh host cmd` and LSF batch jobs got no `module` at all (and no flush).
@@ -22,6 +22,9 @@ Three issues, one gate, because they are all "the shell env on a farm":
        ignoring XDG_CACHE_HOME (EDA/farm $HOME is a small NFS quota), and
        `gah()` looked only under `/run/user/*` while the rc files actually use
        `$XDG_RUNTIME_DIR` (typically `/dev/shm/<uid>`).
+
+  #26  a stale module purge can remove the shared Loadout bin directory.
+       Shell startup must restore it before looking up tools such as Starship.
 
 Everything runs against FAKE EM installations (`LOADOUT_CFG_SHARED_PREFIX`),
 so no modulefile, network or installed `modules` package is involved.
@@ -179,6 +182,38 @@ def main():
             f"stdout={res.stdout.strip()!r} stderr={res.stderr.strip()[:120]!r}",
         )
 
+        # The parent has loaded one module that adds Loadout's bin and one
+        # whose modulefile has since been deleted. Purge removes both paths.
+        shared_bin = os.path.join(prefix, "bin")
+        write(os.path.join(prefix, "modules", "loadout"), "#%Module\n")
+        shared_tool = os.path.join(shared_bin, "loadout-module-test")
+        write(shared_tool, "#!/bin/sh\n", 0o755)
+        env.update(
+            PATH=f"{shared_bin}:/stale/bin:/usr/bin:/bin",
+            LOADEDMODULES="loadout:deleted",
+            _LMFILES_=f"{prefix}/modules/loadout:{prefix}/modules/deleted",
+            LOADOUT_CFG_SHM_DIR=os.path.join(tmp, "shm"),
+        )
+        env["BASH_FUNC_module%%"] = "() { if [[ $1 == purge ]]; then PATH=/usr/bin:/bin; fi; }"
+        for label, opts in (("batch", []), ("interactive", ["-i"])):
+            res = run(
+                [
+                    "/bin/bash",
+                    "--norc",
+                    *opts,
+                    "-c",
+                    '. "$BASH_CONFIG_DIR/functions.sh"; . "$BASH_CONFIG_DIR/global/bashrc"; '
+                    'printf "%s\\n" "$PATH"; command -v loadout-module-test',
+                ],
+                env,
+            )
+            want = [f"/usr/bin:/bin:{shared_bin}", shared_tool]
+            check(
+                f"bash {label}: stale module purge keeps Loadout tools available",
+                res.returncode == 0 and res.stdout.splitlines() == want,
+                f"stdout={res.stdout.strip()!r} want={want!r} stderr={res.stderr.strip()[-240:]!r}",
+            )
+
         # --- #17 tcsh: a NON-interactive tcsh gets `module` ----------------
         env = base_env(home)
         env.update(
@@ -213,6 +248,7 @@ def main():
             LOADOUT_CFG_USE_LOADOUT_MODULES="1",
             LOADOUT_CFG_SHM_DIR=os.path.join(tmp, "shm"),
             MODULEPATH="/caller/mpath",
+            PATH=f"{shared_bin}:/usr/bin:/bin",
         )
         # LOADEDMODULES=foo with an EMPTY _LMFILES_ is the inconsistency the
         # flush exists for (counted 1 vs 0).
@@ -238,8 +274,8 @@ def main():
             f"module calls={calls.strip()!r}",
         )
         check(
-            "tcsh broken state: the old modules' PATH entries are gone",
-            "PATH=/clean-path:/usr/bin:/bin" in res.stdout,
+            "tcsh broken state: Loadout bin is appended after module purge",
+            f"PATH=/clean-path:/usr/bin:/bin:{shared_bin}" in res.stdout.splitlines(),
             f"stdout={res.stdout.strip()!r}",
         )
         check(

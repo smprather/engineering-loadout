@@ -92,6 +92,8 @@ export EGL_LOG_LEVEL=fatal
 # healthy, so it is safe here; gate: tests/env-bash-runtime.
 if is_truthy "$LOADOUT_CFG_USE_LOADOUT_MODULES"; then
     source_if_exists "$BASH_CONFIG_DIR/global/modules-init.bash"
+    # A stale inherited module can own this PATH entry and remove it on purge.
+    path_append_if_dir "$_loadout_prefix/bin"
 fi
 
 # Exit here if not interactive

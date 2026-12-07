@@ -196,6 +196,10 @@ export LOADOUT_CFG_ENABLE_STARSHIP=0       # use the built-in prompt
 export LOADOUT_CFG_ENABLE_WEZTERM_SHELL_INTEGRATION=0   # disable wezterm OSC integration
 ```
 
+When Environment Modules is enabled, shell startup restores Loadout's shared
+bin directory if clearing stale modules removes it. System tools retain
+priority unless a tool is configured to prefer the bundled copy.
+
 ---
 
 ## Smoke Testing
