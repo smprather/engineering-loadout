@@ -26,14 +26,16 @@ xschem's was the rejected fallback. The launcher derives
 batch (`-dnull`, `--version`) routes to `magicdnull`, everything else to
 `magicexec`.
 
-**Why the Tk repair:** the shipped `libtcl9tk9.0.so` is stripped, which
-invalidates the zipfs copy of Tk's script library it embeds -- on a deployed
-host `wish` died with "Can't find a usable tk.tcl" and Magic's `Tk_Init()`
-would abort. The `.so` is fragile (any post-link rewrite shifts the zip
-central directory), so it was not touched; instead `tk` ships
-`runtime/tk.tar.bz2` -- the 9.0.3 script tree installed at
-`<prefix>/lib/tk9.0`, exactly where Tk's own library search looks. Both come
-from the same pinned source, so their patchlevels cannot skew.
+**Why the Tk repair:** the embedded zipfs copy of Tk's script library in the
+shipped `libtcl9tk9.0.so` does not mount on a deployed host — `wish` died
+with "Can't find a usable tk.tcl" and Magic's `Tk_Init()` would abort. The
+`.so` is NOT stripped (`.strip-manifest` records a deliberate SKIP of
+zipfs-tailed Tcl/Tk libs, and the shipped file still has `.symtab` plus a zip
+EOCD), but it is fragile (any post-link rewrite shifts the zip central
+directory), so it was not touched; instead `tk` ships `runtime/tk.tar.bz2` --
+the 9.0.3 script tree installed at `<prefix>/lib/tk9.0`, exactly where Tk's
+own library search looks. Both come from the same pinned source, so their
+patchlevels cannot skew.
 
 **Remaining gaps:** BLT is not bundled (Magic's tree-view console degrades;
 the GUI still starts), and the IRSIM module and OpenGL device are not built.

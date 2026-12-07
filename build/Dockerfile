@@ -185,8 +185,9 @@ RUN dnf install -y -q epel-release \
         nss nspr libsecret libxkbfile cups-libs avahi-libs \
         # marktext stage-verify runs the real app under a virtual display
         # (a --version banner alone does not load native-keymap -- verified),
-        # so a headless X server plus an inspection client are prerequisites.
-        xorg-x11-server-Xvfb xdpyinfo \
+        # and magic's maps a Tk window; both inspect it with xwininfo -- so a
+        # headless X server plus an inspection client are prerequisites.
+        xorg-x11-server-Xvfb xdpyinfo xwininfo \
     && dnf clean all
 
 # Current CMake from Kitware's official binary tarball, shadowing the removed

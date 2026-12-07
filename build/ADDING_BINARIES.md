@@ -7782,10 +7782,12 @@ names `libtcl9tk9.0.so` and `libtcl9.0.so`, never `libtk9.0.so`.
 is required -- two single-file archives, not a Tcl/Tk build.
 
 **Tk script tree.** `tk` ships `runtime/tk.tar.bz2` -> `<prefix>/lib/tk9.0`
-(see `build-tk.sh`): the shipped `libtcl9tk9.0.so` is stripped, so its
-embedded zipfs copy of the script library cannot mount on a deployed host.
-The stage-verify extracts that archive beside the relocated magic tree, so
-the GUI check runs against the same layout a deployed host has.
+(see `build-tk.sh`): the embedded zipfs copy of the script library in the
+shipped `libtcl9tk9.0.so` does not mount on a deployed host (the `.so` is NOT
+stripped -- `strip-all-elf-binaries` skips zipfs-tailed Tcl/Tk libs and only
+records their hash in `.strip-manifest`). The stage-verify extracts that
+archive beside the relocated magic tree, so the GUI check runs against the
+same layout a deployed host has.
 
 **Configure** (out-of-tree build dir; `--prefix` is a NEUTRAL path and the
 install is staged with `make install DESTDIR=...`, so no build-machine path

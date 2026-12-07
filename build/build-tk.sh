@@ -20,12 +20,15 @@
 # library again. tcl (libtcl9.0.so) is unaffected... (its zipfs survived its
 # own patchelf; do not generalize from it).
 #
-# The SHIPPED .so is nevertheless stripped (recorded in .strip-manifest),
-# which invalidates the embedded zipfs copy on deployed hosts -- so the Tk
-# script tree is also packaged as runtime/tk.tar.bz2 and installed to
-# <prefix>/lib/tk9.0, where Tk's own library search finds it. The zipfs proof
-# below still guards any future unstripped rebuild; the archive is what makes
-# wish work today.
+# The SHIPPED .so is NOT stripped: build/strip-all-elf-binaries deliberately
+# skips zipfs-tailed Tcl/Tk libs and only records their hash in
+# .strip-manifest (the manifest row is evidence of a skip, not a strip), and
+# the shipped file still has .symtab plus a zip EOCD. Nevertheless the
+# embedded zipfs copy does not mount on a deployed host, so Tk cannot find
+# tk.tcl ("Can't find a usable tk.tcl") -- hence the Tk script tree is also
+# packaged as runtime/tk.tar.bz2 and installed to <prefix>/lib/tk9.0, where
+# Tk's own library search finds it. The zipfs proof below still guards the
+# embedded copy; the archive is what makes wish work on a deployed host.
 #
 # Usage (run from any directory):
 #   ./build/build-tk.sh --tag core-9-0-3
@@ -223,10 +226,11 @@ bzip2 -kf "$WORK_LIB"
 cp "${WORK_LIB}.bz2" "$LIB_DIR/${TKLIB_NAME}.bz2"
 
 echo "==> Packaging Tk script library ..."
-# The script tree is what deployed hosts actually load: the shipped
-# libtcl9tk9.0.so is stripped (see header), so its embedded zipfs copy cannot
-# mount. Root the archive at lib/tk9.0 so extracting it at the install root
-# (<prefix>) lands exactly where Tk searches: <prefix>/lib/tk9.0.
+# The script tree is what deployed hosts actually load: the embedded zipfs
+# copy in the shipped libtcl9tk9.0.so does not mount on a deployed host (see
+# header; the .so itself is not stripped). Root the archive at lib/tk9.0 so
+# extracting it at the install root (<prefix>) lands exactly where Tk
+# searches: <prefix>/lib/tk9.0.
 (cd "$TK_INST_DIR" && tar cf - lib/tk9.0) | bzip2 -9 \
     > "$REPO/payload/el8.x86_64.glibc2p28/runtime/tk.tar.bz2"
 
