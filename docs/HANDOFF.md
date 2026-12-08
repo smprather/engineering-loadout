@@ -13,6 +13,32 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-08 (1) -- Payload trim: marktext, hx, wezterm and Iosevka fonts removed
+
+**Cut out of the shipped payload** (owner decision: nobody uses Helix/MarkText,
+and GPU-based terminals are unusable on the VM-based machines this runs on):
+registry entries `marktext`, `hx`, `wezterm`, `font-iosevkaterm`; their runtime
+archives (marktext 133 MB, wezterm 43 MB, helix 20 MB), `bin/hx{,.bin}.bz2`,
+and `payload/fonts/IosevkaTerm.zip.part-*` (~357 MB). Total ~553 MB compressed /
+~2.4 GB installed off a default `@shared` install. Group members dropped from
+`@editor-cli`, `@editor-gui`, `@gui-suite`, `@fonts-all`; README rows and
+`farm-versions` entries removed. Generated files regenerated: completion, st
+font comments, installed sizes, content manifest.
+
+**Nothing in `lib64` was deleted**: every library those two GUI apps declared is
+shared with `gui_libs`/`octave`, so the ownership scan found zero
+exclusively-owned payload libs. `libssl/libcrypto.so.1.1` stay as unclaimed
+stems (Qt5Network, ruby).
+
+**Knowledge kept on purpose**: `build/build-marktext.sh`, `build/build-helix.sh`,
+`build/build-wezterm.sh` and their `build/ADDING_BINARIES.md` notes are
+untouched, and the `env-helix`/`env-wezterm` config packages stay (they had no
+dependency edges to snip). Re-adding a tool is a registry entry + payload
+rebuild away.
+
+Next planned fat trim: compression re-tune (bzip2 -> xz/zstd), a separate
+project touching the installer, chunking and manifest.
+
 ## 2026-12-07 (3) — Magic 8.3.710 packaged; Tk script tree repaired
 
 Magic (Berkeley VLSI layout: DRC, extraction, SPICE netlisting) is now an

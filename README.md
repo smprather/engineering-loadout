@@ -317,7 +317,6 @@ OpenSSH for those.
 | keyb | bin | 0.8.0 | Customizable TUI cheatsheet for keybindings/aliases; fuzzy filter, fzf/rofi export |
 | gping | bin | 1.21.0 | Ping with live graph visualization |
 | htop | bin | 3.5.3 | Interactive process viewer and manager |
-| hx | bin | 25.07-984-g079a789e | Modern modal text editor with tree-sitter and LSP |
 | hyperfine | bin | 2.0.0 | Command-line benchmarking tool |
 | ncdu | bin | 2.9.2 | NCurses disk usage — interactive disk space analyzer (Zig v2) |
 | nethogs | bin | 0.9.0 | Per-process network bandwidth monitor (a `top` for network traffic). Ships its own libpcap.so.1 — built from source with rdma/bluetooth/dbus disabled so it needs nothing but libc (the EL8 rpm hard-links libibverbs). Needs root or cap_net_admin/cap_net_raw/cap_dac_read_search/cap_sys_ptrace to capture. |
@@ -331,7 +330,6 @@ OpenSSH for those.
 | micro | bin | 2.0.15 | Beginner-friendly terminal text editor |
 | miller | bin | 6.22.0 | CSV/TSV/JSON/NDJSON data processor (mlr) |
 | mermaid-ascii | bin | 1.6.1 | Terminal mermaid-to-ASCII renderer — flowcharts as text diagrams |
-| marktext | bin | 0.20.0 | MarkText — simple and elegant markdown editor (Electron/Chromium GUI). Ships the official Linux release bundle with two native addons rebuilt against EL8 (`ced.node` upstream needs GLIBCXX_3.4.29 and `native-keymap.node` needs GLIBC_2.34 — both above the EL8 floor, and both loaded by top-level `require()` at startup); an NSS/NSPR + libsecret + libxkbfile + cups/avahi closure is co-located in `lib64`. Member of @editor-gui |
 | ninja | bin | 1.13.2 | Fast build system used by CMake and LLVM |
 | numr | bin | 0.8.0 | Text calculator for natural-language expressions with a vim-style TUI (units, currency, variables) |
 | fresh | bin | 0.5.4 | Fresh text editor (Rust, tree-sitter, TypeScript/JavaScript config) |
@@ -370,7 +368,6 @@ OpenSSH for those.
 | xclip | bin | 0.13 | X11 clipboard command-line access tool — pipe stdin to a selection, stdout from it; member of @gui-suite (NEEDs the gui_libs Xmu/X11 stack) |
 | xterm | bin | 412 | X11 terminal emulator with Unicode and color |
 | urxvt | bin | 9.31 | rxvt-unicode — X11 terminal with Unicode, Xft, and daemon mode (perl extensions disabled) |
-| wezterm | bin | 20260618_095146_c10636f3 | WezTerm terminal emulator — shanghai bundle from system install; sample app for bundled Mesa 3D runtime |
 | st | bin | 0.9.3 | suckless st — minimal X11 terminal with undercurl patch (UNDERCURL_CURLY) |
 | xephyr | bin | 1.20.11-28.el8_10.3 | Xephyr — nested X server: run another window manager or desktop session in a window inside the session you already have (no root, no display-manager change, no listening port) |
 | yank | bin | 1.4.0 | Select terminal output and copy to clipboard |

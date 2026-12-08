@@ -814,29 +814,6 @@
       ],
       "description": "Interactive process viewer and manager"
     },
-    "hx": {
-      "kind": "bin",
-      "bins": [
-        "hx",
-        "hx.bin"
-      ],
-      "version": "25.07-984-g079a789e",
-      "platforms": [
-        "linux"
-      ],
-      "tags": [
-        "editor"
-      ],
-      "archive": "payload/PLATFORM/runtime/helix.tar.bz2",
-      "description": "Modern modal text editor with tree-sitter and LSP. Built from upstream master, NOT a release: helix has not tagged one since 25.07.1 (2025-07-18) and the config surface this repo relies on -- [editor.workspace-trust], rainbow-brackets, word-completion -- exists only on master. `hx --version` reports the last release tag plus the commit, so the \"25.07.1\" it prints is NOT evidence of a release build. Rebuild with build/build-helix.sh --rev <ref>; envs/helix/config.toml must stay in step with the binary (tests/env-helix-config)",
-      "version_url": "https://github.com/helix-editor/helix/releases",
-      "pin_reason": "master build on purpose -- upstream has no release carrying [editor.workspace-trust]; do NOT 'fix' this row by moving to 25.07.1, that binary rejects envs/helix/config.toml. See build/build-helix.sh",
-      "sentinel": "runtime/tutor",
-      "install_to": "~/.local/share/helix",
-      "archive_name": "helix.tar.bz2",
-      "remove_before_extract": "runtime",
-      "missing_hint": "hx will NOT have the vendored runtime at ~/.local/share/helix/runtime"
-    },
     "hyperfine": {
       "kind": "bin",
       "bins": [
@@ -2034,42 +2011,6 @@
       ],
       "description": "VLSI layout editor with DRC, extraction and SPICE netlisting"
     },
-    "wezterm": {
-      "kind": "bin",
-      "bins": [],
-      "version": "20260618_095146_c10636f3",
-      "platforms": [
-        "linux"
-      ],
-      "tags": [
-        "terminal",
-        "gui",
-        "opengl"
-      ],
-      "archive": "payload/PLATFORM/runtime/wezterm.tar.bz2",
-      "depends": [
-        "gui_libs",
-        "mesa3d_libs"
-      ],
-      "description": "WezTerm terminal emulator — shanghai bundle from system install; sample app for bundled Mesa 3D runtime",
-      "sentinel": "bin/wezterm",
-      "install_to": "~/.local",
-      "remove_before_extract": [
-        "bin/open-wezterm-here",
-        "bin/strip-ansi-escapes",
-        "bin/wezterm",
-        "bin/wezterm-gui",
-        "bin/wezterm-mux-server",
-        "lib/wezterm",
-        "share/applications/org.wezfurlong.wezterm.desktop",
-        "share/icons/hicolor/128x128/apps/org.wezfurlong.wezterm.png",
-        "share/metainfo/org.wezfurlong.wezterm.appdata.xml",
-        "share/nautilus-python/extensions/wezterm-nautilus.py",
-        "share/zsh/site-functions/_wezterm"
-      ],
-      "chmod_sentinel": true,
-      "missing_hint": "WezTerm will NOT be installed"
-    },
     "st": {
       "kind": "bin",
       "bins": [
@@ -2313,57 +2254,6 @@
         "share/gtkwave-gtk3"
       ],
       "missing_hint": "GTKWave man pages, example waveforms, and desktop/MIME/icon registration will NOT be installed; the viewer and converters still work"
-    },
-    "marktext": {
-      "kind": "bin",
-      "bins": [],
-      "archive": "payload/PLATFORM/runtime/marktext.tar.bz2",
-      "version": "0.20.0",
-      "version_url": "https://github.com/marktext/marktext/tags",
-      "platforms": [
-        "linux"
-      ],
-      "tags": [
-        "markdown",
-        "editor",
-        "gui"
-      ],
-      "depends": [
-        "gui_libs",
-        "mesa3d_libs"
-      ],
-      "description": "MarkText — simple and elegant markdown editor (Electron/Chromium GUI). Ships the official Linux release bundle with two native addons rebuilt against EL8: upstream ced.node needs GLIBCXX_3.4.29 and native-keymap.node needs GLIBC_2.34, both above the EL8 floor, and both are loaded by top-level require() at startup. An NSS/NSPR + libsecret + libxkbfile + cups/avahi closure is co-located in lib64; libudev is assumed host-provided (EL8 BaseOS).",
-      "install_to": "~/.local",
-      "sentinel": "bin/marktext",
-      "chmod_sentinel": true,
-      "remove_before_extract": [
-        "bin/marktext",
-        "lib/marktext",
-        "lib64/libnss3.so"
-      ],
-      "missing_hint": "MarkText will NOT be installed (it is an optional GUI editor)",
-      "libs": [
-        "libX11.so.6",
-        "libXcomposite.so.1",
-        "libXdamage.so.1",
-        "libXext.so.6",
-        "libXfixes.so.3",
-        "libXrandr.so.2",
-        "libasound.so.2",
-        "libatk-1.0.so.0",
-        "libatk-bridge-2.0.so.0",
-        "libatspi.so.0",
-        "libcairo.so.2",
-        "libdbus-1.so.3",
-        "libexpat.so.1",
-        "libgio-2.0.so.0",
-        "libglib-2.0.so.0",
-        "libgobject-2.0.so.0",
-        "libgtk-3.so.0",
-        "libpango-1.0.so.0",
-        "libxcb.so.1",
-        "libxkbcommon.so.0"
-      ]
     },
     "klayout": {
       "kind": "bin",
@@ -3628,19 +3518,6 @@
       ],
       "description": "Inconsolata Nerd Font"
     },
-    "font-iosevkaterm": {
-      "kind": "font",
-      "archive": "payload/fonts/IosevkaTerm.zip.part-*",
-      "install_to": "~/.local/share/fonts/IosevkaTerm",
-      "version": "3.4.0",
-      "platforms": [
-        "linux"
-      ],
-      "tags": [
-        "font"
-      ],
-      "description": "Iosevka Term Nerd Font (8-part split archive)"
-    },
     "font-jetbrainsmono": {
       "kind": "font",
       "archive": "payload/fonts/JetBrainsMono.zip.part-*",
@@ -3795,7 +3672,6 @@
       "members": [
         "vim",
         "nvim",
-        "hx",
         "micro"
       ],
       "description": "Terminal modal editors"
@@ -3804,8 +3680,7 @@
       "kind": "group",
       "members": [
         "gvim",
-        "meld",
-        "marktext"
+        "meld"
       ],
       "description": "GUI editors (depend on gui_libs)"
     },
@@ -3900,7 +3775,6 @@
         "st",
         "mate-terminal",
         "xfce4-terminal",
-        "wezterm",
         "xephyr",
         "firefox"
       ],
@@ -4039,7 +3913,6 @@
         "font-envycoder",
         "font-hack",
         "font-inconsolata",
-        "font-iosevkaterm",
         "font-sourcecodepro",
         "font-cascadiacode",
         "font-meslolg",

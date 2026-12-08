@@ -97,14 +97,6 @@ HOST_REQUIRED_CAPABILITIES = {
     # MarkText is Electron 42: the zygote requires a usable sandbox. The SUID
     # helper is not installable in a no-root per-user tree (chrome-sandbox needs
     # owner root:root mode 4755), so the app relies on UNSHARED USER NAMESPACES.
-    # Electron FATALs -- "No usable sandbox!" -- before it prints a version on
-    # any host that denies userns (Docker's default seccomp profile, AppArmor
-    # userns restrictions on newer Ubuntu): a skip, exactly like firefox, and
-    # NOT a packaging defect. On hosts with userns the probe runs and exits 0.
-    "marktext": (
-        ["unshare", "-U", "true"],
-        "user namespaces -- Electron's sandbox needs unprivileged CLONE_NEWUSER, and Docker blocks that by default",
-    ),
     # IDLE imports Tkinter at module scope, before it parses arguments, so it
     # cannot reach exit 0 without a loadable Tk -- not even for -h.
     "idle3": (["python3.15", "-c", "import tkinter"], "a loadable Tk for IDLE"),
@@ -213,9 +205,6 @@ PROBE_FLAGS = {
     # rejects `--version`/`--help` with "unknown option". Running the `quit`
     # command exits 0 and proves the interpreter came up.
     "yosys-abc": [["-c", "quit"]],
-    # MarkText takes the Electron set: --version prints the Electron/Chromium
-    # banner and exits 0 without a display.
-    "marktext": [["--version"]],
 }
 DEFAULT_PROBE = [["--version"], ["-V"], ["-version"], ["--help"]]
 
@@ -251,7 +240,6 @@ EXPECT_NONZERO = {
     "twinwave.bin": ([], 255, DISPLAY_REFUSALS, "GTK viewer ELF; needs a display"),
     "meld": (["--version"], 1, DISPLAY_REFUSALS, "GTK diff viewer; needs a display"),
     "tkdiff": (["--version"], 1, DISPLAY_REFUSALS, "Tk diff viewer; needs a display"),
-    "open-wezterm-here": (["--version"], 1, DISPLAY_REFUSALS, "wezterm-gui helper; needs a display"),
     # st prints its usage banner to stderr and exits 1 for any unknown option;
     # there is no version flag. The banner proves the binary ran.
     "st": (["--version"], 1, ("[-aiv] [-c class]",), "no version flag; usage banner proves it ran"),

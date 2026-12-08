@@ -101,7 +101,7 @@ and a disabled package reached through a group is skipped with a warning.
 ```bash
 # Inspect the registry
 ./loadout list                                  # all packages
-./loadout list vim helix                        # names matching either filter
+./loadout list vim tmux                         # names matching either filter
 ./loadout list --groups                         # all @-groups + member counts
 ./loadout list --groups editor cli              # group names matching either filter
 ./loadout list --tag editor                     # filter by tag

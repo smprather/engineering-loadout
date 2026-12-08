@@ -127,7 +127,7 @@ env -i \
 assert_exists "$shared_prefix/bin/bash"
 assert_exists "$shared_prefix/bin/nvim"
 assert_exists "$shared_prefix/bin/tmux"
-assert_exists "$shared_prefix/bin/wezterm"
+assert_exists "$shared_prefix/bin/magic"
 assert_exists "$shared_prefix/lib/modules/bin/modulecmd"
 assert_exists "$shared_prefix/lib/modules/libexec/modulecmd.tcl"
 assert_exists "$shared_prefix/lib/modules/init/bash"
@@ -178,7 +178,7 @@ env -i \
         [[ ":$PATH:" == *":$EXPECTED_SHARED_PREFIX/bin:"* ]] || fail "shared bin missing from PATH: $PATH"
         nvim_path=$(command -v nvim) || fail "nvim missing from PATH=$PATH"
         tmux_path=$(command -v tmux) || fail "tmux missing from PATH=$PATH"
-        wezterm_path=$(command -v wezterm) || fail "wezterm missing from PATH=$PATH"
+        magic_path=$(command -v magic) || fail "magic missing from PATH=$PATH"
         # System-first is the contract: a system copy legitimately wins, and the
         # shared binary is the fallback. tmux is the exception (prefer shim).
         case "$nvim_path" in
@@ -191,9 +191,9 @@ env -i \
         esac
         # @envs does not include env-tmux, so no prefer shim may exist here.
         [[ ! -e "$EXPECTED_SHARED_PREFIX/prefer/tmux" ]] || fail "prefer shim exists without env-tmux installed"
-        case "$wezterm_path" in
-            "$EXPECTED_SHARED_PREFIX/bin/wezterm"|/usr/bin/wezterm|/usr/local/bin/wezterm) ;;
-            *) fail "unexpected wezterm path: $wezterm_path" ;;
+        case "$magic_path" in
+            "$EXPECTED_SHARED_PREFIX/bin/magic"|/usr/bin/magic|/usr/local/bin/magic) ;;
+            *) fail "unexpected magic path: $magic_path" ;;
         esac
         [[ ":${TERMINFO_DIRS:-}:" == *":$EXPECTED_SHARED_PREFIX/share/terminfo:"* ]] || fail "TERMINFO_DIRS=${TERMINFO_DIRS:-}"
         if [[ -f "$EXPECTED_SHARED_PREFIX/lib64/libqxcb.so" ]]; then
@@ -319,11 +319,7 @@ probe_env=(
 "${probe_env[@]}" "$shared_prefix/bin/nvim" --clean --headless -n \
     +'lua local expected = "'"$shared_prefix"'/share/nvim/runtime"; if vim.o.runtimepath:find(expected, 1, true) == nil then vim.api.nvim_err_writeln(vim.o.runtimepath); vim.cmd("cquit 1") end' \
     +qa
-"${probe_env[@]}" "$shared_prefix/bin/wezterm" --version >/dev/null
-"${probe_env[@]}" "$shared_prefix/bin/wezterm" shell-completion --shell bash >"$test_run/wezterm.bash"
-"${probe_env[@]}" "$shared_prefix/bin/wezterm" shell-completion --shell zsh >"$test_run/_wezterm"
-grep -q "wezterm" "$test_run/wezterm.bash"
-grep -q "_wezterm" "$test_run/_wezterm"
+"${probe_env[@]}" "$shared_prefix/bin/magic" --version >/dev/null
 
 if [[ -x "$shared_prefix/bin/zsh" ]]; then
     "${probe_env[@]}" "$shared_prefix/bin/zsh" --version >/dev/null

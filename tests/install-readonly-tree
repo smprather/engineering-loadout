@@ -105,7 +105,7 @@ probe_bin bash --version
 probe_bin zsh --version
 probe_bin tmux -V
 probe_bin fish --version
-probe_bin hx --version
+probe_bin vim --version
 probe_bin nvim --headless -n +qa
 probe_bin fzf --version
 probe_bin fd --version

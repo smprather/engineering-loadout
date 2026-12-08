@@ -76,8 +76,6 @@ sha256  e0430aede100d2064c1fc35e2e62e172f737b3e81d8fa3a9ad92d95c3f2a9f6e  payloa
 sha256  ab1ac1e3f76b56165e8aebf785ac76ccebec6ba8e205cdaadec75fcd096ef599  payload/el8.x86_64.glibc2p28/bin/gvim.bz2
 sha256  b6a7e6a469d9dc39825377f4881c6ee748d91866c144c6590cd2b44d11a5bdaa  payload/el8.x86_64.glibc2p28/bin/head.bz2
 sha256  b6d3e27839f4f7d17d30978e89b855331b632ab2bec6ca2607690ba492770d7f  payload/el8.x86_64.glibc2p28/bin/htop.bz2
-sha256  05c876e9c6a8f3cab63c0bbd4210d0c72e9376ce00f29086f35176aff36064c0  payload/el8.x86_64.glibc2p28/bin/hx.bin.bz2
-sha256  09ac39e65fa1f3dfb8968f4380bfa4c817448a0ccb9a9166bc2482ad484ac2cc  payload/el8.x86_64.glibc2p28/bin/hx.bz2
 sha256  5260a1220ed658acbe50cac081707d7112ff2f646dba7e77e7c482a334042730  payload/el8.x86_64.glibc2p28/bin/hyperfine.bz2
 sha256  428f2b8edf83239e0906c3a4c464e5966601e61dcc0329e22888c90f005f6930  payload/el8.x86_64.glibc2p28/bin/id.bz2
 sha256  6242ea1674a5bf13e6ada11c9088b60bb8f035f5107fbbc1869906d954b309f8  payload/el8.x86_64.glibc2p28/bin/install.bz2
@@ -479,12 +477,10 @@ tar-meta  209  1789353040  payload/el8.x86_64.glibc2p28/runtime/fish.tar.bz2
 tar-meta  10349889  1784306262  payload/el8.x86_64.glibc2p28/runtime/git.tar.bz2
 tar-meta  48862  1786294905  payload/el8.x86_64.glibc2p28/runtime/gnuplot.tar.bz2
 tar-meta  311761  1785979682  payload/el8.x86_64.glibc2p28/runtime/gtkwave.tar.bz2
-tar-meta  20725924  1786646654  payload/el8.x86_64.glibc2p28/runtime/helix.tar.bz2
 tar-meta  1891503  1786420088  payload/el8.x86_64.glibc2p28/runtime/iverilog.tar.bz2
 tar-meta  41943040  1792621571  payload/el8.x86_64.glibc2p28/runtime/klayout.tar.bz2.part-000
 tar-meta  3051561  1792857086  payload/el8.x86_64.glibc2p28/runtime/lua-language-server.tar.bz2
 tar-meta  1735586  1796672214  payload/el8.x86_64.glibc2p28/runtime/magic.tar.bz2
-tar-meta  41943040  1791321354  payload/el8.x86_64.glibc2p28/runtime/marktext.tar.bz2.part-000
 tar-meta  172766  1790221421  payload/el8.x86_64.glibc2p28/runtime/mate-terminal.tar.bz2
 tar-meta  414409  1784306281  payload/el8.x86_64.glibc2p28/runtime/meld.tar.bz2
 tar-meta  211820  1784306281  payload/el8.x86_64.glibc2p28/runtime/modules.tar.bz2
@@ -507,7 +503,6 @@ tar-meta  28387403  1787471355  payload/el8.x86_64.glibc2p28/runtime/valgrind.ta
 tar-meta  250754  1784306302  payload/el8.x86_64.glibc2p28/runtime/vcd-toggle-profiler.tar.bz2
 tar-meta  284862  1789353499  payload/el8.x86_64.glibc2p28/runtime/verilator.tar.bz2
 tar-meta  8229617  1792859644  payload/el8.x86_64.glibc2p28/runtime/vim92.tar.bz2
-tar-meta  41943040  1788197628  payload/el8.x86_64.glibc2p28/runtime/wezterm.tar.bz2.part-000
 tar-meta  3922221  1790482906  payload/el8.x86_64.glibc2p28/runtime/xschem.tar.bz2
 tar-meta  18869047  1796403529  payload/el8.x86_64.glibc2p28/runtime/yosys.tar.bz2
 tar-meta  2037945  1788989391  payload/el8.x86_64.glibc2p28/runtime/zsh.tar.bz2

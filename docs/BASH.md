@@ -102,8 +102,8 @@ login and `exec bash` behaving identically.
 | `LOADOUT_CFG_ONLINE_CACHE_TTL` | `86400` | Seconds the `auto` verdict is cached on disk; `0` disables the cache |
 
 WezTerm shell integration is **vendored** at `envs/bash/global/wezterm/wezterm.sh`
-(the bundled wezterm runtime ships only `wezterm shell-completion`, not the
-integration script) and is loaded from user-writable space only -- never
+(the WezTerm runtime is no longer bundled with loadout, so the vendored copy is
+the only source) and is loaded from user-writable space only -- never
 `/etc/profile.d/wezterm.sh`. tmux-in-wezterm needs `set -g allow-passthrough on`
 for the OSC sequences to reach wezterm.
 
