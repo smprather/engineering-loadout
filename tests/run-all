@@ -731,7 +731,14 @@ run_test() {
         fi
         _reap_one
     done
-    ( _JOB_TMP_ID=$id; _run_test "$@" >"$RUN_TMP/$id.log" 2>&1; echo $? >"$RUN_TMP/$id.rc" ) &
+    # set +e around _run_test: the job subshell inherits errexit, so a
+    # non-zero verdict (a FAIL, or a whole-run SKIP's 77) would abort it
+    # BEFORE the rc write -- the reap then saw no rc file and counted a
+    # phantom failure (a SKIP came back as FAIL).
+    ( _JOB_TMP_ID=$id
+      set +e
+      _run_test "$@" >"$RUN_TMP/$id.log" 2>&1
+      echo $? >"$RUN_TMP/$id.rc" ) &
     _JOB_PIDS+=($!)
     _JOB_IDS+=("$id")
     _JOB_AUTO+=("$_is_auto")
