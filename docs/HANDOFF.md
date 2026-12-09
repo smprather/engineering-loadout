@@ -13,6 +13,34 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-09 (2) -- Deep-review remediation in flight (phases 1-4 landed)
+
+A 10-scope review + adversarial critic found no P0; the load-bearing theme
+was success misreported (installer rc, scan engines, release gate, test
+cache). Landed so far, one commit per phase: (1) fail-closed exit codes --
+any FAIL row exits 1 (DEFERRED tmux staging stays 0), scan engine crashes
+fail with no verdicts recorded, build/release checks payload consistency;
+(2) test-cache integrity -- --deps-key hashes script+key, assurance/search
+keying widened, six orphan tests scheduled and scheduling pinned by
+docs-sync, dep-capture is a serial barrier, tracked timeline gets only
+suite totals from run-all; (3) installer atomicity -- mode-safe stamp
+fallback, atomic env copies, staged vim swap, bounded restore, seed-once
+btop; (4) security hardening -- add-only fetched manifest, bare fetch-stash
+re-verifies, FIFO-proof run log, fail-closed pending lock + daemon pid
+cmdline + apply-time rehash, scan digest re-check, tar filter=data,
+gitleaks decompressed-engine pin re-verified per run, vuln-scan stale
+baseline fails.
+
+**Known follow-ups:** (a) older shipped wheels carry advisories fixed in the
+newest shipped versions (anyio 4.14.1/4.14.2, certifi 2026.6.17/2026.7.22,
+pillow 12.3.0 platform-house, setuptools 84.0.0, starlette 1.2.1;
+`build/vuln-scan --all-versions` lists them; suite locks pin the fixed
+versions) -- refresh/prune via build/update, then the all-versions default
+can flip on. (b) Tier 3 and tmux-socket tests could not run in the review
+sandbox (socket/chgrp/forkserver restrictions) -- `tests/run-all --fast`
+shows exactly two sandbox-environment failures there (unit-private-state,
+needed-closure); re-run unsandboxed to confirm.
+
 ## 2026-12-09 (1) -- Release 2026.12.2 (trusted)
 
 Cut from `aad01f6` and verified per RELEASE.md section 9: signed tag (`git tag

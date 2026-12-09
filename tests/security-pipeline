@@ -65,6 +65,43 @@ def main():
     bz2 = os.path.join(REPO, "build", "gitleaks", "gitleaks.bz2")
     wanted = open(os.path.join(REPO, "build", "gitleaks", "sha256.txt")).read().split()[0]
     check("committed engine matches sha256.txt", _sha256(bz2) == wanted)
+    pin_lines = open(os.path.join(REPO, "build", "gitleaks", "sha256.txt")).read().splitlines()
+    decomp_pin = next((ln.split()[0] for ln in pin_lines if ln.split()[1:] == ["gitleaks"]), None)
+    check("sha256.txt also pins the DECOMPRESSED engine", decomp_pin is not None and len(decomp_pin) == 64)
+    # A tampered cached extraction must be detected and repaired, not run:
+    # gitleaks_bin() re-verifies the extracted binary against the pin on
+    # every run (previously a file in CACHE was trusted forever).
+    with tempfile.TemporaryDirectory(prefix="gitleaks-tamper-") as cache:
+        driver = (
+            "import importlib.machinery, importlib.util, hashlib, sys\n"
+            "def _sha(p):\n"
+            "    h = hashlib.sha256()\n"
+            "    h.update(open(p, 'rb').read())\n"
+            "    return h.hexdigest()\n"
+            "loader = importlib.machinery.SourceFileLoader('ss', 'build/secret-scan')\n"
+            "spec = importlib.util.spec_from_loader('ss', loader)\n"
+            "mod = importlib.util.module_from_spec(spec)\n"
+            "loader.exec_module(mod)\n"
+            "dest = mod.gitleaks_bin()\n"
+            "assert _sha(dest) == sys.argv[1], 'first extraction does not match the pin'\n"
+            "open(dest, 'ab').write(b'tamper')\n"
+            "dest2 = mod.gitleaks_bin()\n"
+            "assert _sha(dest2) == sys.argv[1], 'tampered cache was not repaired'\n"
+            "print('repaired')\n"
+        )
+        env = dict(os.environ, XDG_CACHE_HOME=cache)
+        proc = subprocess.run(
+            [sys.executable, "-c", driver, decomp_pin or ""],
+            cwd=REPO,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        check(
+            "a tampered cached gitleaks extraction is re-verified and repaired",
+            proc.returncode == 0 and "repaired" in proc.stdout,
+            (proc.stderr or proc.stdout)[-300:],
+        )
     proc = subprocess.run(
         [sys.executable, os.path.join(REPO, "build", "secret-scan")],
         cwd=REPO,
@@ -96,6 +133,11 @@ def main():
     with open(baseline_path) as fh:
         baseline = json.load(fh)
     entries = baseline.get("accepted", {})
+    check("vuln-scan defaults to newest-per-package", not vuln._all_versions_requested([]))
+    check("vuln-scan --all-versions opts into the full inventory", vuln._all_versions_requested(["--all-versions"]))
+    check("a stale baseline entry fails the scan", vuln._scan_exit_code({}, [("x@1", ["GHSA-1"])]) == 1)
+    check("blocking findings fail the scan", vuln._scan_exit_code({"x@1": {}}, []) == 1)
+    check("clean + fresh baseline passes", vuln._scan_exit_code({}, []) == 0)
     check("schema is 1 with accepted entries", baseline.get("schema") == 1 and isinstance(entries, dict))
     bad = [
         key

@@ -1520,7 +1520,7 @@ def _load_content_manifest(repo_dir):
     global _CONTENT_MANIFEST, _CONTENT_MANIFEST_REPO
     _CONTENT_MANIFEST_REPO = repo_dir
     _CONTENT_MANIFEST = {}
-    for name in (".content-manifest", ".content-manifest.fetched"):
+    for index, name in enumerate((".content-manifest", ".content-manifest.fetched")):
         path = os.path.join(repo_dir, name)
         if not os.path.isfile(path):
             continue
@@ -1531,6 +1531,16 @@ def _load_content_manifest(repo_dir):
                 continue
             parts = line.split(None, 2)
             if len(parts) == 3 and parts[0] == "sha256":
+                if index == 1 and parts[2] in _CONTENT_MANIFEST:
+                    # Fetched entries may only ADD paths (the stash). Letting
+                    # them override a signed entry would let a local
+                    # .fetched writer re-hash ANY payload file, breaking the
+                    # signed-tag trust chain at its strongest link.
+                    warn(
+                        f".content-manifest.fetched entry for {parts[2]} ignored: "
+                        "already covered by the signed .content-manifest"
+                    )
+                    continue
                 _CONTENT_MANIFEST[parts[2]] = parts[1]
 
 
@@ -1601,8 +1611,10 @@ class _PartsReader(io.RawIOBase):
         return self._pos
 
     def seek(self, offset, whence=os.SEEK_SET):
-        base = {os.SEEK_SET: 0, os.SEEK_CUR: self._pos, os.SEEK_END: self._size}[whence]
-        self._pos = max(0, base + offset)
+        bases = {os.SEEK_SET: 0, os.SEEK_CUR: self._pos, os.SEEK_END: self._size}
+        if whence not in bases:
+            raise ValueError(f"invalid whence ({whence}, must be os.SEEK_SET, os.SEEK_CUR, or os.SEEK_END)")
+        self._pos = max(0, bases[whence] + offset)
         return self._pos
 
     def readinto(self, buf):
@@ -2226,13 +2238,19 @@ def _open_private_append(path):
     Returns None when the open fails or the file belongs to someone else, so a
     pre-planted file in the shared temp root never receives our output."""
     try:
-        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+        # O_NONBLOCK first: a pre-planted FIFO would otherwise block this
+        # open forever (no reader), hanging every install before it starts.
+        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK, 0o600)
     except OSError:
         return None
     try:
-        if os.fstat(fd).st_uid != os.getuid():
+        st = os.fstat(fd)
+        if st.st_uid != os.getuid() or not stat.S_ISREG(st.st_mode):
             os.close(fd)
             return None
+        # Regular file confirmed: restore blocking writes for the fdopen.
+        flags = fcntl.fcntl(fd, fcntl.F_GETFL)
+        fcntl.fcntl(fd, fcntl.F_SETFL, flags & ~os.O_NONBLOCK)
         return os.fdopen(fd, "a", buffering=1)
     except OSError:
         os.close(fd)
@@ -2863,9 +2881,11 @@ def _pending_lock():
     lock_path = os.path.join(_PENDING_DIR, "pending.lock")
     try:
         fh = open(lock_path, "w")
-    except OSError:
-        yield  # Can't open lock file; proceed without lock (best-effort).
-        return
+    except OSError as exc:
+        # Fail closed: proceeding unlocked lets installer and daemon race
+        # pending.json read-modify-write and lose ops silently. The caller
+        # surfaces this as a loud failure instead.
+        raise OSError(f"cannot open pending lock {lock_path}: {exc}") from exc
     try:
         fcntl.flock(fh, fcntl.LOCK_EX)
         yield
@@ -2902,6 +2922,19 @@ def _write_pending_state(ops_by_dest, last_activity_iso):
         f.flush()
         os.fsync(f.fileno())
     os.rename(tmp, _pending_json_path())
+
+
+def _pid_is_pending_daemon(pid):
+    """True iff /proc/<pid>/cmdline names the pending daemon. A saved pid can
+    be recycled by an unrelated process long after the daemon died; kill(pid, 0)
+    alone would then report a live daemon that does not exist (and never spawn
+    a real one)."""
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as fh:
+            cmdline = fh.read().decode("utf-8", "replace")
+    except OSError:
+        return False
+    return "loadout-pending-daemon" in cmdline or ("daemon.py" in cmdline and "pending" in cmdline)
 
 
 def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
@@ -3021,14 +3054,18 @@ def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
     # returns, so holding it here cannot deadlock.
     with _pending_lock():
         pid_file = os.path.join(_PENDING_DIR, "daemon.pid")
+        running_pid = None
         try:
             with open(pid_file) as f:
                 pid = int(f.read().strip())
             os.kill(pid, 0)
-            print(f"  pending-ops daemon already running (pid {pid})")
-            return
+            if _pid_is_pending_daemon(pid):
+                running_pid = pid
         except OSError, ValueError:
             pass
+        if running_pid is not None:
+            print(f"  pending-ops daemon already running (pid {running_pid})")
+            return
 
         log_file = os.path.join(_PENDING_DIR, "daemon.log")
         log_fh = None
@@ -8053,6 +8090,29 @@ def _install_env_generic(pkg_name, pkg_entry, repo_dir, home):
     expanded_home = os.path.expanduser("~")
     if dest.startswith(expanded_home + os.sep) and home_real != os.path.realpath(expanded_home):
         dest = home_real + dest[len(expanded_home) :]
+    # Containment: this handler copies whatever the registry declares, so the
+    # declaration must stay inside the repo (source) and the staged home
+    # (dest). An absolute source discards repo_dir in the join above --
+    # refuse rather than copy an arbitrary host file into a sealed config
+    # path. Directory sources are refused too: syncing one from here would
+    # endanger user layers; a directory source needs a custom handler.
+    repo_real = os.path.realpath(repo_dir)
+    src_real = os.path.realpath(src)
+    if src_real != repo_real and not src_real.startswith(repo_real + os.sep):
+        warn(f"env package '{pkg_name}': source {source!r} resolves outside the repo ({src_real}); refusing")
+        return False
+    if os.path.isdir(src) and not os.path.islink(src):
+        warn(
+            f"env package '{pkg_name}': directory source {source!r} needs a custom handler "
+            "(generic copy would endanger user layers); refusing"
+        )
+        return False
+    dest_real = os.path.realpath(dest)
+    if dest_real != home_real and not dest_real.startswith(home_real + os.sep):
+        warn(
+            f"env package '{pkg_name}': install_to {install_to!r} resolves outside the target home ({dest_real}); refusing"
+        )
+        return False
     if not os.path.exists(src):
         warn(f"env package '{pkg_name}': source not found at {src}")
         return False

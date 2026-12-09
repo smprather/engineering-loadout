@@ -1078,7 +1078,112 @@ def test_stash_missing_warns(m, tmp):
     check("a missing stash archive warns loudly (names fetch-stash)", "fetch-stash" in combined, combined[:300])
 
 
+def test_fetched_manifest_cannot_override_signed(m, tmp):
+    import hashlib
+
+    repo = os.path.join(tmp, "repo")
+    os.makedirs(repo)
+    signed_hash = hashlib.sha256(b"signed-bytes").hexdigest()
+    with open(os.path.join(repo, ".content-manifest"), "w") as fh:
+        fh.write(f"sha256  {signed_hash}  payload/x.tar.xz\n")
+    with open(os.path.join(repo, ".content-manifest.fetched"), "w") as fh:
+        fh.write("sha256  " + "0" * 64 + "  payload/x.tar.xz\n")
+        fh.write("sha256  " + "1" * 64 + "  envs/nvim/vendor/plugins/nvim-plugin-stash.tar.bz2\n")
+    saved = dict(m._CONTENT_MANIFEST or {})
+    try:
+        m._load_content_manifest(repo)
+        check(
+            "a fetched entry cannot override a signed-manifest hash",
+            m._CONTENT_MANIFEST.get("payload/x.tar.xz") == signed_hash,
+            repr(m._CONTENT_MANIFEST.get("payload/x.tar.xz")),
+        )
+        check(
+            "a fetched entry may still ADD the stash path",
+            m._CONTENT_MANIFEST.get("envs/nvim/vendor/plugins/nvim-plugin-stash.tar.bz2") == "1" * 64,
+        )
+    finally:
+        m._CONTENT_MANIFEST = saved
+
+
+def test_open_private_append_refuses_fifo(m, tmp):
+    import threading
+
+    fifo = os.path.join(tmp, "loadout.test.log")
+    os.mkfifo(fifo)
+    result = {}
+
+    def open_it():
+        result["fh"] = m._open_private_append(fifo)
+
+    t = threading.Thread(target=open_it, daemon=True)
+    t.start()
+    t.join(timeout=5)
+    check("opening a FIFO run log does not hang", not t.is_alive())
+    check("a FIFO run log is refused (no writer)", result.get("fh") is None, repr(result.get("fh")))
+    if result.get("fh") is not None:
+        result["fh"].close()
+
+
+def test_pending_lock_fails_closed(m, tmp):
+    saved = m._PENDING_DIR
+    m._PENDING_DIR = os.path.join(tmp, "no-such-dir")
+    try:
+        err = None
+        try:
+            with m._pending_lock():
+                pass
+        except OSError as exc:
+            err = exc
+        check("an unopenable pending lock raises instead of proceeding unlocked", err is not None)
+    finally:
+        m._PENDING_DIR = saved
+
+
+def test_parts_reader_seek_whence(m, tmp):
+    parts = []
+    for i, data in enumerate((b"hello", b"world")):
+        p = os.path.join(tmp, f"f.part-00{i}")
+        with open(p, "wb") as fh:
+            fh.write(data)
+        parts.append(p)
+    reader = m._PartsReader("f", parts)
+    try:
+        err = None
+        try:
+            reader.seek(0, 99)
+        except ValueError as exc:
+            err = exc
+        check("seek with an invalid whence raises ValueError (io contract)", err is not None)
+        check("seek SEEK_END still works", reader.seek(-5, os.SEEK_END) == 5 and reader.read() == b"world")
+    finally:
+        reader.close()
+
+
+def test_generic_env_containment(m, tmp):
+    repo = os.path.join(tmp, "repo")
+    home = os.path.join(tmp, "home")
+    os.makedirs(os.path.join(repo, "envs", "x"))
+    os.makedirs(home)
+    with open(os.path.join(repo, "envs", "x", "conf"), "w") as fh:
+        fh.write("ok")
+    # Absolute source outside the repo: refused, nothing installed.
+    entry = {"source": "/etc/hostname", "install_to": "~/.config/x/conf"}
+    rc = m._install_env_generic("env-x", entry, repo, home)
+    check("an absolute source outside the repo is refused", rc is False)
+    check("... and nothing was installed", not os.path.lexists(os.path.join(home, ".config", "x", "conf")))
+    # Directory source via the generic handler: refused (a delete-sync of any
+    # kind would wipe user layers); dir sources need a custom handler.
+    entry = {"source": "envs/x/", "install_to": "~/.config/x"}
+    rc = m._install_env_generic("env-x", entry, repo, home)
+    check("a directory source through the generic handler is refused", rc is False)
+
+
 TESTS = (
+    test_fetched_manifest_cannot_override_signed,
+    test_open_private_append_refuses_fifo,
+    test_pending_lock_fails_closed,
+    test_parts_reader_seek_whence,
+    test_generic_env_containment,
     test_record_step_missing_entry_not_stamped,
     test_compress_backup_empty_skipped,
     test_restore_only_copies_targets,

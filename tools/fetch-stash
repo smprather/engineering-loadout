@@ -199,7 +199,30 @@ def main(argv):
     os.makedirs(os.path.dirname(STASH_PATH), exist_ok=True)
 
     if os.path.isfile(STASH_PATH) and not args.force and not args.from_file:
-        print(f"stash already present: {STASH_PATH}")
+        # A present stash is verified, never merely blessed: its bytes must
+        # match the hash .content-manifest.fetched recorded when they were
+        # fetched. A hand-copied or since-tampered file fails here instead
+        # of silently becoming the offline plugin source.
+        rel_path = os.path.relpath(STASH_PATH, REPO)
+        recorded = None
+        if os.path.isfile(FETCHED_MANIFEST):
+            for ln in open(FETCHED_MANIFEST, encoding="utf-8").read().splitlines():
+                parts = ln.split()
+                if len(parts) == 3 and parts[0] == "sha256" and parts[2] == rel_path:
+                    recorded = parts[1]
+        if recorded is None:
+            eprint(
+                f"ERROR: stash present at {STASH_PATH} but {os.path.basename(FETCHED_MANIFEST)} has no verified record for it."
+            )
+            eprint("  Refusing to trust an unverified file. Re-run with --force to fetch and")
+            eprint("  verify it, or --from-file <file> --sums <sums> to verify a copy by hand.")
+            return 1
+        if sha256_file(STASH_PATH) != recorded:
+            eprint(f"ERROR: present stash does not match {os.path.basename(FETCHED_MANIFEST)} ({recorded[:12]}..).")
+            eprint("  It was modified or replaced since it was verified. Re-run with --force")
+            eprint("  to re-fetch the verified release asset.")
+            return 1
+        print(f"stash already present and verified: {STASH_PATH}")
         print("  (--force to re-fetch)")
         return 0
 

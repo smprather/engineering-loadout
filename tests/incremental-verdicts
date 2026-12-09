@@ -82,7 +82,12 @@ def test_scan_verdict_matching():
         identities = _identities(SCAN, tmp)
         store = {"schema": SCAN._VERDICTS_SCHEMA, "scanner": "fp", "verdicts": {}}
         for logical, parts in identities.items():
-            store["verdicts"][logical] = {"parts": parts, "members": 1, "clean_at": "x"}
+            store["verdicts"][logical] = {
+                "parts": parts,
+                "digest": SCAN._logical_digest(logical, parts),
+                "members": 1,
+                "clean_at": "x",
+            }
         for logical, parts in identities.items():
             assert SCAN._cached_clean(store, logical, parts), f"{logical} should hit"
 
@@ -330,7 +335,36 @@ def test_deps_key_hash_covers_script_and_key():
         assert hashed(a, b) != both, "editing the key file must change the combined hash"
 
 
+def test_cached_clean_rehashes_digest():
+    """A stored verdict whose recorded digest lies must not hit.
+
+    The digest field was written at save time but never READ on the cache
+    path, so a verdict over (mtime, size)-identical but byte-swapped parts
+    stayed CLEAN. _cached_clean must recompute and compare it.
+    """
+    with tempfile.TemporaryDirectory(prefix="incr-digest-") as tmp:
+        _fixture_files(tmp)
+        identities = _identities(SCAN, tmp)
+        for logical, parts in identities.items():
+            store = {
+                "verdicts": {
+                    logical: {
+                        "parts": parts,
+                        "digest": SCAN._logical_digest(logical, parts),
+                        "members": 1,
+                        "clean_at": "x",
+                    }
+                }
+            }
+            assert SCAN._cached_clean(store, logical, parts), f"{logical} with true digest must hit"
+            store["verdicts"][logical]["digest"] = "0" * 64
+            assert SCAN._cached_clean(store, logical, parts) is False, f"{logical} with lying digest must miss"
+            del store["verdicts"][logical]["digest"]
+            assert SCAN._cached_clean(store, logical, parts) is False, f"{logical} without digest must miss"
+
+
 def main():
+    check("cached-clean rehashes the stored digest", test_cached_clean_rehashes_digest)
     check("--deps-key hash covers script and key", test_deps_key_hash_covers_script_and_key)
     check("engine crash is an error, not CLEAN", test_engine_crash_is_error_not_clean)
     check("scan verdict matching", test_scan_verdict_matching)

@@ -26,6 +26,7 @@ import errno
 import fcntl
 import getpass
 import grp
+import hashlib
 import json
 import os
 import pwd
@@ -103,9 +104,10 @@ def _pending_lock():
     lock_path = os.path.join(PENDING_DIR, "pending.lock")
     try:
         fh = open(lock_path, "w")
-    except OSError:
-        yield
-        return
+    except OSError as exc:
+        # Fail closed (mirrors the installer's _pending_lock): proceeding
+        # unlocked races the installer's pending.json writes.
+        raise OSError(f"cannot open pending lock {lock_path}: {exc}") from exc
     try:
         fcntl.flock(fh, fcntl.LOCK_EX)
         yield
@@ -206,6 +208,24 @@ def apply_op(op):
         log(f"staged file gone for {dest}, dropping op")
         return "drop"
 
+    # Re-verify the staged bytes against the recorded source hash before
+    # applying: the staged file sits in a shared temp root for up to a week,
+    # and applying whatever bytes are there now would install an outdated
+    # (or swapped-in) build over the live binary.
+    expected_sha = op.get("src_sha256")
+    if expected_sha:
+        h = hashlib.sha256()
+        try:
+            with open(staged, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                    h.update(chunk)
+        except OSError as exc:
+            log(f"could not hash staged file for {dest} ({exc}), dropping op")
+            return "drop"
+        if h.hexdigest() != expected_sha:
+            log(f"staged file for {dest} no longer matches its recorded source hash, dropping op")
+            return "drop"
+
     dest_dir = os.path.dirname(dest)
     if not os.path.isdir(dest_dir):
         log(f"dest dir missing for {dest}, dropping op")
@@ -242,7 +262,11 @@ def is_already_running():
         if pid == os.getpid():
             return False
         os.kill(pid, 0)
-        return True
+        # The pid may have been recycled by an unrelated process since the
+        # previous daemon died: only a cmdline naming this daemon counts.
+        with open(f"/proc/{pid}/cmdline", "rb") as fh:
+            cmdline = fh.read().decode("utf-8", "replace")
+        return "loadout-pending-daemon" in cmdline or ("daemon.py" in cmdline and "pending" in cmdline)
     except OSError, ValueError:
         return False
 

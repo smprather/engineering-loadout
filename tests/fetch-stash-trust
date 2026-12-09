@@ -164,6 +164,24 @@ def main():
         check("--allow-unverified-sums proceeds", rc == 0, out)
         check("opt-out says trust is HTTPS only", "HTTPS only" in out, out)
 
+        print("-- bare fetch-stash with a present stash verifies it")
+        rc, out = fx.fetch()
+        check("a present, recorded stash is verified, not just blessed", rc == 0 and "verified" in out.lower(), out)
+
+        print("-- present stash tampered after the fetch")
+        installed = os.path.join(fx.repo, STASH_REL)
+        with open(installed, "ab") as fh:
+            fh.write(b"tamper")
+        rc, out = fx.fetch()
+        check("a tampered present stash is refused", rc != 0, out)
+        check("the refusal names --force", "--force" in out, out)
+
+        print("-- present stash with no fetched record")
+        shutil.copy2(fx.stash, installed)
+        os.unlink(os.path.join(fx.repo, ".content-manifest.fetched"))
+        rc, out = fx.fetch()
+        check("a present stash with no verified record is refused", rc != 0, out)
+
         print("-- stash mismatch with --from-file")
         bad = os.path.join(root, "bad-stash.tar.bz2")
         with open(bad, "wb") as fh:

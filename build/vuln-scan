@@ -206,8 +206,23 @@ def write_baseline(findings, old_baseline, path=BASELINE):
         fh.write("\n")
 
 
+def _all_versions_requested(argv):
+    """Default is newest-per-package -- what a fresh resolution installs.
+    --all-versions also scans older shipped wheels (opt-in audit mode:
+    older wheels with advisories fixed in the shipped newest are a known,
+    tracked exposure -- see docs/HANDOFF.md -- not a silent pass)."""
+    return "--all-versions" in argv
+
+
+def _scan_exit_code(blocking, stale):
+    """1 when anything needs attention: unbaselined findings, or a stale
+    baseline (entries whose advisories/versions are no longer reported --
+    a baseline nobody cleans rots into covering nothing)."""
+    return 1 if (blocking or stale) else 0
+
+
 def main(argv):
-    all_versions = "--all-versions" in argv
+    all_versions = _all_versions_requested(argv)
     update = "--update-baseline" in argv
     baseline_path = BASELINE
     report_path = None
@@ -251,6 +266,10 @@ def main(argv):
         write_baseline(findings, baseline, baseline_path)
         print(f"  baseline written: {baseline_path} (review every reason)")
         return 0
+    if stale and not blocking:
+        print("\nvuln-scan: FAIL -- stale baseline entries (see above).", file=sys.stderr)
+        print("Refresh the baseline with --update-baseline after reviewing.", file=sys.stderr)
+        return _scan_exit_code(blocking, stale)
     if blocking:
         print("\nvuln-scan: FAIL -- unbaselined advisories (see above).", file=sys.stderr)
         return 1
