@@ -1,6 +1,22 @@
 # Non-interactive and interactive shell setup.
 # Non-interactive exits early after PATH setup (see guard below).
 
+# Numbered per-layer hook injection (envs/bash/README.md "Hook Injection
+# Points"): <layer>/global_hooks/<n>.sh is sourced at injection point <n> in
+# this file, layers in global..user order. Those directories are user-owned
+# (the installer never writes them); a team hook at point 3 runs after the
+# global PATH contract, a user hook at point 7 is the last word.
+_loadout_global_hook() {
+    local _n="$1" _layer _file
+    for _layer in global corp site team project user; do
+        _file="$BASH_CONFIG_DIR/$_layer/global_hooks/$_n.sh"
+        [[ -r "$_file" ]] && source "$_file"
+    done
+}
+# 1: after functions loaded (functions.sh is sourced by the entrypoint
+# before this file).
+_loadout_global_hook 1
+
 # Load home-dir-based NVM (Node Version Manager) if found
 if [[ -r $HOME/.nvm ]]; then
     export NVM_DIR="$HOME/.nvm"
@@ -96,6 +112,10 @@ if is_truthy "$LOADOUT_CFG_USE_LOADOUT_MODULES"; then
     path_append_if_dir "$_loadout_prefix/bin"
 fi
 
+# 3: after PATH setup (above the non-interactive return, so PATH hooks also
+# apply to `ssh host cmd` / `bash -l -c` shells).
+_loadout_global_hook 3
+
 # Exit here if not interactive
 if [[ $- != *i* ]]; then
     # Unset this file's _-prefixed locals, but NOT exported _vars: `unset ${!_@}`
@@ -113,6 +133,8 @@ _is_ssh_connection=$(ps -f $PPID 2>/dev/null | grep -c sshd)
 # Detect GLIBC version. I can't support everything on RH7, but I want a minimal level of usability
 # since we still occasionally find ourselves on incredibly old RH7 machines.
 _glibc=$(/usr/bin/ldd --version | /bin/grep -Po "\d\.\d+" | /bin/head -n 1)
+# 2: after GLIBC detection.
+_loadout_global_hook 2
 
 ### Colors ###
 # Make these colors available in case Starship prompt generator is not available.
@@ -458,6 +480,8 @@ fi
 # active, else PROMPT_COMMAND -- without clobbering starship's own precmd.
 loadout_add_precmd loadout_restore_echo
 loadout_add_precmd loadout_save_history
+# 4: after prompt configuration.
+_loadout_global_hook 4
 
 export LESS_TERMCAP_mb=$'\e[1;32m'
 export LESS_TERMCAP_md=$'\e[1;32m'
@@ -468,6 +492,9 @@ export LESS_TERMCAP_ue=$'\e[0m'
 export LESS_TERMCAP_us=$'\e[1;4;31m'
 export MANPAGER="/usr/bin/less"
 export MANROFFOPT="-c"
+
+# 5: before bash completions.
+_loadout_global_hook 5
 
 ### Completions ###
 # Clean the slate
@@ -488,6 +515,8 @@ done
 for _cmd in uv ruff ty; do
     command -v $_cmd >/dev/null && eval "$($_cmd generate-shell-completion bash)"
 done
+# 6: after bash completions loaded.
+_loadout_global_hook 6
 
 ### ls function ###
 # Using eval:
@@ -610,5 +639,8 @@ if check_extended_keys; then
 else
     export EXTENDED_KEYS_SUPPORTED=0
 fi
+
+# 7: late / final.
+_loadout_global_hook 7
 
 # vim: ft=bash ts=4

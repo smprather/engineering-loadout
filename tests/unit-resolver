@@ -65,7 +65,8 @@ REGISTRY = {
     },
     "gui_libs": {"kind": "lib-bundle", "libs": ["libQt5Core.so.5"], "platforms": ["linux"]},
     "surfer": {"kind": "bin", "bins": ["surfer"], "platforms": ["linux"], "optional": True},
-    "env-bash": {"kind": "env", "platforms": ["linux"]},
+    "env-bash": {"kind": "env", "platforms": ["linux"], "recommends": ["env-starship"]},
+    "env-starship": {"kind": "env", "platforms": ["linux"]},
     "env-vim": {"kind": "env", "platforms": ["linux"]},
     "env-zsh": {"kind": "env", "platforms": ["linux"]},
     "env-tcsh": {"kind": "env", "platforms": ["linux"], "optional": True},
@@ -124,7 +125,17 @@ def test_expand_groups(m):
     envs_all = eg(["@envs-all"], REGISTRY)
     check(
         "@envs-all includes every env bundle",
-        envs_all == {"env-bash", "env-vim", "env-zsh", "env-tcsh", "env-xfce4-terminal", "env-opt"},
+        envs_all == {"env-bash", "env-starship", "env-vim", "env-zsh", "env-tcsh", "env-xfce4-terminal", "env-opt"},
+    )
+    # A disabled bundle must leave the @envs sweep too (sweep = warn + skip,
+    # never install the out-of-service bundle): @shared/@envs-all already
+    # filtered _disabled; @envs hardcoded its three names without the check.
+    reg_dis = {n: dict(e) for n, e in REGISTRY.items()}
+    reg_dis["env-tcsh"] = dict(reg_dis["env-tcsh"], disabled=True, disabled_reason="retired for the test")
+    check(
+        "@envs skips a disabled bundle",
+        eg(["@envs"], reg_dis) == {"env-bash", "env-xfce4-terminal"},
+        repr(eg(["@envs"], reg_dis)),
     )
     check("@envs and @shared stay disjoint", not (envs & eg(["@shared"], REGISTRY)))
 
@@ -161,6 +172,9 @@ def test_walk_depends(m):
         check("skipped hard dep raises", True)
     forced = wd({"gvim"}, REGISTRY, forbidden={"gui_libs"}, force=True)
     check("--force continues past skipped dep", forced == {"gvim"})
+    haunted = dict(REGISTRY)
+    haunted["haunted"] = {"kind": "bin", "platforms": ["linux"], "depends": ["ghost"]}
+    check("an unknown hard dep is dropped, not carried into the selection", wd({"haunted"}, haunted) == {"haunted"})
 
 
 def test_walk_recommends(m):
@@ -217,8 +231,24 @@ def test_resolve_tool_selection(m):
     sel = rts(_args(only="@cli", skip="bat"), REGISTRY)
     check("--skip removes from group selection", sel == {"rg"})
 
-    sel = rts(_args(only="@cli", skip=("rg", "bat")), REGISTRY)
-    check("repeated --skip occurrences union", sel == set())
+    sel = rts(_args(only="@editors", skip=("rg", "bat")), REGISTRY)
+    check("repeated --skip occurrences union", sel == {"gvim", "gui_libs"})
+    # --skip emptying the whole selection is an ERROR, not a silent rc-0
+    # no-op: the user named packages and then excluded every one of them.
+    # (The policy-emptying-a-sweep no-op below stays: that is a remembered
+    # distribution preference, not this run's explicit request.)
+    try:
+        rts(_args(only="rg", skip="rg"), REGISTRY)
+        check("--skip empties a named demand -> ResolverError", False)
+    except m.ResolverError as exc:
+        check("--skip empties a named demand -> ResolverError", "--skip" in str(exc), str(exc))
+    try:
+        rts(_args(only="@cli", skip="rg,bat"), REGISTRY)
+        check("--skip empties a group sweep -> ResolverError", False)
+    except m.ResolverError as exc:
+        check("--skip empties a group sweep -> ResolverError", "--skip" in str(exc), str(exc))
+    sel = rts(_args(only="@cli"), REGISTRY, exclude=[("config.toml exclude", ["rg", "bat"])])
+    check("a policy that empties a sweep stays a documented no-op", sel == set())
 
     try:
         rts(_args(), REGISTRY)
@@ -381,7 +411,7 @@ def test_python_requires(m):
             got = f"ValueError: {exc}"
         check(f"requires_python {spec!r} against 3.15 -> {expected}", got is expected, repr(got))
 
-    for bad in ("3.15", ">>3.14", "===nope", "==*"):
+    for bad in ("3.15", ">>3.14", "===nope", "==*", "", "==3.15.*,", ",>=3.14"):
         try:
             sat(bad, "3.15")
             check(f"unparseable specifier {bad!r} raises", False)
@@ -648,9 +678,14 @@ def test_disabled_packages(m):
     args = types.SimpleNamespace(skip="broken", only="rg", add=None, no_deps=False, force=False)
     selected = m.resolve_tool_selection(args, reg)
     check("--skip on a disabled package is a no-op", selected == {"rg"})
+    # ... but skipping the demanded live package too empties the selection,
+    # which is now an error (the disabled skip changed nothing either way).
     args = types.SimpleNamespace(skip="broken,rg", only="rg", add=None, no_deps=False, force=False)
-    selected = m.resolve_tool_selection(args, reg)
-    check("--skip on a disabled package alongside a live one works", selected == set())
+    try:
+        selected = m.resolve_tool_selection(args, reg)
+        check("--skip emptying a demand beside a disabled skip errors", False, repr(selected))
+    except m.ResolverError:
+        check("--skip emptying a demand beside a disabled skip errors", True)
 
 
 def test_resolver_fixed_point(m):
@@ -684,6 +719,41 @@ def test_resolver_fixed_point(m):
         check("resolution is idempotent", resolve(got_a) == got_a)
 
 
+def test_synthetic_groups_and_positional_globs(m):
+    groups = m._synthetic_pkg_groups(REGISTRY)
+    check("env-bash is a direct @envs member", "@envs" in groups.get("env-bash", []), repr(groups.get("env-bash")))
+    check(
+        "env-starship shows @envs via env-bash's recommends ride-along",
+        "@envs" in groups.get("env-starship", []),
+        repr(groups.get("env-starship")),
+    )
+    check(
+        "positional globs expand against the registry",
+        m._expand_positional_globs(["rg", "ba*", "zz*", "@cli"], REGISTRY) == ["rg", "bat", "zz*", "@cli"],
+    )
+
+
+def test_dry_run_label_empty_selection(m):
+    import io
+    from contextlib import redirect_stdout
+
+    def dry_label(selected):
+        args = types.SimpleNamespace(dry_run=True, no_verify=True, reinstall=False)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            m.cmd_install(args, REGISTRY, selected, REPO, "/nonexistent-home")
+        return out.getvalue()
+
+    empty_out = dry_label(frozenset())
+    check(
+        "dry-run over an empty selection says 0, not (all)",
+        "0 packages" in empty_out and "(all)" not in empty_out,
+        empty_out,
+    )
+    none_out = dry_label(None)
+    check("dry-run over the no-registry sentinel still says (all)", "(all)" in none_out, none_out)
+
+
 def main():
     mod = load_loadout()
     for fn in (
@@ -703,6 +773,8 @@ def main():
         test_tmpdir_respected_for_global_temp_state,
         test_disabled_packages,
         test_resolver_fixed_point,
+        test_synthetic_groups_and_positional_globs,
+        test_dry_run_label_empty_selection,
     ):
         print(f"-- {fn.__name__}")
         fn(mod)

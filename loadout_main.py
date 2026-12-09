@@ -523,8 +523,16 @@ def expand_groups(names, registry, _stack=None, _disabled=None):
             # inert seed files and GUI nodes get the terminal settings without
             # naming the bundle. Other env bundles stay explicit (@envs-all).
             for bundle in ("env-bash", "env-tcsh", "env-xfce4-terminal"):
-                if bundle in registry:
-                    out.add(bundle)
+                if bundle not in registry:
+                    continue
+                if bundle in _disabled:
+                    # A disabled bundle leaves the sweep like every other
+                    # synthetic group (warn + skip); installing it by sweep
+                    # would put an out-of-service package back in service.
+                    head = _disabled[bundle].split(".")[0][:70]
+                    warn(f"skipping disabled package '{bundle}' ({head}...)")
+                    continue
+                out.add(bundle)
             continue
         if name == "@envs-all":
             # Full per-user env set, including optional env packages.
@@ -615,7 +623,10 @@ def _python_spec_satisfied(spec, version):
 
     for clause in (part.strip() for part in spec.split(",")):
         if not clause:
-            continue
+            # An empty clause (leading/trailing/doubled comma, or an empty
+            # spec) is a typo, not "no constraint": silently skipping it
+            # would let `==3.15.*,` mean something its author did not write.
+            raise ValueError(f"empty specifier clause in {spec!r}")
         match = re.fullmatch(r"(===|==|!=|<=|>=|~=|<|>)\s*([0-9][0-9A-Za-z.*+!-]*)", clause)
         if not match:
             raise ValueError(f"unparseable specifier clause {clause!r} in {spec!r}")
@@ -712,6 +723,12 @@ def walk_depends(names, registry, forbidden=None, force=False, disabled=None):
             else:
                 dep_set = {dep}
             for d in dep_set:
+                if d not in registry:
+                    # An unknown hard dep is a registry bug: warn loudly and
+                    # drop it rather than carrying a ghost name into the
+                    # selection (where every phase would silently skip it).
+                    warn(f"package '{name}' hard-depends on unknown package '{d}' (dropped; fix payload/packages.json)")
+                    continue
                 if d in forbidden:
                     if force:
                         warn(f"package '{name}' hard-depends on '{d}' which is excluded (--force: continuing)")
@@ -854,6 +871,7 @@ def resolve_tool_selection(args, registry, exclude=None):
         if args.skip
         else set()
     )
+    cli_skip_set = set(skip_set)  # --skip alone, before the policy union below
 
     # The persistent policy is the SAME subtraction, just remembered: a
     # distribution or consumer that never wants a package says so once. Each
@@ -890,6 +908,18 @@ def resolve_tool_selection(args, registry, exclude=None):
 
     selected_before = set(selected)
     selected -= skip_set
+    if selected_before and not selected and selected_before <= cli_skip_set:
+        # --skip excluded everything that was asked for: an explicit this-run
+        # contradiction, reported as an error -- never a silent rc-0 no-op
+        # ("install tmux --skip tmux" used to resolve 0 packages and exit 0,
+        # and the dry-run label even called it "(all)"). A PERSISTENT policy
+        # emptying a sweep stays the documented no-op below: that is a
+        # remembered distribution preference, not this run's request.
+        raise ResolverError(
+            "selection emptied by --skip: every requested package is also excluded:\n"
+            f"  {', '.join(sorted(selected_before))}\n"
+            "  Remove the name(s) from --skip to install."
+        )
 
     # A DEMAND is different from a SWEEP: `install tool` is a request for that
     # package by name, so a policy entry that blocks it must fail loudly, even
@@ -8389,7 +8419,13 @@ def _synthetic_pkg_groups(registry):
     """
     syn_groups = {}
     for gname in _SYNTHETIC_GROUPS:
-        for member in expand_groups([gname], registry):
+        members = expand_groups([gname], registry)
+        if gname == "@envs":
+            # @envs installs env-bash's recommends as well (env-starship
+            # rides along -- see expand_groups): search/list membership must
+            # show the ride-along, not just the three charter bundles.
+            members = walk_recommends(members, registry)
+        for member in members:
             syn_groups.setdefault(member, []).append(gname)
     return syn_groups
 
@@ -9688,7 +9724,9 @@ def cmd_install(args, registry, selected_tools, repo_dir, home):
             return 1
 
     if args.dry_run:
-        print("DRY RUN: would install {} packages.".format(len(selected_tools) if selected_tools else "(all)"))
+        print(
+            "DRY RUN: would install {} packages.".format(len(selected_tools) if selected_tools is not None else "(all)")
+        )
         _print_resolved(selected_tools, registry)
         return 0
 
@@ -9847,6 +9885,21 @@ def cmd_install(args, registry, selected_tools, repo_dir, home):
     return 1 if n_fail else 0
 
 
+def _expand_positional_globs(pkgs, registry):
+    """Expand glob-pattern positionals (`install 'tm*'`) against registry
+    keys, like --skip patterns already expand. A pattern matching nothing is
+    left untouched so the caller's unknown-name check errors on it by name."""
+    out = []
+    for tok in pkgs:
+        if not tok.startswith("@") and any(c in tok for c in "*?["):
+            matched = sorted(n for n in registry if fnmatch.fnmatchcase(n, tok))
+            if matched:
+                out.extend(matched)
+                continue
+        out.append(tok)
+    return out
+
+
 def _adapt_install_args(args):
     """Map the click-built SimpleNamespace onto fields the legacy install/resolve
     handlers read directly (args.only, args.add, args.positional). Mutates in
@@ -9872,7 +9925,8 @@ def cmd_install_v2(args, registry, repo_dir, home):
     # records to one test while several installer tests run concurrently.
     global _CAPTURE_DEST
     _CAPTURE_DEST = home
-    pkgs = list(getattr(args, "packages", None) or [])
+    pkgs = _expand_positional_globs(list(getattr(args, "packages", None) or []), registry)
+    args.packages = pkgs
     if not pkgs:
         eprint("Error: no package specified")
         eprint("Run 'loadout install <PKG> [<PKG>...]' to install packages.")
@@ -9914,7 +9968,8 @@ def cmd_install_v2(args, registry, repo_dir, home):
 
 def cmd_resolve_v2(args, registry):
     """Adapter for the new positional-args resolve verb."""
-    pkgs = list(getattr(args, "packages", None) or [])
+    pkgs = _expand_positional_globs(list(getattr(args, "packages", None) or []), registry)
+    args.packages = pkgs
     if not pkgs:
         eprint("Error: no package specified")
         eprint("Run 'loadout resolve <PKG> [<PKG>...]' to dry-resolve a selection.")
@@ -10154,7 +10209,7 @@ def _selection_options(f):
     f = click.option(
         "--force",
         is_flag=True,
-        help="Continue past resolver errors (record FAIL, keep going).",
+        help="Continue past resolver errors (record FAIL, keep going). Does not override a directly-named DISABLED package.",
     )(f)
     f = click.option(
         "--no-deps",

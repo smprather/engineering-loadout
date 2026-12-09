@@ -330,6 +330,14 @@ def main():
     artifacts, elfs = scan_payload()
 
     owners, disabled, depends = package_owners()
+    # reach() below does not expand @group refs (the resolver does): a
+    # depends/recommends entry naming a group would silently close over
+    # nothing here. Fail loud instead -- teach reach() about groups (and
+    # the synthetic sweeps) before landing such an entry.
+    group_refs = sorted(f"{n} -> {d}" for n, ds in depends.items() for d in ds if d.startswith("@"))
+    if group_refs:
+        print(f"FAIL: @group refs in depends/recommends are not expanded by reach(): {group_refs}", file=sys.stderr)
+        return 1
     providers = {}  # soname -> [artifact rel]
     for rel, soname, _needed in elfs:
         for name in {os.path.basename(rel.split(":")[-1]).removesuffix(".xz"), soname}:

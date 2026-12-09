@@ -109,4 +109,15 @@ _cfg_default=$(sed -n 's/^export LOADOUT_CFG_PRESERVE_FUNCTIONS="\(.*\)"$/\1/p' 
 grep -qF "\${LOADOUT_CFG_PRESERVE_FUNCTIONS-$_cfg_default}" "$REPO/envs/bash/bashrc" \
     || fail "envs/bash/bashrc's PRESERVE_FUNCTIONS fallback differs from config.sh's default [$_cfg_default]"
 
+# --- Numbered per-layer global_hooks (envs/bash/README.md): <layer>/
+# global_hooks/<n>.sh is sourced at injection point <n> in global/bashrc,
+# layers in global..user order. The installer never writes those dirs.
+mkdir -p "$TMPHOME/.config/bash/team/global_hooks" "$TMPHOME/.config/bash/user/global_hooks"
+printf 'export LOADOUT_TEST_HOOK3=from-team-3\n' >"$TMPHOME/.config/bash/team/global_hooks/3.sh"
+printf 'export LOADOUT_TEST_HOOK7=from-user-7\n' >"$TMPHOME/.config/bash/user/global_hooks/7.sh"
+out=$(bash_i 'echo "H3=${LOADOUT_TEST_HOOK3:-MISSING} H7=${LOADOUT_TEST_HOOK7:-MISSING}"')
+echo "$out" | grep -qx 'H3=from-team-3 H7=from-user-7' \
+    || fail "per-layer global_hooks 3.sh/7.sh were not sourced: [$out]"
+rm -rf "$TMPHOME/.config/bash/team/global_hooks" "$TMPHOME/.config/bash/user/global_hooks"
+
 echo "install-env-bash: OK"

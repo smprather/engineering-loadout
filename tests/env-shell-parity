@@ -88,6 +88,8 @@ EXPECTED_MISSING_COMMANDS = {
     "and tcsh restores echo itself between commands",
     "loadout_add_precmd": "registers into bash's precmd_functions array; tcsh has one precmd alias",
     "nvim_wrapper": "bash-only wrapper name referenced by test_nvim; the tcsh alias calls nvim directly",
+    "_loadout_global_hook": "numbered global_hooks injection is a bash/zsh mechanism "
+    "(global/bashrc); tcsh sources its own layer files from config.csh",
     # --- upstream ships no tcsh target ---------------------------------------
     "__fzf_cd__": "fzf generates bash/zsh/fish only; the tcsh fcd alias calls fzf --walker=dir instead",
     "__zoxide_cd": "zoxide's generated internal; zoxide init has no tcsh target at all",

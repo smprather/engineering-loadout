@@ -9,6 +9,7 @@
     "recommends": "Soft dependencies: package names (or @group refs) auto-pulled when available; silently dropped if skipped or unavailable.",
     "archive": "Path (relative to repo root, 'PLATFORM' placeholder allowed) to the archive this package extracts. For kinds 'runtime', 'font', 'data', 'python-base', and archive-bundle 'bin' packages. A rolling_git 'python-tool' may also declare one: it then ships its complete source tree (vendored crates included) beside the wheel, and './build/update' regenerates it from the same commit, so the installed tree can be rebuilt from scratch. Verified by 'loadout doctor'.",
     "archive_name": "Runtime-archive filename override for install_runtime_archives (default: '<pkg_name>.tar.xz').",
+    "auto_update_interval": "Update-cadence override read by build/update (e.g. \"90d\"); the declarative per-package interval, next to pin_reason.",
     "python_version": "For kind='python-base': the CPython minor this archive provides (e.g. '3.12'). Distinct from 'version' (the exact patch, e.g. '3.12.16'); used by modulefile generation and the ABI gate.",
     "install_to": "Target install path. '~' expanded at install time; a leading '.local' is kept for a HOME root and dropped for a prefix root (--dest-dir). Together with 'sentinel' this opts a package into the generic runtime-archive installer.",
     "prefer": "For kind='env': tool package names to prefer over system copies when this env is installed. The installer maintains exec shims under <install_root>/prefer/ (prepended to PATH).",
@@ -3391,9 +3392,6 @@
       "tags": [
         "env",
         "monitor"
-      ],
-      "recommends": [
-        "btop"
       ],
       "description": "btop config: managed btop.conf; the theme set ships with the btop package into <prefix>/share/btop/themes, and ~/.config/btop/themes stays yours"
     },

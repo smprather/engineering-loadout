@@ -1826,7 +1826,6 @@ sha256  69bc8f8165a6258370113f08db82784b4158418778aa24e2cea6136b3e6f3910  payloa
 sha256  69bc8f8165a6258370113f08db82784b4158418778aa24e2cea6136b3e6f3910  payload/treesitter/vendor/nvim-treesitter/runtime/queries/systemverilog/folds.scm
 sha256  69c01380fa7b46e84ee1d4f18cab19b0de4af9bb510d165e9d4e67360a65f54d  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/hurl.lua
 sha256  69e35f22d31bde5a3dac691201854edb4111bb4ba0f777a81d34c533247c2acb  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/thrift.lua
-sha256  69e6a005a87170021c15fd8f0698cdf40c01349a737c566a0423415b99607edb  payload/installed-sizes.json
 sha256  69f21aef267850bab8ab42e14aef7fc00669d1d755d7e9b674ab0f9931d93f83  payload/el8.x86_64.glibc2p28/bin/sleep.xz
 sha256  69fcd6370935854b00e3e839416802c9fad1e7e32c17130f93aa42a2876771c8  payload/el8.x86_64.glibc2p28/bin/cut.xz
 sha256  6a079d18ce60c3af404df0e7ef1f2aca9c5f332b4962c0d80a190b574ccaf36c  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/ocaml/highlights.scm
@@ -2317,7 +2316,6 @@ sha256  855ffc1478c7732d872daa55df97c04e931e7cb7758ffd7291d50b5cfe19ae21  envs/t
 sha256  85762feb4ae1a7a67024422e33606f9f54b587faf3475a6d78dce2c4081dc6a9  payload/el8.x86_64.glibc2p28/bin/espresso.xz
 sha256  85abeb79258a61e113b42c10e886bca45ae539cc3c9f11fba8cddcccebaa7219  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/jq/highlights.scm
 sha256  85abeb79258a61e113b42c10e886bca45ae539cc3c9f11fba8cddcccebaa7219  payload/treesitter/vendor/nvim-treesitter/runtime/queries/jq/highlights.scm
-sha256  85aecefcfa625a608c2fa48d368454ab4fb71c235b92dbebb5824f434a10ccc5  payload/packages.json
 sha256  85b3d26d4ad0263c08b5cb513c758df1430a668371e151624401fc8347e433cd  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/hyprlang/injections.scm
 sha256  85b3d26d4ad0263c08b5cb513c758df1430a668371e151624401fc8347e433cd  payload/treesitter/vendor/nvim-treesitter/runtime/queries/hyprlang/injections.scm
 sha256  85b5b6e74e2b4daa032b8939f00e7a0a2bd1153408ddfb74622a6d1fa77f9d93  envs/tmux/vendor/plugins/tpm/bindings/clean_plugins
@@ -2388,6 +2386,7 @@ sha256  89c905f2966a3d76bed2acbdb3082c850a72116f5e25547ea0eb775e1c8f7b82  payloa
 sha256  89c905f2966a3d76bed2acbdb3082c850a72116f5e25547ea0eb775e1c8f7b82  payload/treesitter/vendor/nvim-treesitter/runtime/queries/just/injections.scm
 sha256  89e9baf70b7b560441808981c5126c0bf5e28cf46804f37fbd4b671671bf2c3a  payload/treesitter/vendor/nvim-treesitter/lua/nvim-treesitter/install.lua
 sha256  89edcca0af43b52f8f084faa723aef345abf27ca6bacb0d6298b351f1e44af75  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/ziggy_schema.lua
+sha256  89ee66c21f9a9faf6ef2c4b563775b8ad7338c0bcab14fe846982ff236d9ad1b  payload/installed-sizes.json
 sha256  8a043e09b183d42ee15df494ffce4b65e7833210a2c4cdbee55d4acdc469d67a  payload/treesitter/vendor/nvim-treesitter/tests/indent/gleam/assert.gleam
 sha256  8a27dcbfda7bb6421793ca388f0c29f325efa74028f073a694af7d8b849ecf6d  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/printf.lua
 sha256  8a36744162c8948edfbef2260bd82c8141afb66ec9d54398e70e40b23adc8eb4  payload/treesitter/vendor/nvim-treesitter/tests/indent/c/string.c
@@ -2860,6 +2859,7 @@ sha256  a5d55e10b1c6c53ccd46016e960b0874342b7b76a276af04cfe99dcfe2c68860  payloa
 sha256  a5dff271b15ff1e161609b3ed0ecf92cef80e62408af535d6f7420be11135939  envs/tmux/vendor/plugins/tpm/scripts/clean_plugins.sh
 sha256  a5e5987af0803dbaa34816bce11780dbea70d1276247e4961e73e45ff852c295  envs/tmux/vendor/plugins/tpm/README.md
 sha256  a5fcef43dc8239190f33ec17d87540fc52bc764bc85b165dadfc519028050897  payload/el8.x86_64.glibc2p28/bin/vim.xz
+sha256  a5fedb0ea9c82809a7d6ece47245bfe728cb5caa90ef1114c900b89e1a9c1660  payload/packages.json
 sha256  a616f976d61ae8887bc234a0b15753a24a1402feafa4b9f66fbd2383fc16f19c  payload/treesitter/vendor/nvim-treesitter/Makefile
 sha256  a61e0b57c13f97d3fd94cfe78b63450a1d86f9974ddd24373e8024ba13f787d1  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/facility/indents.scm
 sha256  a61e0b57c13f97d3fd94cfe78b63450a1d86f9974ddd24373e8024ba13f787d1  payload/treesitter/vendor/nvim-treesitter/runtime/queries/facility/indents.scm
