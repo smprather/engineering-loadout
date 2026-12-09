@@ -145,12 +145,12 @@ version redoes the step. `reinstall` ignores the stamps.
 | **[Neovim](https://neovim.io)** | LSP, 326 offline Tree-sitter parsers, curated plugin set |
 | **[Vim](https://www.vim.org)** | Vim 9.2 with NERDTree, SimpylFold, and vim-liberty bundled |
 | **[Tmux](https://github.com/tmux/tmux)** | Sessions that survive reboot (tmux-persist), `Ctrl-\` prefix |
-| **[Helix](https://helix-editor.com)** | Ready to run offline |
+| **[Helix](https://helix-editor.com)** | Editor config (`hx` binary not bundled) |
 | **[Starship](https://starship.rs)** | Cross-shell prompt, one shared config for bash, zsh and tcsh |
 | **[WezTerm](https://wezfurlong.org/wezterm/)** | Terminal emulator config |
 | **[EditorConfig](https://editorconfig.org)** | Consistent formatting across all editors |
 | **Command-line tools** | 100+ modern CLI utilities, ready offline -- see table below |
-| **Nerd Fonts** | 12 font families |
+| **Nerd Fonts** | 11 font families |
 
 ---
 
@@ -462,16 +462,12 @@ any GUI application:
 ./loadout install @gui-suite
 ```
 
-GPU-accelerated apps such as WezTerm also pull `mesa3d_libs`, which installs
+GPU-accelerated apps such as `surfer` also pull `mesa3d_libs`, which installs
 Mesa's EGL vendor library, GBM, DRI drivers, and LLVM runtime without bundling
-host display-driver dispatchers like `libGL.so.1`. The WezTerm bundle keeps
-`wezterm`, `wezterm-gui`, and `wezterm-mux-server` as sibling real binaries
-under `<prefix>/lib/wezterm/`, with PATH wrappers in `<prefix>/bin` (`<prefix>`
-defaults to `~/.local/share/loadout`; `~/.local` in legacy `dest_dir = "~"`
-mode). Its zsh
-completion is installed by `env-zsh`; bash completion can be generated with
-`wezterm shell-completion --shell bash`. WezTerm *shell integration* (semantic
-zones / OSC 7 cwd / user vars -- distinct from completion) is vendored at
+host display-driver dispatchers like `libGL.so.1`. WezTerm itself is no longer
+bundled: only the `env-wezterm` config package and the vendored shell
+integration remain, so pair that config with a host-installed WezTerm.
+WezTerm *shell integration* (semantic zones / OSC 7 cwd / user vars) is vendored at
 `envs/bash/global/wezterm/wezterm.sh` and sourced by the bash config from
 user-writable space (never `/etc`), so wezterm users get it with or without tmux;
 toggle with `LOADOUT_CFG_ENABLE_WEZTERM_SHELL_INTEGRATION`. Outside a real
@@ -510,7 +506,7 @@ not install.
 
 ## Nerd Fonts
 
-Twelve font families bundled and installed to `~/.local/share/fonts`:
+Eleven font families bundled and installed to `~/.local/share/fonts`:
 
 | Font | Notes |
 |------|-------|
@@ -520,7 +516,6 @@ Twelve font families bundled and installed to `~/.local/share/fonts`:
 | [Fira Code](https://github.com/tonsky/FiraCode) | Ligature-rich monospace |
 | [Hack](https://sourcefoundry.org/hack/) | Designed for source code |
 | [Inconsolata](https://levien.com/type/myfonts/inconsolata.html) | Humanist monospace |
-| [Iosevka Term](https://typeof.net/Iosevka/) | Ultra-narrow, highly legible |
 | [JetBrains Mono](https://www.jetbrains.com/lp/mono/) | Designed for long coding sessions |
 | [Meslo LG](https://github.com/romkatv/powerlevel10k-media) | Powerlevel10k default family |
 | [Roboto Mono](https://fonts.google.com/specimen/Roboto+Mono) | Google monospace family |

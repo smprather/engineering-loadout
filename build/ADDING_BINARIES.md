@@ -2607,11 +2607,11 @@ Other build details:
 ## rust 1.96.0 -- Rust toolchain (repacked rustup stable)
 
 `build-rust.sh` repacks the rustup-installed **stable** toolchain. It is an
-arch/source archive, NOT stripped/patchelf'd: `rust.tar.bz2` is in
+arch/source archive, NOT stripped/patchelf'd: `rust.tar.xz` is in
 `strip-all-elf-binaries`' `NOSTRIP_ARCHIVE_PREFIXES` (stripping
 rustc_driver/LLVM corrupts the compiler).
 
-### Toolchain runtime (`payload/<platform>/runtime/rust.tar.bz2`, chunked)
+### Toolchain runtime (`payload/<platform>/runtime/rust.tar.xz`, chunked)
 - Source: the rustup-installed **stable** toolchain (`rustup default 1.96.0`).
   rustup pulls the official static.rust-lang.org binaries, so the repacked bytes
   ARE the upstream stable release -- this just trims to the compile subset.
@@ -2623,8 +2623,8 @@ rustc_driver/LLVM corrupts the compiler).
   + rust-lld + crt objects). Drops docs/clippy/rustfmt/rust-analyzer/src.
 - Relocatable as-is: rustc/cargo already carry RPATH `$ORIGIN/../lib`; rustc
   derives its sysroot from `bin/..`. The script smoke-compiles a binary from the
-  staged tree (isolated PATH) before packing. ~554 MB staged -> ~171 MB bz2 ->
-  5 `.part-NNN` chunks (build-rust.sh pre-splits at 40 MiB since NOSTRIP archives
+  staged tree (isolated PATH) before packing. ~554 MB staged -> ~126 MB xz ->
+  4 `.part-NNN` chunks (build-rust.sh pre-splits at 40 MiB since NOSTRIP archives
   are not chunked by the strip pass; installer rejoins via `_archive.resolve`).
 - Host prerequisite at compile time: a C toolchain (`cc`/`ld`) -- rustc shells
   out to a linker driver for the final link. Loadout can supply that itself from

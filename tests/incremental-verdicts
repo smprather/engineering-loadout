@@ -52,7 +52,7 @@ def check(name, fn):
 
 
 def _fixture_files(root):
-    """A tiny scan corpus: two plain files, one bz2, one chunked tar pair."""
+    """A tiny scan corpus: two plain files, one xz, one chunked tar pair."""
     with open(os.path.join(root, "a.txt"), "w") as fh:
         fh.write("plain one\n")
     with open(os.path.join(root, "b.txt"), "w") as fh:
@@ -60,13 +60,13 @@ def _fixture_files(root):
     blob = os.path.join(root, "blob")
     with open(blob, "w") as fh:
         fh.write("compressed blob\n")
-    subprocess.run(["bzip2", "-c", blob], stdout=open(os.path.join(root, "blob.bz2"), "wb"), check=True)
+    subprocess.run(["xz", "-6", "-T1", "-c", blob], stdout=open(os.path.join(root, "blob.xz"), "wb"), check=True)
     os.unlink(blob)
     subprocess.run(
-        ["tar", "cjf", os.path.join(root, "pack.tar.bz2"), "-C", root, "a.txt", "b.txt"], check=True, cwd=root
+        ["tar", "cJf", os.path.join(root, "pack.tar.xz"), "-C", root, "a.txt", "b.txt"], check=True, cwd=root
     )
-    chunked = os.path.join(root, "chunky.tar.bz2")
-    shutil.copy(os.path.join(root, "pack.tar.bz2"), chunked)
+    chunked = os.path.join(root, "chunky.tar.xz")
+    shutil.copy(os.path.join(root, "pack.tar.xz"), chunked)
     subprocess.run(["split", "-b", "64", chunked, chunked + ".part-"], check=True)
     os.unlink(chunked)
 

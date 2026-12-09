@@ -192,6 +192,17 @@ STALE = (
     "/foo/bar/local",
     "<shared>/local/",
     "resolve_tool_selection(args, registry)` in `loadout`",
+    # Payload items removed 2026-12-08 (marktext, hx, wezterm, Iosevka fonts):
+    # a current doc advertising one of them sends a reader to an artifact that
+    # is no longer shipped.  The binary bundles are gone; env-helix/env-wezterm
+    # (config only) and the vendored WezTerm shell integration remain.
+    "12 font families",
+    "Twelve font families",
+    "Iosevka Term",
+    "wezterm-mux-server",
+    "PATH` but no WezTerm",
+    "Installs Bash, Vim/Neovim, Tmux, Helix",
+    "Ready to run offline",
 )
 
 

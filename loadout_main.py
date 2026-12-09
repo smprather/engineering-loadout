@@ -2031,10 +2031,12 @@ def run_install_step(thing, func, *args, **kwargs):
         traceback.print_exc()
         record_result(thing, "FAIL", detail)
         result = None
-    except (RuntimeError, tarfile.TarError, zipfile.BadZipFile, ValueError) as exc:
-        # A bad archive (unsafe member, corrupt tar/zip) or bad value must be
+    except (RuntimeError, tarfile.TarError, zipfile.BadZipFile, ValueError, lzma.LZMAError, EOFError) as exc:
+        # A bad archive (unsafe member, corrupt tar/zip/xz) or bad value must be
         # one FAIL row, not a traceback that aborts every later phase and the
-        # summary. The traceback goes to the run log for diagnosis.
+        # summary. lzma.LZMAError is not an OSError (bz2's corrupt-stream error
+        # was), and a truncated xz raises EOFError, so both belong here. The
+        # traceback goes to the run log for diagnosis.
         detail = f"{thing} failed: {type(exc).__name__}: {exc}"
         warn(detail)
         _log("".join(traceback.format_exception(exc)))
@@ -2902,7 +2904,7 @@ def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
         staged = os.path.join(files_dir, name)
         try:
             write_archive_atomic(archive_path, staged, 0o755)
-        except OSError as exc:
+        except (OSError, lzma.LZMAError, EOFError) as exc:
             warn(f"could not stage {name}: {exc}")
             continue
         try:
@@ -3183,6 +3185,16 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
                     warn(f"could not replace {dest_file} after 10s: in use (PIDs: {pid_str})")
                     _bp.advance()
                     continue
+            except (lzma.LZMAError, EOFError) as exc:
+                # A corrupt or truncated .xz is not an OSError, so it used to
+                # escape this loop (and the phase) as an uncaught traceback.
+                # One bad artifact is one FAIL row; later binaries and phases
+                # still run.
+                detail = f"{name}: corrupt archive ({type(exc).__name__})"
+                warn(f"{detail}: {exc}")
+                record_result("pre-built binaries", "FAIL", detail)
+                _bp.advance()
+                continue
             stamps.record_file(dest_file, _sha256_file(archive_src))
             if not _bp.active:
                 print(f"  xz: {archive_file} -> {dest_file}")
@@ -3222,7 +3234,14 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
                 _lp.advance()
                 continue
             require_writable_parent(dest_file, "pre-built libraries")
-            write_archive_atomic(archive_src, dest_file, 0o644)
+            try:
+                write_archive_atomic(archive_src, dest_file, 0o644)
+            except (lzma.LZMAError, EOFError) as exc:
+                detail = f"{os.path.basename(dest_file)}: corrupt archive ({type(exc).__name__})"
+                warn(f"{detail}: {exc}")
+                record_result("pre-built libraries", "FAIL", detail)
+                _lp.advance()
+                continue
             stamps.record_file(dest_file, _sha256_file(archive_src))
             _vprint(f"  xz: {archive_file} -> {dest_file}")
             _lp.advance()
@@ -5436,8 +5455,10 @@ def install_runtime_archives(repo_dir, home, selected_tools, registry):
 
         try:
             bins |= _install_runtime_archive(pkg_name, entry, platform_dir, home, sentinel_rel, install_to_raw) or set()
-        except (OSError, RuntimeError, tarfile.TarError, InstallRefused) as exc:
+        except (OSError, RuntimeError, tarfile.TarError, InstallRefused, lzma.LZMAError, EOFError) as exc:
             # One bad archive must not abort every runtime archive after it.
+            # lzma.LZMAError is not an OSError, and a truncated xz raises
+            # EOFError, so both need naming here.
             # ContentVerificationError is none of these and still propagates.
             detail = f"{type(exc).__name__}: {exc}"
             if isinstance(exc, OSError) and exc.errno == errno.ETXTBSY:
@@ -6047,7 +6068,15 @@ def install_treesitter_parsers(repo_dir, home, selected_tools=None):
         elif name.endswith(".so.xz"):
             require_writable_parent(dest, "Tree-sitter parsers")
             # Inode swap: a running nvim keeps its mmap of the old parser.
-            write_archive_atomic(src, dest, 0o644)
+            try:
+                write_archive_atomic(src, dest, 0o644)
+            except (lzma.LZMAError, EOFError) as exc:
+                # Corrupt parser .xz: one FAIL row, keep installing the rest.
+                detail = f"{name.removesuffix('.xz')}: corrupt archive ({type(exc).__name__})"
+                warn(f"{detail}: {exc}")
+                record_result("Tree-sitter parsers", "FAIL", detail)
+                _p.advance()
+                continue
             stamps.record_file(dest, digest)
             _vprint(f"  xz: {src} -> {dest}")
         else:

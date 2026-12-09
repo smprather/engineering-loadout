@@ -23,13 +23,15 @@
 # probes execute target binaries and would probe the host (kernel 6.x, glibc
 # 2.44) -- the build-box-masking bug class. Running the maintenance scripts
 # natively is not a style choice either -- it silently reintroduces exactly
-# the bug this file exists to prevent. Confirmed the hard way: running
-# strip-all-elf-binaries on the native Arch/CachyOS host (different
-# tar/bzip2 build) repacked 29 unrelated payload archives with different bytes
-# and timestamps despite identical extracted content, because bzip2 1.0.8
-# (CachyOS) and bzip2 1.0.6 (this image) don't round-trip identically for
-# every input -- a diff with nothing to do with whatever binary you meant to
-# touch. Do all compiling/packaging/payload-mutating work in this container
+# the bug this file exists to prevent. Two mechanisms, both confirmed the hard
+# way: (1) every payload archive is xz `-6 -T1` on purpose -- xz >= 5.6
+# defaults to `-T0`, whose block layout depends on the host's core count, so
+# compressing natively yields different bytes and a manifest diff; (2) the
+# pre-xz analogue was a bzip2 1.0.8-vs-1.0.6 round-trip mismatch -- running
+# strip-all-elf-binaries on the native Arch/CachyOS host repacked 29 unrelated
+# payload archives with different bytes and timestamps despite identical
+# extracted content, a diff with nothing to do with whatever binary you meant
+# to touch. Do all compiling/packaging/payload-mutating work in this container
 # via build/build-shell; do everyday development (shell configs, testing the
 # installer, day-to-day loadout use) natively -- that native/foreign-platform
 # gap is the whole point of running loadout on a non-EL8 box in the first

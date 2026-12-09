@@ -111,8 +111,9 @@ When the shell is not running inside WezTerm (`TERM_PROGRAM != WezTerm` and no
 `WEZTERM_PANE`), `bashrc` still sources the vendored script for bash-preexec,
 but sets `WEZTERM_SHELL_SKIP_SEMANTIC_ZONES`, `WEZTERM_SHELL_SKIP_USER_VARS`,
 and `WEZTERM_SHELL_SKIP_CWD` during sourcing. This avoids raw OSC text in
-GNOME Terminal and prompt stalls on plain SSH/tmux hosts where the loadout puts
-`wezterm` on `PATH` but no WezTerm mux/GUI exists.
+GNOME Terminal and prompt stalls on plain SSH/tmux hosts where a
+`wezterm` binary may be on `PATH` (a host-installed copy) but no WezTerm
+mux/GUI exists.
 
 > **Editing the prompt block?** It is clobber-sensitive: the loadout does not own
 > `PROMPT_COMMAND` and Starship does not always hook through it. The wrong

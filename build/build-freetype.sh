@@ -134,7 +134,7 @@ SRC_DIR="$WORK_DIR/freetype-${TAG}"
 [ -d "$SRC_DIR" ] || { echo "ERROR: expected $SRC_DIR after extract" >&2; exit 1; }
 
 # The tag is the only version authority in this repo: gui_libs is a lib-bundle
-# with an empty `version` field, and the bz2 payload is named for the SONAME so
+# with an empty `version` field, and the xz payload is named for the SONAME so
 # the full "6.20.6" minor is lost. Pin the header against --tag so a mislabelled
 # tarball cannot ship silently.
 echo "==> Verifying source version matches --tag ..."
@@ -293,6 +293,9 @@ fi
 echo "  OK -- $N_IMPORTS distinct FT_* imports, all exported"
 
 echo "==> Staging ..."
+# The preset is pinned for byte reproducibility: xz >= 5.6 defaults to -T0,
+# whose block layout depends on the host's core count, so an unpinned rebuild
+# would churn this .xz (and its manifest hash) for nothing.
 xz -6 -T1 -kf "$WORK_SO"
 cp "${WORK_SO}.xz" "$LIB_DIR/${SONAME}.xz"
 chmod 644 "$LIB_DIR/${SONAME}.xz"

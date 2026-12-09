@@ -34,15 +34,18 @@ What is scanned (shell scripts under build/, comments stripped):
     `||`, `|`, `&`, parentheses, `$(` and backticks), so a `-c` belonging to
     another command (`tar -xJf a && grep -c x b`, `... | wc -c`) cannot make
     the tar look like a creation.
-  * `--use-compress-program=...`: the value must be a literal xz command that
+  * `--use-compress-program=...` and the space form
+    `--use-compress-program '...'`: the value must be a literal xz command that
     carries both `-6` and `-T1`. A compressor held in a variable (`$XZ`) is
     refused: the preset cannot be verified from the line.
   * `tar -I ...`: only when the argument NAMES a compressor (xz/gzip/...); an
     include path (`gcc -I$SRC/xz/include`) never matches, even on a line that
     also runs tar. A variable or an unpinned xz is refused.
   * a bare `xz` invocation whose first flag is not a preset: `xz -9`,
-    `xz -T0`, `xz -6` (no `-T1`), `xz file`. Decompress/test forms (`-d*`,
-    `-t*`, `--*`) are skipped -- they produce no archive.
+    `xz -T0`, `xz -6` (no `-T1`), `xz file`, `xz --compress --threads=0 file`.
+    Decompress/test/list forms (`-d*`, `-t*`, `--decompress`, `--test`,
+    `--list`) are skipped -- they produce no archive; the compression long
+    forms (`--compress`, `--threads`, ...) are checked.
 
 The command word is found per segment through the shell's own introducers
 (`if`/`while`/`until`/`elif`/`then`/`do`/`else`, `!`, and the forwarding
@@ -139,9 +142,20 @@ def check_lib_preset():
 
 
 TAR_WORD = re.compile(r"(?:^|[\s;&|(])tar(?=\s|$)")
-COMPRESS_PROGRAM = re.compile(r"--use-compress-program=('[^']*'|\"[^\"]*\"|\S+)")
+# Both `--use-compress-program='xz -9'` and the space form
+# `--use-compress-program 'xz -9'` reach tar as the same option.
+COMPRESS_PROGRAM = re.compile(r"--use-compress-program(?:=|\s+)('[^']*'|\"[^\"]*\"|\S+)")
 TAR_DASH_I = re.compile(r"(?:^|\s)-I\s*('[^']*'|\"[^\"]*\"|\S+)")
 PRESET_6 = re.compile(r"(?:^|\s)-6")
+# Long xz options that mean the invocation writes an archive. Any other
+# `--...` (--version/--help/--info) produces no payload and is not checked.
+COMPRESSION_LONG_FLAGS = (
+    "--compress",
+    "--threads",
+    "--fast",
+    "--best",
+    "--extreme",
+)
 COMPRESSOR_NAMES = ("xz", "gzip", "pigz", "bzip2", "zstd", "lzma")
 ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=.*")
 
@@ -281,15 +295,30 @@ def bare_xz_problem(tokens):
     if idx is None or tokens[idx] != "xz":
         return None
     flags = []
+    consume_operand = False
     for nxt in tokens[idx + 1 :]:
+        if consume_operand:
+            consume_operand = False  # `--threads 0` / `-T 0` operand
+            continue
         if not nxt.startswith("-"):
             break
         flags.append(nxt)
+        if nxt in ("--threads", "-T"):
+            consume_operand = True
     if not flags:
         return "bare xz with no explicit preset (defaults to -T0)"
     first = flags[0]
-    if first.startswith("-d") or first.startswith("-t") or first.startswith("--"):
+    if first.startswith("-d") or first.startswith("-t"):
+        return None  # decompress/test: produces no archive
+    if first.startswith(("--decompress", "--uncompress", "--test", "--list")):
         return None  # decompress/test/list: produces no archive
+    # Long options that imply an archive is being written. Treating any
+    # `--...` as decompression let `xz --compress --threads=0 file` slip
+    # through with no preset; an unrelated long option (--version, --help,
+    # --info) still claims no archive and is skipped below.
+    compression_long = first.startswith(COMPRESSION_LONG_FLAGS)
+    if first.startswith("--") and not compression_long:
+        return None
     if not any(f.startswith("-T1") for f in flags) or not any(f.startswith("-6") for f in flags):
         return f"xz {' '.join(flags)} (preset is -6 -T1)"
     return None

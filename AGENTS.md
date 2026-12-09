@@ -25,7 +25,7 @@ Use `rg` over these docs for renamed commands, retired flags, new env vars, chan
 
 ## Cold Start
 
-engineering-loadout = offline-first, no-root package manager for Linux compute environments. Multi-platform Linux (RHEL 7/8/9, Suse, x86_64/ARM/PowerPC), offline (all deps bundled), multi-org layer hierarchy (global/corp/site/team/project/user). Installs Bash, Vim/Neovim, Tmux, Helix, Starship, 100+ prebuilt CLI binaries, GUI lib bundles, runtime archives, fonts, data caches. 100% Linux-only: Windows/macOS support retired 2026-08-31, offloaded to the windows-dotfiles repo (macos may be revisited someday; windows will not).
+engineering-loadout = offline-first, no-root package manager for Linux compute environments. Multi-platform Linux (RHEL 7/8/9, Suse, x86_64/ARM/PowerPC), offline (all deps bundled), multi-org layer hierarchy (global/corp/site/team/project/user). Installs Bash, Vim/Neovim, Tmux, Starship, 100+ prebuilt CLI binaries, GUI lib bundles, runtime archives, fonts, data caches, plus config-only env packages (Helix, WezTerm) whose binaries are no longer bundled. 100% Linux-only: Windows/macOS support retired 2026-08-31, offloaded to the windows-dotfiles repo (macos may be revisited someday; windows will not).
 
 Default install root (the shared tree) is `$XDG_DATA_HOME/loadout` (`~/.local/share/loadout`); per-user config, caches and nvim data always stay under the real `$HOME` (two-root model). Persistent config lives at `~/.config/engineering-loadout/config.toml` (`dest_dir`, `prefer`, `prefer_off`, `exclude`).
 

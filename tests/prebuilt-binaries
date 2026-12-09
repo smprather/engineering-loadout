@@ -94,9 +94,6 @@ HOST_REQUIRED_CAPABILITIES = {
         "user namespaces -- firefox's sandbox calls clone(CLONE_NEWUSER) before it "
         "will even print --version, and Docker blocks that by default",
     ),
-    # MarkText is Electron 42: the zygote requires a usable sandbox. The SUID
-    # helper is not installable in a no-root per-user tree (chrome-sandbox needs
-    # owner root:root mode 4755), so the app relies on UNSHARED USER NAMESPACES.
     # IDLE imports Tkinter at module scope, before it parses arguments, so it
     # cannot reach exit 0 without a loadable Tk -- not even for -h.
     "idle3": (["python3.15", "-c", "import tkinter"], "a loadable Tk for IDLE"),

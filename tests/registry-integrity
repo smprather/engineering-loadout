@@ -327,7 +327,7 @@ def main():
         p
         for p in [
             os.path.join(REPO, "payload", "yara"),
-            *glob.glob(os.path.join(REPO, "payload", "*", "bin", "yara.bz2")),
+            *glob.glob(os.path.join(REPO, "payload", "*", "bin", "yara.xz")),
         ]
         if os.path.exists(p)
     ]
