@@ -26,7 +26,7 @@ payload bytes are committed, cloned and re-fetched far more often than they
 are decompressed, and at preset 6 xz is 23.1% smaller than the bzip2 -9
 corpus it replaced; install pays a little more CPU once.
 
-**The `-T1` trap (why the preset is pinned, not just chosen).** xz >= 5.5
+**The `-T1` trap (why the preset is pinned, not just chosen).** xz >= 5.6
 defaults to `-T0`, which starts one worker per CPU. Multithreaded xz splits
 the input into a block layout that depends on the host's core count, so the
 SAME tree compressed on two machines yields DIFFERENT bytes -- invisible until

@@ -13,7 +13,7 @@ Two separate contracts, both silent when broken:
      (allowlist: none -- the stash and backups live outside `payload/` and stay
      bz2 by design).
 
-  2. PRESET. Archive creation must be `xz -6 -T1` (single-threaded). xz >= 5.5
+  2. PRESET. Archive creation must be `xz -6 -T1` (single-threaded). xz >= 5.6
      defaults to `-T0`, which starts one worker per CPU; multithreaded xz
      splits the input into blocks whose count and order depend on the host's
      core count, so the SAME tree compressed on two machines yields DIFFERENT
@@ -30,7 +30,10 @@ What is scanned (shell scripts under build/, comments stripped):
   * `-J` in ANY tar short-flag cluster (`-cJf`, `-cvJf`, `-Jcf`); `-a`/`-caf`
     (pick the compressor from the name); `--xz`/`--lzma`; the traditional
     no-dash form (`tar cJf`). Only CREATING invocations matter -- `tar -xJf`
-    (extract) is fine.
+    (extract) is fine, and flags are evaluated per COMMAND SEGMENT (`;`, `&&`,
+    `||`, `|`, `&`, parentheses, `$(` and backticks), so a `-c` belonging to
+    another command (`tar -xJf a && grep -c x b`, `... | wc -c`) cannot make
+    the tar look like a creation.
   * `--use-compress-program=...`: the value must be a literal xz command that
     carries both `-6` and `-T1`. A compressor held in a variable (`$XZ`) is
     refused: the preset cannot be verified from the line.
@@ -40,6 +43,12 @@ What is scanned (shell scripts under build/, comments stripped):
   * a bare `xz` invocation whose first flag is not a preset: `xz -9`,
     `xz -T0`, `xz -6` (no `-T1`), `xz file`. Decompress/test forms (`-d*`,
     `-t*`, `--*`) are skipped -- they produce no archive.
+
+The command word is found per segment through the shell's own introducers
+(`if`/`while`/`until`/`elif`/`then`/`do`/`else`, `!`, and the forwarding
+commands `sudo`/`env`/`xargs`/`time`/`timeout`/`command`/`exec`/`builtin`/
+`nohup` plus assignment prefixes), so `if tar -cJf …`, `timeout 60 tar -cJf …`
+and `v=$(tar -cJf - dir)` are all inspected.
 
 `build/lib.sh` is the one place the preset is documented and implemented
 (`loadout_package_bin`); this test reads both the header sentence and the real
@@ -134,6 +143,72 @@ COMPRESS_PROGRAM = re.compile(r"--use-compress-program=('[^']*'|\"[^\"]*\"|\S+)"
 TAR_DASH_I = re.compile(r"(?:^|\s)-I\s*('[^']*'|\"[^\"]*\"|\S+)")
 PRESET_6 = re.compile(r"(?:^|\s)-6")
 COMPRESSOR_NAMES = ("xz", "gzip", "pigz", "bzip2", "zstd", "lzma")
+ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=.*")
+
+# One command per segment. `$(...)` and backticks start a fresh command, and
+# the shell operators split the line exactly as the shell would, so a `-c`
+# flag belonging to `grep`/`cp` can never make a `tar -xJf` look like a
+# creation.
+SEGMENT_SPLIT = re.compile(r"\$\(|`|[;&|()]")
+
+# Words that introduce or forward to a command without being one.
+PREFIX_WORDS = frozenset(
+    (
+        "sudo",
+        "env",
+        "xargs",
+        "time",
+        "command",
+        "exec",
+        "builtin",
+        "nohup",
+        "if",
+        "while",
+        "until",
+        "elif",
+        "then",
+        "do",
+        "else",
+        "!",
+        "{",
+        "}",
+    )
+)
+# Words that consume exactly one own operand (a duration, a replacement) before
+# the command word follows.
+ONE_OPERAND = frozenset(("timeout",))
+# Name lookups: they read a command's path, they do not run it.
+LOOKUPS = frozenset(("type", "which", "hash"))
+
+
+def _segments(code):
+    """Split a shell line into tokenised command segments."""
+    return [chunk.split() for chunk in SEGMENT_SPLIT.split(code) if chunk.strip()]
+
+
+def _command_index(tokens):
+    """Index of the command word in one segment, or None."""
+    idx = 0
+    while idx < len(tokens):
+        token = tokens[idx]
+        if token in LOOKUPS:
+            return None  # `type xz` / `which xz` only prints a path
+        if token == "command" and idx + 1 < len(tokens) and tokens[idx + 1] in ("-v", "-V"):
+            return None  # `command -v xz`: a lookup, not an invocation
+        if token in ONE_OPERAND:
+            idx += 1
+            while idx < len(tokens) and tokens[idx].startswith("-"):
+                idx += 1
+            idx += 1  # the consumed operand
+            continue
+        if token in PREFIX_WORDS:
+            idx += 1
+            continue
+        if token.startswith("-") or ASSIGNMENT.fullmatch(token):
+            idx += 1  # env/sudo option or an assignment prefix
+            continue
+        return idx
+    return None
 
 
 def _clusters(tokens):
@@ -142,23 +217,27 @@ def _clusters(tokens):
 
 
 def tar_problem(tokens):
-    """An unpinned tar creation: -J in any cluster, -a, --xz, or bare cJf."""
-    starts = _command_starts(tokens)
-    idx = next((i for i, t in enumerate(tokens) if t == "tar" and i in starts), None)
-    if idx is None:
+    """An unpinned tar creation: -J in any cluster, -a, --xz, or bare cJf.
+
+    Only THIS tar invocation's own segment is inspected, so `tar -xJf a | wc -c`
+    and `tar -xJf a && grep -c x b` are extractions, not creations.
+    """
+    idx = _command_index(tokens)
+    if idx is None or tokens[idx] != "tar":
         return None
-    clusters = _clusters(tokens)
+    args = tokens[idx:]
+    clusters = _clusters(args)
     # Traditional form: `tar cJf out.tar.xz ...` (options with no leading dash).
-    if idx + 1 < len(tokens) and re.fullmatch(r"[a-zA-Z]+", tokens[idx + 1]):
-        clusters.append(tokens[idx + 1])
-    creates = "--create" in tokens or any("c" in c for c in clusters)
+    if len(args) > 1 and re.fullmatch(r"[a-zA-Z]+", args[1]):
+        clusters.append(args[1])
+    creates = "--create" in args or any("c" in c for c in clusters)
     if not creates:
         return None
     if any("J" in c for c in clusters):
         return "tar -J (xz defaults to -T0)"
     if any("a" in c and "c" in c for c in clusters):
         return "tar -a/--auto-compress (compressor chosen with xz defaults)"
-    if "--xz" in tokens or "--lzma" in tokens:
+    if "--xz" in args or "--lzma" in args:
         return "tar --xz/--lzma (xz defaults to -T0)"
     return None
 
@@ -196,46 +275,23 @@ def dash_i_problem(line):
     return None
 
 
-COMMAND_PREFIXES = ("sudo", "command", "exec", "env", "time", "builtin", "nohup")
-
-
-def _command_starts(tokens):
-    """Indices where a command word begins (after ;, |, &&, do, then, prefixes)."""
-    starts = []
-    expect = True
-    for idx, token in enumerate(tokens):
-        if token in (";", "&&", "||", "|", "(", ")", "{", "}", "then", "do", "else"):
-            expect = True
-            continue
-        if not expect:
-            continue
-        if token in COMMAND_PREFIXES or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", token):
-            continue  # still in command position: a prefix or an assignment
-        starts.append(idx)
-        expect = False
-    return starts
-
-
 def bare_xz_problem(tokens):
     """A direct `xz` that neither decompresses nor names the -6 -T1 preset."""
-    starts = _command_starts(tokens)
-    for idx, token in enumerate(tokens):
-        if token != "xz" or idx not in starts:
-            continue
-        flags = []
-        for nxt in tokens[idx + 1 :]:
-            if nxt in ("|", "||", "&&", ";", ">", ">>") or nxt.startswith("#"):
-                break
-            if not nxt.startswith("-"):
-                break
-            flags.append(nxt)
-        if not flags:
-            return "bare xz with no explicit preset (defaults to -T0)"
-        first = flags[0]
-        if first.startswith("-d") or first.startswith("-t") or first.startswith("--"):
-            continue  # decompress/test/list: produces no archive
-        if not any(f.startswith("-T1") for f in flags) or not any(f.startswith("-6") for f in flags):
-            return f"xz {' '.join(flags)} (preset is -6 -T1)"
+    idx = _command_index(tokens)
+    if idx is None or tokens[idx] != "xz":
+        return None
+    flags = []
+    for nxt in tokens[idx + 1 :]:
+        if not nxt.startswith("-"):
+            break
+        flags.append(nxt)
+    if not flags:
+        return "bare xz with no explicit preset (defaults to -T0)"
+    first = flags[0]
+    if first.startswith("-d") or first.startswith("-t") or first.startswith("--"):
+        return None  # decompress/test/list: produces no archive
+    if not any(f.startswith("-T1") for f in flags) or not any(f.startswith("-6") for f in flags):
+        return f"xz {' '.join(flags)} (preset is -6 -T1)"
     return None
 
 
@@ -252,16 +308,13 @@ def check_creation_sites():
             code = line.split("#", 1)[0]
             if not code.strip():
                 continue
-            tokens = code.split()
-            problems = [
-                tar_problem(tokens),
-                compress_program_problem(code),
-                dash_i_problem(code),
-                bare_xz_problem(tokens),
-            ]
+            problems = [compress_program_problem(code), dash_i_problem(code)]
+            for segment in _segments(code):
+                problems += [tar_problem(segment), bare_xz_problem(segment)]
             for problem in problems:
                 if problem:
                     bad.append(f"{rel}:{lineno}: {problem}")
+                    break
     check("every build/ archive creation pins xz -T1", not bad, "; ".join(bad[:5]))
 
 

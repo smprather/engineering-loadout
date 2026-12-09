@@ -128,7 +128,7 @@ tests/portable-python-ca
 Release artifacts are normally repacked in the EL8 `loadout-build` container
 (see `build/ADDING_BINARIES.md`); host-side repacks are fine for local
 verification, but build the artifact in the container: every payload archive is
-`xz -6 -T1`, and xz >= 5.5 defaults to `-T0`, whose block layout follows the
+`xz -6 -T1`, and xz >= 5.6 defaults to `-T0`, whose block layout follows the
 host's core count -- a host-side repack can therefore produce different bytes
 and a `.content-manifest` mismatch even when the tree is identical.
 

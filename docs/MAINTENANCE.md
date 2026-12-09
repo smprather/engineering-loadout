@@ -4,7 +4,7 @@
 
 Order matters: always **strip -> patchelf -> xz**. Stripping after patchelf
 corrupts `.dynstr`. The compressor preset is **`xz -6 -T1`**, never a bare
-`xz`: xz >= 5.5 defaults to `-T0`, whose multithreaded block layout depends on
+`xz`: xz >= 5.6 defaults to `-T0`, whose multithreaded block layout depends on
 the host's core count, so the same binary would compress to different bytes on
 another machine and churn `.content-manifest`.
 
