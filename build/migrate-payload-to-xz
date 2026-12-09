@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""migrate-payload-to-xz -- one-shot bzip2 -> xz conversion of the payload tree.
+
+Run inside the EL8 build container (payload-mutating work never happens on the
+native host):
+
+    build/build-shell ./build/migrate-payload-to-xz [--dry-run]
+
+Walks `payload/` for logical `.bz2` artifacts -- a single file, or a chunked
+`.bz2.part-NNN` set, which is rejoined as one stream first (chunk boundaries
+fall anywhere, including mid-bz2-stream). Each artifact is decompressed and
+recompressed with `xz -6 -T1`: the one preset, single-threaded, because that is
+the byte-stable form (the design's D1: it matches Python's lzma preset=6, so a
+rebuild outside this container cannot silently produce different bytes).
+
+Skips, by design:
+  - payload/pending-daemon   -- the daemon script is plain Python, not an artifact
+  - payload/fonts            -- already zip archives (recompressing gains nothing)
+  - any `wheels/` directory  -- already zip wheels (both platform and python-loaded)
+The nvim plugin stash is not under payload/ at all; it stays bzip2 (release-asset
+protocol).
+
+Idempotent: a logical name whose `.xz` (or `.xz.part-000`) already exists is
+skipped, so a re-run after an interrupted migration resumes. An original is
+deleted only after its `.xz` has been written, integrity-checked and renamed
+into place -- a truncated source stream aborts the conversion instead of
+producing a valid xz of half the data.
+
+Prints one line per converted artifact plus before/after byte totals.
+"""
+
+import argparse
+import bz2
+import os
+import re
+import subprocess
+import sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PAYLOAD = os.path.join(REPO, "payload")
+
+# Directories pruned from the walk; see the module docstring.
+SKIP_DIRS = {"pending-daemon", "fonts", "wheels"}
+
+_PART_RE = re.compile(r"^(?P<logical>.+\.bz2)\.part-(?P<num>\d+)$")
+
+
+def _eprint(*args):
+    print(*args, file=sys.stderr)
+
+
+def _logical_groups(payload_dir):
+    """logical .bz2 path -> sorted list of on-disk files feeding it."""
+    groups = {}
+    for root, dirs, files in os.walk(payload_dir):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        for name in sorted(files):
+            if name.endswith(".bz2"):
+                logical = name
+            else:
+                m = _PART_RE.match(name)
+                if not m:
+                    continue
+                logical = m.group("logical")
+            groups.setdefault(os.path.join(root, logical), []).append(os.path.join(root, name))
+    for parts in groups.values():
+        parts.sort()
+    return groups
+
+
+def _decompress_concat(paths, sink):
+    """Stream the concatenated bz2 data of *paths* into *sink*, multi-stream."""
+    dec = bz2.BZ2Decompressor()
+    ended = False
+    for path in paths:
+        with open(path, "rb") as fh:
+            while True:
+                chunk = fh.read(1 << 20)
+                if not chunk:
+                    break
+                while chunk:
+                    out = dec.decompress(chunk)
+                    if out:
+                        sink(out)
+                    if dec.eof:
+                        ended = True
+                        chunk = dec.unused_data
+                        dec = bz2.BZ2Decompressor()
+                    else:
+                        ended = False
+                        chunk = b""
+    if not ended:
+        raise EOFError("source bz2 stream is truncated (parts missing?)")
+
+
+def _convert(logical, parts, dest):
+    """Write *dest* as xz -6 -T1 of the rejoined stream; remove *parts* after."""
+    tmp = os.path.join(os.path.dirname(dest), ".migrate-" + os.path.basename(dest) + ".tmp")
+    rc = None
+    try:
+        with open(tmp, "wb") as out:
+            proc = subprocess.Popen(["xz", "-6", "-T1"], stdin=subprocess.PIPE, stdout=out)
+            err = None
+            try:
+                _decompress_concat(parts, proc.stdin.write)
+            except (OSError, EOFError, ValueError) as exc:
+                err = exc
+                proc.kill()
+            finally:
+                try:
+                    proc.stdin.close()
+                except OSError:
+                    pass
+                rc = proc.wait()
+        if err is not None:
+            raise err
+        if rc != 0:
+            raise RuntimeError(f"xz exited {rc} for {logical}")
+        os.replace(tmp, dest)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+    for path in parts:
+        os.unlink(path)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--dry-run", action="store_true", help="list what would be converted")
+    args = parser.parse_args(argv)
+
+    groups = _logical_groups(PAYLOAD)
+    before = after = 0
+    converted = skipped = 0
+    failed = 0
+    for logical in sorted(groups):
+        parts = groups[logical]
+        dest = logical[: -len(".bz2")] + ".xz"
+        if os.path.exists(dest) or os.path.exists(dest + ".part-000"):
+            skipped += 1
+            continue
+        src_size = sum(os.path.getsize(p) for p in parts)
+        if args.dry_run:
+            print(f"would convert {os.path.relpath(logical, REPO)} ({src_size} bytes)")
+            before += src_size
+            continue
+        try:
+            _convert(logical, parts, dest)
+        except Exception as exc:  # noqa: BLE001 -- one bad artifact must not abort the rest
+            failed += 1
+            _eprint(f"FAILED {os.path.relpath(logical, REPO)}: {exc}")
+            continue
+        dst_size = os.path.getsize(dest)
+        before += src_size
+        after += dst_size
+        converted += 1
+        print(f"{os.path.relpath(logical, REPO)}: {src_size} -> {dst_size} bytes ({100.0 * dst_size / src_size:.1f}%)")
+
+    if args.dry_run:
+        print(f"\nwould convert: {len(groups) - skipped} artifact(s), {before} bytes ({before / 2**30:.2f} GiB)")
+    elif converted:
+        pct = 100.0 * (before - after) / before if before else 0.0
+        print(
+            f"\nconverted: {converted} artifact(s), {before} -> {after} bytes "
+            f"({before / 2**30:.2f} -> {after / 2**30:.2f} GiB, "
+            f"saved {(before - after) / 2**30:.2f} GiB, {pct:.1f}%)"
+        )
+    if skipped:
+        print(f"skipped {skipped} already-migrated artifact(s)")
+    if failed:
+        _eprint(f"{failed} artifact(s) FAILED")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,2228 +1,2228 @@
 {
-  "_note": "grammar url+revision from the vendored nvim-treesitter parsers.lua; artifacts[platform] = sha256 of the shipped <lang>.so.bz2 as stored",
+  "_note": "grammar url+revision from the vendored nvim-treesitter parsers.lua; artifacts[platform] = sha256 of the shipped <lang>.so.xz as stored",
   "parsers": {
     "ada": {
       "artifacts": {
-        "linux-x86_64-glibc": "b4c80182d31ad43e135cc7d29564901a7c5f262025d3a7b6e4552933d09b445a"
+        "linux-x86_64-glibc": "a0ecaa221da2f4f1b07d78e284f3368eff381728d540a43d2266bd3532a6ff61"
       },
       "revision": "6b58259a08b1a22ba0247a7ce30be384db618da6",
       "url": "https://github.com/briot/tree-sitter-ada"
     },
     "agda": {
       "artifacts": {
-        "linux-x86_64-glibc": "ff6db2805bed6efcc0504fe6a1706bdc7e47311f02e3cb47374162437bc90302"
+        "linux-x86_64-glibc": "15c3d230a9dc09ecdb7dc56db91f4a31be21d591949a524cdc371b750f23bf3d"
       },
       "revision": "e8d47a6987effe34d5595baf321d82d3519a8527",
       "url": "https://github.com/tree-sitter/tree-sitter-agda"
     },
     "angular": {
       "artifacts": {
-        "linux-x86_64-glibc": "dd4de208187c47636fe5ac53fdbb31347902ba5372e2d19b3959acb6c91b2526"
+        "linux-x86_64-glibc": "3ad5539d29b61dd8cbdafb824f8902bc56fbe2c63247f3aa482a6f24ff8b5cda"
       },
       "revision": "f0d0685701b70883fa2dfe94ee7dc27965cab841",
       "url": "https://github.com/dlvandenberg/tree-sitter-angular"
     },
     "apex": {
       "artifacts": {
-        "linux-x86_64-glibc": "bc4616191f54141b9f816cb07af05c2e946e40b6aae581f551bd553e1f810e22"
+        "linux-x86_64-glibc": "005a90872f29d3612eaf58fa9583a243136d6a8b4bd295a13b3bffcfb6e7cc9a"
       },
       "revision": "3597575a429766dd7ecce9f5bb97f6fec4419d5d",
       "url": "https://github.com/aheber/tree-sitter-sfapex"
     },
     "arduino": {
       "artifacts": {
-        "linux-x86_64-glibc": "c631141fc66ddc004dee5e81ae5a029b51d6615d483397fd257b2a1a7fb6cfe5"
+        "linux-x86_64-glibc": "ecd31a1e917f1417a9e03e34de849940b660f01eced8b5e4bf3eff66fe6e7243"
       },
       "revision": "11dd46c9ae25135c473c0003a133bb06a484af0c",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-arduino"
     },
     "asm": {
       "artifacts": {
-        "linux-x86_64-glibc": "8dcf731ee3993404e1e89237ac60d550182652d89bc4274bb8e9abc31ba3562f"
+        "linux-x86_64-glibc": "f96aad1f64d8d7b8e886f62ecfb3b87568832c95327735a17906fc469c8f3f2b"
       },
       "revision": "839741fef4dab5128952334624905c82b40c7133",
       "url": "https://github.com/RubixDev/tree-sitter-asm"
     },
     "astro": {
       "artifacts": {
-        "linux-x86_64-glibc": "50658979b980365c12ad9256ed0157335ee6e583f461a267edee973606e54b88"
+        "linux-x86_64-glibc": "64bf5dd45f1ede6760379098bb0f12bfe6f3b8ad6d9fce54da27f41ac1e9093e"
       },
       "revision": "213f6e6973d9b456c6e50e86f19f66877e7ef0ee",
       "url": "https://github.com/virchau13/tree-sitter-astro"
     },
     "authzed": {
       "artifacts": {
-        "linux-x86_64-glibc": "b724c3fc70fdadc5ea0077c63e2547f7080c3636f71f3bddb7875868c96df80c"
+        "linux-x86_64-glibc": "ec9275a886301144a0f5169f15c21da355ed672664575677253cf86b85ad1f3e"
       },
       "revision": "83e5c26a8687eb4688fe91d690c735cc3d21ad81",
       "url": "https://github.com/mleonidas/tree-sitter-authzed"
     },
     "awk": {
       "artifacts": {
-        "linux-x86_64-glibc": "a86f007cb0ea85bef447150e38c3223b9aff64872fe5a694b52d66c0af612445"
+        "linux-x86_64-glibc": "58564bb56922bdc13ce1110a1ef3d75c42f51d0e48e186eb9616d410444d64d0"
       },
       "revision": "34bbdc7cce8e803096f47b625979e34c1be38127",
       "url": "https://github.com/Beaglefoot/tree-sitter-awk"
     },
     "bash": {
       "artifacts": {
-        "linux-x86_64-glibc": "e8b9ae6e463459f29b4a39b87020c8e994fa734020be664ab95ccccbf2012c5c"
+        "linux-x86_64-glibc": "7e9374d9b98260ce540ec18600668b3c86f8bb2b0fe879b52b61df578a20cc9f"
       },
       "revision": "a06c2e4415e9bc0346c6b86d401879ffb44058f7",
       "url": "https://github.com/tree-sitter/tree-sitter-bash"
     },
     "bass": {
       "artifacts": {
-        "linux-x86_64-glibc": "a0edb1e6ad7c69eb0a4ef885ddc8b0534b63aad8c9cb35ca5762fb6f9eb45db6"
+        "linux-x86_64-glibc": "424bcd2ac683b12afed8805afd1ecefc3f1d554c5d176d0c9d1d070245453d54"
       },
       "revision": "28dc7059722be090d04cd751aed915b2fee2f89a",
       "url": "https://github.com/vito/tree-sitter-bass"
     },
     "beancount": {
       "artifacts": {
-        "linux-x86_64-glibc": "fed583a959ea7aae978ecf6b16a359537608fd21b255618b37d1983d074938e5"
+        "linux-x86_64-glibc": "ca6b8356ea349f5df54deb6515cdb3d295fa1aa66bddf33c2d831b064e0152b9"
       },
       "revision": "429cff869513cf9e34a2cf604fbfaaedc467e809",
       "url": "https://github.com/polarmutex/tree-sitter-beancount"
     },
     "bibtex": {
       "artifacts": {
-        "linux-x86_64-glibc": "f4d54fd43a3417dec291705b1a5bdc1dcfac29234d70d00a76d559f5b9addb47"
+        "linux-x86_64-glibc": "624b83d43d11a662b6066cbadd4509856c9c48795e88aef4b0fca17b1bd5960d"
       },
       "revision": "8d04ed27b3bc7929f14b7df9236797dab9f3fa66",
       "url": "https://github.com/latex-lsp/tree-sitter-bibtex"
     },
     "bicep": {
       "artifacts": {
-        "linux-x86_64-glibc": "2ee6b95ba2f1db7441f58c462d5992ce4a3620a0142293d8a09f075fc8b535b7"
+        "linux-x86_64-glibc": "eddb56635e43304b1f546ec31d7f6ceca1cefba5c6af7378d191093b4a89126f"
       },
       "revision": "bff59884307c0ab009bd5e81afd9324b46a6c0f9",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-bicep"
     },
     "bitbake": {
       "artifacts": {
-        "linux-x86_64-glibc": "5063de5d9a286857d26f8d6d507c204663b903f3eb91ec60ea31d9a5280db73a"
+        "linux-x86_64-glibc": "57f446d059d20c59dfb40f21755642d0a5c67318185b6e676f4e52db0a086259"
       },
       "revision": "a5d04fdb5a69a02b8fa8eb5525a60dfb5309b73b",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-bitbake"
     },
     "blade": {
       "artifacts": {
-        "linux-x86_64-glibc": "1ffd6e71f7524fa443337606611676a1c14672c1e84a3aa5298d642b7b620fe6"
+        "linux-x86_64-glibc": "9cb0f1a15334989c998bf6ca038ab3e41e5c64be3b78bc011240a17a7845110a"
       },
       "revision": "b9436b7b936907aff730de0dac1b99d7c632cc86",
       "url": "https://github.com/EmranMR/tree-sitter-blade"
     },
     "bp": {
       "artifacts": {
-        "linux-x86_64-glibc": "caee8f3d189d3bf2e238a16a0f458939c40a426a87e2b147b83da7a7861443ce"
+        "linux-x86_64-glibc": "dea3cf2ab26ae1f3373a9c89ea9c03f8ab62e5164cee05478a33a6ce8dca7791"
       },
       "revision": "ee641d15390183d7535777947ce0f2f1fbcee69f",
       "url": "https://github.com/ambroisie/tree-sitter-bp"
     },
     "bpftrace": {
       "artifacts": {
-        "linux-x86_64-glibc": "43621af39856aedfd7f744ca674c28ed3baed9e6385538cac3ba7d6c8495114f"
+        "linux-x86_64-glibc": "c624e16f005d7a0dd62fe6ab6f1daae5a5586f4332c6882752c766df9618e7c0"
       },
       "revision": "774f4458ad39691336ead1ee361b22434c4cdec7",
       "url": "https://github.com/sgruszka/tree-sitter-bpftrace"
     },
     "brightscript": {
       "artifacts": {
-        "linux-x86_64-glibc": "be7b0223fff2e9d91916722e5e038bc09254d8e091143db85c24c3ce686485a9"
+        "linux-x86_64-glibc": "5a1915e3709f1b74ad787affad9cb905a454646966009c91e3b4550f2f2d5137"
       },
       "revision": "253fdfaa23814cb46c2d5fc19049fa0f2f62c6da",
       "url": "https://github.com/ajdelcimmuto/tree-sitter-brightscript"
     },
     "c": {
       "artifacts": {
-        "linux-x86_64-glibc": "d164f7be848aa6ca18fdbda3b8a4d74928af926e58c46d0abf0f266c03b4802b"
+        "linux-x86_64-glibc": "9581a853fd9d0db05e0021d9e59cb964f2ec01a49b7d9379f10ea516873c8af9"
       },
       "revision": "ae19b676b13bdcc13b7665397e6d9b14975473dd",
       "url": "https://github.com/tree-sitter/tree-sitter-c"
     },
     "c3": {
       "artifacts": {
-        "linux-x86_64-glibc": "8779b12a0b8780fd135830e2fba4f443514c84159e307eee1d14a0e99f2301aa"
+        "linux-x86_64-glibc": "f39aebb272e6313270e9379bff1b60abb1b65122de08452c93461027b685c05d"
       },
       "revision": "78e2ae9cff29ef8ca6666006abe80f1236d42996",
       "url": "https://github.com/c3lang/tree-sitter-c3"
     },
     "c_sharp": {
       "artifacts": {
-        "linux-x86_64-glibc": "3d603bcc0d8d512262e53f58487b04eb8b4a0ea3f8813a5defcceaa5ec658112"
+        "linux-x86_64-glibc": "d9dc422d1a28c0c4b3e3a50720a8713f873cdde6f47cf210258b8ad1a0d70a2d"
       },
       "revision": "88366631d598ce6595ec655ce1591b315cffb14c",
       "url": "https://github.com/tree-sitter/tree-sitter-c-sharp"
     },
     "caddy": {
       "artifacts": {
-        "linux-x86_64-glibc": "7a582625d5bdc0c3d5d23f3cdfade8cfaac078ab86c48fa5786247b2ca9aadb6"
+        "linux-x86_64-glibc": "68093e587a656bd28ee93b288a06ba2544f934dc9f4affb8d209a16022d04e20"
       },
       "revision": "2686186edb61be47960431c93a204fb249681360",
       "url": "https://github.com/opa-oz/tree-sitter-caddy"
     },
     "cairo": {
       "artifacts": {
-        "linux-x86_64-glibc": "9d656e8dffa27f0eb9afb2620153cc9d135ad4ac185c668d6fa8a9909ee4a7dd"
+        "linux-x86_64-glibc": "7c53a8dee9a2fae64c70d0c23ec27c097c68753a287b86b9e8627703086629f3"
       },
       "revision": "6238f609bea233040fe927858156dee5515a0745",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-cairo"
     },
     "capnp": {
       "artifacts": {
-        "linux-x86_64-glibc": "8332fbf44075341c10e1a7e9a8ac9fc1306ee6b468ab4cf3d89ea6c4f2ff8af0"
+        "linux-x86_64-glibc": "099d6893d6b5e97f1eb327a036e2e7579d90f5cda4fee54fdfddbc25dc3a9c6d"
       },
       "revision": "7b0883c03e5edd34ef7bcf703194204299d7099f",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-capnp"
     },
     "chatito": {
       "artifacts": {
-        "linux-x86_64-glibc": "339e7de9a9c624ce511c5c60a696db2d7d72aed1c271e36699c9f846229fbdbc"
+        "linux-x86_64-glibc": "2febdd5ebb34c8ef0590e5dc64c2141cae40863d83e2864b391bf20901899af6"
       },
       "revision": "c0ed82c665b732395073f635c74c300f09530a7f",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-chatito"
     },
     "circom": {
       "artifacts": {
-        "linux-x86_64-glibc": "947ae309945e27589e3965f16521d1ac8523a96f85bb077ade9c8d59c3bab136"
+        "linux-x86_64-glibc": "bfafc0c59d16bb79631368a2a1233194734fc445a95a57b80444e55f1217e8d3"
       },
       "revision": "02150524228b1e6afef96949f2d6b7cc0aaf999e",
       "url": "https://github.com/Decurity/tree-sitter-circom"
     },
     "clojure": {
       "artifacts": {
-        "linux-x86_64-glibc": "5dbbbac7e872bdb6b6c1b0056cd13f7e1c6895cb938b2d5c57150507292180bd"
+        "linux-x86_64-glibc": "07d4cdd9e21678116aec717ed68089615218a82008b10391212be0d81203d2ab"
       },
       "revision": "e43eff80d17cf34852dcd92ca5e6986d23a7040f",
       "url": "https://github.com/sogaiu/tree-sitter-clojure"
     },
     "cmake": {
       "artifacts": {
-        "linux-x86_64-glibc": "f2b944b4a7f69f07f8a7bc30f0793994887ed27b5e5724dae2fa9742215cc912"
+        "linux-x86_64-glibc": "5fb872b8413086691e7811436e61a708517772fae694ecda0442f3cc0c6e65bc"
       },
       "revision": "c7b2a71e7f8ecb167fad4c97227c838439280175",
       "url": "https://github.com/uyha/tree-sitter-cmake"
     },
     "comment": {
       "artifacts": {
-        "linux-x86_64-glibc": "3284876f22f7c03a524a4b9d5f169de14cd26886b59a82b730870b0c5488d4d4"
+        "linux-x86_64-glibc": "c951f6e23b6151bfe22089b260a74eb8e6cb3658743cd587570260c205e77036"
       },
       "revision": "66272d2b6c73fb61157541b69dd0a7ce7b42a5ad",
       "url": "https://github.com/stsewd/tree-sitter-comment"
     },
     "commonlisp": {
       "artifacts": {
-        "linux-x86_64-glibc": "83dcacd97b1d279fd96c2e3ab49d4c42ac16e678901d45d15a8401c0131b1ce3"
+        "linux-x86_64-glibc": "44d8f0764eb2861697b4487cda4064e978ac7c35f8c20ef8e06057d46e46a1dc"
       },
       "revision": "32323509b3d9fe96607d151c2da2c9009eb13a2f",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-commonlisp"
     },
     "cooklang": {
       "artifacts": {
-        "linux-x86_64-glibc": "dadf85929225ac18b70888e6053a8157404de0ab6e2cd72bf3b9b50a36b2248c"
+        "linux-x86_64-glibc": "5555665bfd5cc73c34781deba5e6034ea056e6b566a0a4c938e12a430cfb5d7b"
       },
       "revision": "4ebe237c1cf64cf3826fc249e9ec0988fe07e58e",
       "url": "https://github.com/addcninblue/tree-sitter-cooklang"
     },
     "corn": {
       "artifacts": {
-        "linux-x86_64-glibc": "533bf1d34a67ad016364e87215e58b0590578a685075c6fb9e98cce8597fd42c"
+        "linux-x86_64-glibc": "45674c691dcb516bc11ae2e36b8687552154cc22e5d98a231f8ceeacb9b3258b"
       },
       "revision": "464654742cbfd3a3de560aba120998f1d5dfa844",
       "url": "https://github.com/jakestanger/tree-sitter-corn"
     },
     "cpon": {
       "artifacts": {
-        "linux-x86_64-glibc": "4d2b955f8b2492cb60b646b20bf030fd20e1dda0bd12760881df1b7fd62fb7f0"
+        "linux-x86_64-glibc": "e105742a7921d61f3f72a4817b2c8780d67bc46096dcf31f6e8c89db27c0081a"
       },
       "revision": "594289eadfec719198e560f9d7fd243c4db678d5",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-cpon"
     },
     "cpp": {
       "artifacts": {
-        "linux-x86_64-glibc": "f06a19647b4a5a2c1bab652dcd2a209ef222ae516bbcec7b2c628338bfe25c18"
+        "linux-x86_64-glibc": "ac8d7522b9aa07edcf3d237923c1e58a2f009db2fb7a4d778e5ac3dbaa4a4015"
       },
       "revision": "8b5b49eb196bec7040441bee33b2c9a4838d6967",
       "url": "https://github.com/tree-sitter/tree-sitter-cpp"
     },
     "css": {
       "artifacts": {
-        "linux-x86_64-glibc": "ef4952a58b3b038b6b47b215b98e1d0d64a7eb9afc92e0675f1130b9cbed0f55"
+        "linux-x86_64-glibc": "c09dfd560bdc181a9ac201d214268b3de45eecdc90379882107f4f1d83130908"
       },
       "revision": "dda5cfc5722c429eaba1c910ca32c2c0c5bb1a3f",
       "url": "https://github.com/tree-sitter/tree-sitter-css"
     },
     "csv": {
       "artifacts": {
-        "linux-x86_64-glibc": "c443e7061bafe87fbead67de8af05c1725ed01ba861b6f28d8d5bc4820bef1f4"
+        "linux-x86_64-glibc": "801452194e69a76f48879efc6a196f05cd5b815c0c8ecd53751c5c69e2fcebac"
       },
       "revision": "f6bf6e35eb0b95fbadea4bb39cb9709507fcb181",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-csv"
     },
     "cuda": {
       "artifacts": {
-        "linux-x86_64-glibc": "91a7bf8db2d5e95ba3fa5bf7fc4fcfb9a8aeb5fa3042167edae7353449590d5d"
+        "linux-x86_64-glibc": "498371ef51c9726c83470ff8e52c2501a979d576116a7a4fbe088275dc7a0d5a"
       },
       "revision": "48b066f334f4cf2174e05a50218ce2ed98b6fd01",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-cuda"
     },
     "cue": {
       "artifacts": {
-        "linux-x86_64-glibc": "fb57953898888328edb62ffbaef42c75b25df506a01ee83070465f7cbd361a6b"
+        "linux-x86_64-glibc": "ab58b17838043cc0cd86baa455ebc8bcf8b62e05ef932b6c814aa90b57f37704"
       },
       "revision": "20bb9195dac00b64c00ee494812abf3bf76f4181",
       "url": "https://github.com/eonpatapon/tree-sitter-cue"
     },
     "cylc": {
       "artifacts": {
-        "linux-x86_64-glibc": "d8ab525a20bc56a497eb485de93a97d8aaf5b592bfbf3cbc14c89be524968730"
+        "linux-x86_64-glibc": "7115e2b73ffbf7408cf782928bfdeb624d062e4aede0b0c8d4cca045aa845105"
       },
       "revision": "6d1d81137112299324b526477ce1db989ab58fb8",
       "url": "https://github.com/elliotfontaine/tree-sitter-cylc"
     },
     "d": {
       "artifacts": {
-        "linux-x86_64-glibc": "b5336242aef88bf48a2c4499fa5c5245004e3c000987ab6d8b4550eecad5664c"
+        "linux-x86_64-glibc": "7e7d760f028fe6f1b1e6f330eef97a0e19099e2f23fd89c1db9a96063b4ecdf1"
       },
       "revision": "fb028c8f14f4188286c2eef143f105def6fbf24f",
       "url": "https://github.com/gdamore/tree-sitter-d"
     },
     "dart": {
       "artifacts": {
-        "linux-x86_64-glibc": "a588d808f410859bc89633e91125e6b257d375f78f099465d511155f91b3aedd"
+        "linux-x86_64-glibc": "d078cf2244dae88b6db4db50e648cf2c1873a29f10fceb093ce9d9cc0b8cc421"
       },
       "revision": "0fc19c3a57b1109802af41d2b8f60d8835c5da3a",
       "url": "https://github.com/UserNobody14/tree-sitter-dart"
     },
     "devicetree": {
       "artifacts": {
-        "linux-x86_64-glibc": "1999726ae941673f5485815996d2182afb782ab9696160091705a84729b510d3"
+        "linux-x86_64-glibc": "9a4812267997b7966aa2362efea2e411d8edf4f87c0b1d573213be3eaecc0d92"
       },
       "revision": "e685f1f6ac1702b046415efb476444167d63e41a",
       "url": "https://github.com/joelspadin/tree-sitter-devicetree"
     },
     "dhall": {
       "artifacts": {
-        "linux-x86_64-glibc": "f6252a7555a1115c636d867c4f8047e8cd30627c894d4c009b3eeb2e890f9ebc"
+        "linux-x86_64-glibc": "391ca7ebdb660f5598e31004e13a1b41e0188897d18e72c63c0ab11e28a74592"
       },
       "revision": "62013259b26ac210d5de1abf64cf1b047ef88000",
       "url": "https://github.com/jbellerb/tree-sitter-dhall"
     },
     "diff": {
       "artifacts": {
-        "linux-x86_64-glibc": "0a876c32a79c839319ab09e7c0632504a8b9a0b51f3750b1af7b0de16963efbd"
+        "linux-x86_64-glibc": "a69be51f22a77f6b7a79ec58ddb34bad3a4ead84e32074d7b7551888a210dd89"
       },
       "revision": "2520c3f934b3179bb540d23e0ef45f75304b5fed",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-diff"
     },
     "disassembly": {
       "artifacts": {
-        "linux-x86_64-glibc": "917dbbd458d9001b06af8189e290ce89aa0e07db5211369729b8fda5097aebc6"
+        "linux-x86_64-glibc": "05ee05f0ac3efa584eeb803e5b70f2696f374ede32a53f8f84dc94bfa9c1fc9b"
       },
       "revision": "0229c0211dba909c5d45129ac784a3f4d49c243a",
       "url": "https://github.com/ColinKennedy/tree-sitter-disassembly"
     },
     "djot": {
       "artifacts": {
-        "linux-x86_64-glibc": "821408ca868ee253090217b2f041f79c2ba1850abd3645b0d230456a165a0671"
+        "linux-x86_64-glibc": "c056d499482e33fdbb373f55762ba8ce8f425d5fc95a3aa39563ea344dec314a"
       },
       "revision": "74fac1f53c6d52aeac104b6874e5506be6d0cfe6",
       "url": "https://github.com/treeman/tree-sitter-djot"
     },
     "dockerfile": {
       "artifacts": {
-        "linux-x86_64-glibc": "6adbdfc6bbf3c17c42ff5658cec6e2e80d411a6220153137a85bb7f9a8313edd"
+        "linux-x86_64-glibc": "23fb5de9574d4b88bcc0580f8742f5d5985dc512524c43eaa79b39d0fc034f27"
       },
       "revision": "971acdd908568b4531b0ba28a445bf0bb720aba5",
       "url": "https://github.com/camdencheek/tree-sitter-dockerfile"
     },
     "dot": {
       "artifacts": {
-        "linux-x86_64-glibc": "5f2fe3635b83041244cecaefee4e87abd2b0ce581d6d7954413e64b7ccd95134"
+        "linux-x86_64-glibc": "7d5c4df587cb19cb222808392e4ef4ca811b215b5f32a278287ca043d7e5c03e"
       },
       "revision": "80327abbba6f47530edeb0df9f11bd5d5c93c14d",
       "url": "https://github.com/rydesun/tree-sitter-dot"
     },
     "doxygen": {
       "artifacts": {
-        "linux-x86_64-glibc": "8369daba9e8140ec374f50286e8be16ad38f34039bd85d635b20f7f751c0af81"
+        "linux-x86_64-glibc": "07841fcb702a9deb89d16083f88261d620584322eade2baca0c7312af9cab218"
       },
       "revision": "ccd998f378c3f9345ea4eeb223f56d7b84d16687",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-doxygen"
     },
     "dtd": {
       "artifacts": {
-        "linux-x86_64-glibc": "8ee4c9930f79f8c859398a14fa7d91fbb50c719fa82a1fa418efa49873ad76ab"
+        "linux-x86_64-glibc": "66a4a770d89aedd4781e1b35b265cc5ca512c44a9b19689f76898de132ae1f80"
       },
       "revision": "5000ae8f22d11fbe93939b05c1e37cf21117162d",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-xml"
     },
     "earthfile": {
       "artifacts": {
-        "linux-x86_64-glibc": "49cd30f01296a01789e51c99b3198bf0db380e5298af555ffb969e801f1ef8aa"
+        "linux-x86_64-glibc": "062d87c652fd5521cb05c405dec6c8f4c1a390046f6a95a59f4682bc92c51ec5"
       },
       "revision": "5baef88717ad0156fd29a8b12d0d8245bb1096a8",
       "url": "https://github.com/glehmann/tree-sitter-earthfile"
     },
     "ebnf": {
       "artifacts": {
-        "linux-x86_64-glibc": "8190bb8c0f57e7086ef3733678a287c065411554238231859c401b06c21a66c4"
+        "linux-x86_64-glibc": "9195809b8dfd8274c088f37a8665a01b377c2c8eedcaab1d24cee0aba192f9c4"
       },
       "revision": "8e635b0b723c620774dfb8abf382a7f531894b40",
       "url": "https://github.com/RubixDev/ebnf"
     },
     "eds": {
       "artifacts": {
-        "linux-x86_64-glibc": "41281864f4d95f05238d36d12a761058eeb3fa38d5b3ef3ec08fb8ed6dae5257"
+        "linux-x86_64-glibc": "2988b3429605f4ccf3e12c7b26478db60bdc711de5589dd73d244f79d002a7eb"
       },
       "revision": "26d529e6cfecde391a03c21d1474eb51e0285805",
       "url": "https://github.com/uyha/tree-sitter-eds"
     },
     "eex": {
       "artifacts": {
-        "linux-x86_64-glibc": "6a03a8cefaf9ef249d983ea0481ca052ccc8b27331bf7fe8cdafff5e5d2bf53c"
+        "linux-x86_64-glibc": "3d148c2829c7bafb96fbf5a2692ac218ddb69f31866bc0d79d3572b744fe023a"
       },
       "revision": "f742f2fe327463335e8671a87c0b9b396905d1d1",
       "url": "https://github.com/connorlay/tree-sitter-eex"
     },
     "elixir": {
       "artifacts": {
-        "linux-x86_64-glibc": "a798f6042f87ab43013ab213e4995a05d6bba21822bc4d194e25cf827e9ef464"
+        "linux-x86_64-glibc": "4c3f599ec48a2679a68d129d29219013f5c3318efd77d4f37d756b12b89813ce"
       },
       "revision": "7937d3b4d65fa574163cfa59394515d3c1cf16f4",
       "url": "https://github.com/elixir-lang/tree-sitter-elixir"
     },
     "elm": {
       "artifacts": {
-        "linux-x86_64-glibc": "5e8ef8f184710d92ba3f19a41d2f5cdcdad9205d453465709bcb557d566fb77e"
+        "linux-x86_64-glibc": "5208d720ad1286dd35562db1f9e5753a73351f6382398dd9f062cd667a5cafbd"
       },
       "revision": "6d9511c28181db66daee4e883f811f6251220943",
       "url": "https://github.com/elm-tooling/tree-sitter-elm"
     },
     "elsa": {
       "artifacts": {
-        "linux-x86_64-glibc": "04cfb609f5dd4b56ff07306f046eb17c3398a939c7e7d5e3c4f04d9f7d32ba74"
+        "linux-x86_64-glibc": "f0a50cdb9ad1d0d85b97fc195e6975ca6f822d3fe2b263e0a682532f9ad2db15"
       },
       "revision": "0a66b2b3f3c1915e67ad2ef9f7dbd2a84820d9d7",
       "url": "https://github.com/glapa-grossklag/tree-sitter-elsa"
     },
     "elvish": {
       "artifacts": {
-        "linux-x86_64-glibc": "5ba4f26427e689cc3aadc25a9cf67ff88a2c02278dbe3235b1482a0b60c42844"
+        "linux-x86_64-glibc": "35b6afe9da7f84dac726ad9a45a4ce3b8b171268c6ae79e35bd4bf3636799867"
       },
       "revision": "5e7210d945425b77f82cbaebc5af4dd3e1ad40f5",
       "url": "https://github.com/elves/tree-sitter-elvish"
     },
     "embedded_template": {
       "artifacts": {
-        "linux-x86_64-glibc": "b0df7daaaa45e83d44b0b288cc1edcef98f5f4251225fec83a5e6c7ad9c57c1c"
+        "linux-x86_64-glibc": "df19b5fc61ea6e94f5daa194d9674e0348fefdcd1e0778e6fd581041310e2943"
       },
       "revision": "3499d85f0a0d937c507a4a65368f2f63772786e1",
       "url": "https://github.com/tree-sitter/tree-sitter-embedded-template"
     },
     "enforce": {
       "artifacts": {
-        "linux-x86_64-glibc": "5a4ef23d118e2c974345a1cb3d13d6d0548765b9c8b49b965acab6566e39ce18"
+        "linux-x86_64-glibc": "6e128eb76abf5cdc5d3ae9a790d32bba022aa47e147f528716161f432d004eb2"
       },
       "revision": "eb2796871d966264cdb041b797416ef1757c8b4f",
       "url": "https://github.com/simonvic/tree-sitter-enforce"
     },
     "erlang": {
       "artifacts": {
-        "linux-x86_64-glibc": "1fb3b4d21ae0f887f455600105dd8e2096223fc611851cd02844df737dab6548"
+        "linux-x86_64-glibc": "7261307fe688a6e85b587e73cc2ab93c67aff292b6f45f7a14b3530fdddb2d01"
       },
       "revision": "1d78195c4fbb1fc027eb3e4220427f1eb8bfc89e",
       "url": "https://github.com/WhatsApp/tree-sitter-erlang"
     },
     "facility": {
       "artifacts": {
-        "linux-x86_64-glibc": "3187c8a58d9a41bebb034e74593241db751077f434988a4dead55f14483df9f2"
+        "linux-x86_64-glibc": "29116ba9e3ec917b4ee03c428583a27a0d9c98f557699a27a48709664ce6baf0"
       },
       "revision": "e4bfd3e960de9f4b4648acb1c92e9b95b47d8cfb",
       "url": "https://github.com/FacilityApi/tree-sitter-facility"
     },
     "faust": {
       "artifacts": {
-        "linux-x86_64-glibc": "7fb576e7dad383f469d6805c60127f9789618dc38b13aa5c8caa37bb55e53269"
+        "linux-x86_64-glibc": "f869a61098ef58dcaf283138d4b2ceb8b1fad4a02965ff8fdeecc43fb3084ce9"
       },
       "revision": "122dd101919289ea809bad643712fcb483a1bed0",
       "url": "https://github.com/khiner/tree-sitter-faust"
     },
     "fennel": {
       "artifacts": {
-        "linux-x86_64-glibc": "4d0e731b5c8f0f8f038defda8d80227bf6ec8cea141c35f63ff3a8946a3108ec"
+        "linux-x86_64-glibc": "033918860c40e5e807ddd214afde2472d68fdacb19f7110ffd9a897a2445acfc"
       },
       "revision": "3f0f6b24d599e92460b969aabc4f4c5a914d15a0",
       "url": "https://github.com/alexmozaidze/tree-sitter-fennel"
     },
     "fidl": {
       "artifacts": {
-        "linux-x86_64-glibc": "17f1d47f4db6c7492f1c22eafa1afa4d020d90b3c913ba58b208253e9dcfc8b9"
+        "linux-x86_64-glibc": "f2af83aa9b611ca25c16b22913b0197316397bc3a2cb1bdedee7670f5e632501"
       },
       "revision": "0a8910f293268e27ff554357c229ba172b0eaed2",
       "url": "https://github.com/google/tree-sitter-fidl"
     },
     "firrtl": {
       "artifacts": {
-        "linux-x86_64-glibc": "7a2aa37dfe04dc956233125bf3ed1cc866988504a401d19ab6ecec85c28e428b"
+        "linux-x86_64-glibc": "6828043bf4d6169b05feda8945caa47cc9be11923fcfb1d17df46dd5b83a9e91"
       },
       "revision": "8503d3a0fe0f9e427863cb0055699ff2d29ae5f5",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-firrtl"
     },
     "fish": {
       "artifacts": {
-        "linux-x86_64-glibc": "29f37a24f59e413989eb9d12faff1d38bd864a3810171d95a8dc68ad9bcc10b9"
+        "linux-x86_64-glibc": "8f6a77dfe0966ce593cc49d013bdccceb6fc79c56f81b1a100ebf70af87c02a2"
       },
       "revision": "fa2143f5d66a9eb6c007ba9173525ea7aaafe788",
       "url": "https://github.com/ram02z/tree-sitter-fish"
     },
     "foam": {
       "artifacts": {
-        "linux-x86_64-glibc": "81d374732aa037725bf04aa58fa0d8c49aea6bb30df21e5518f41291297d389f"
+        "linux-x86_64-glibc": "2f92a8c3e43a6ab93b3df5cbd9124d032406184b902e4d205eccc46f60336b2d"
       },
       "revision": "472c24f11a547820327fb1be565bcfff98ea96a4",
       "url": "https://github.com/FoamScience/tree-sitter-foam"
     },
     "forth": {
       "artifacts": {
-        "linux-x86_64-glibc": "e5dfb65fa8178a56ebf1fcc4d773cc6eb8cd462cfe0f425d23580554f0fce42d"
+        "linux-x86_64-glibc": "ec706ba3ac8d4b7a94718849cdf5c1a4a2857a3d2d3eb4956abe5b40ca20d133"
       },
       "revision": "360ef13f8c609ec6d2e80782af69958b84e36cd0",
       "url": "https://github.com/AlexanderBrevig/tree-sitter-forth"
     },
     "fortran": {
       "artifacts": {
-        "linux-x86_64-glibc": "1f1cb13975035cffb4cc733c74b296f4735f28c28c4639783da21246011c09b3"
+        "linux-x86_64-glibc": "771b75f0de024017c1b5b729c029fb69bcde02df4a418fe704ef76fc9191310c"
       },
       "revision": "be30d90dc7dfa4080b9c4abed3f400c9163a88df",
       "url": "https://github.com/stadelmanma/tree-sitter-fortran"
     },
     "fsh": {
       "artifacts": {
-        "linux-x86_64-glibc": "74ca563153f05570c8311d320bc8675d7e339acbcf4202676209a03420452f43"
+        "linux-x86_64-glibc": "6489b5e83bb3df53b473f1564ca71457e783dca4c50be7068d94240cae5df013"
       },
       "revision": "fad2e175099a45efbc98f000cc196d3674cc45e0",
       "url": "https://github.com/mgramigna/tree-sitter-fsh"
     },
     "fsharp": {
       "artifacts": {
-        "linux-x86_64-glibc": "464989dbd5de4637e0de20c2da136fe2bd6d9b805b33a509548274ae2477f4bd"
+        "linux-x86_64-glibc": "a7c1f06220c9c3db2b7525a2a3f947c09abe5f177bda828fbd54f191364b5a7d"
       },
       "revision": "1c2d9351d1f731c08cfdc4ed41e63126ae56e462",
       "url": "https://github.com/ionide/tree-sitter-fsharp"
     },
     "func": {
       "artifacts": {
-        "linux-x86_64-glibc": "88512b5b7d43f632316564f42450af3a1b6e8145f2f883c29f5f93e94af5f511"
+        "linux-x86_64-glibc": "bb841555329d2ca597e23a0bfb23594e56d585a9cf89c22083710b60c03351c5"
       },
       "revision": "f780ca55e65e7d7360d0229331763e16c452fc98",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-func"
     },
     "gap": {
       "artifacts": {
-        "linux-x86_64-glibc": "fcda5a3c9491785a3db6656e9a6b57cb4e8ebd6be1ded94a4ff3cec4e0c0910e"
+        "linux-x86_64-glibc": "7b3cdcc2705a53e87a3dba475f3827b3a8314ef50fa31de446ba3ff7fa844642"
       },
       "revision": "ed2480d42281586932920527823b307bc45052b8",
       "url": "https://github.com/gap-system/tree-sitter-gap"
     },
     "gaptst": {
       "artifacts": {
-        "linux-x86_64-glibc": "871db1f86d808832efbf7343c63f618338c728756ba8b2ad8935bfe57928dc08"
+        "linux-x86_64-glibc": "24825e5f1d0a428a92cba5b10ed9930433c8307a6c4c7fde3500118f3e77cee3"
       },
       "revision": "69086d7627c03e1f4baf766bcef14c60d9e92331",
       "url": "https://github.com/gap-system/tree-sitter-gaptst"
     },
     "gdscript": {
       "artifacts": {
-        "linux-x86_64-glibc": "aa295f5d57986bcb6fc1154d84c35670b5f76ec49ab6360139d4abb7c399e286"
+        "linux-x86_64-glibc": "4e7789040eb85e45c7c9fbcbbca7bfc66eca6f65bf366697ae50fde6c1dceee7"
       },
       "revision": "9686853b696db07118ad110e440d6de0ca6498b4",
       "url": "https://github.com/PrestonKnopp/tree-sitter-gdscript"
     },
     "gdshader": {
       "artifacts": {
-        "linux-x86_64-glibc": "c7fea9cbb9e868a232f6417261d26febb6f5562de3832edd0865b82fcce615ac"
+        "linux-x86_64-glibc": "af39d92564729523a1913688ff28760af5ea7d5a6465e02eb8ce374eb8d5f79d"
       },
       "revision": "68268631c8b6dc093985f1246b099f81b30ea7d1",
       "url": "https://github.com/airblast-dev/tree-sitter-gdshader"
     },
     "git_config": {
       "artifacts": {
-        "linux-x86_64-glibc": "59daa60986f6e7fb406ea5c51f1fb6645fa9e448a99706ccfd91cc5c1bc46413"
+        "linux-x86_64-glibc": "c98969c658ce15c6514a30d23afcb0dc09e1ab4e2bef92a30e562a11ebb3c382"
       },
       "revision": "0fbc9f99d5a28865f9de8427fb0672d66f9d83a5",
       "url": "https://github.com/the-mikedavis/tree-sitter-git-config"
     },
     "git_rebase": {
       "artifacts": {
-        "linux-x86_64-glibc": "bd55c88c303753a5cccf8cbbe6cdb24be850e78f9e66d76bd79fd84d098c134a"
+        "linux-x86_64-glibc": "58de793a9d22bb8739e731124162968d8109cd946eb4769179749aebdb1b6306"
       },
       "revision": "760ba8e34e7a68294ffb9c495e1388e030366188",
       "url": "https://github.com/the-mikedavis/tree-sitter-git-rebase"
     },
     "gitattributes": {
       "artifacts": {
-        "linux-x86_64-glibc": "0b39a591e927cb67798de8120ae640b0f539c98991319f1c9414d60625d3a253"
+        "linux-x86_64-glibc": "148a27e0d4ce914af127e98255269ec9c1e25d93c739764da5825989b2b79b4f"
       },
       "revision": "1b7af09d45b579f9f288453b95ad555f1f431645",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-gitattributes"
     },
     "gitcommit": {
       "artifacts": {
-        "linux-x86_64-glibc": "32fdda5549f5ff459527a641e307b4d5edf469b557b72522d82a5ab2b6899f6c"
+        "linux-x86_64-glibc": "92c57d1d868af98f1e0ec4b727918bb77a9b1da37b4b9e0887cd9f95bd410d3f"
       },
       "revision": "33fe8548abcc6e374feaac5724b5a2364bf23090",
       "url": "https://github.com/gbprod/tree-sitter-gitcommit"
     },
     "gitignore": {
       "artifacts": {
-        "linux-x86_64-glibc": "95f77f55113214e7279935cd75155064b3c6eff167069ae1b6fe71b1bb1c98e3"
+        "linux-x86_64-glibc": "fa854bf23dde058844bcd7840072d0803ded12bfb7b6e853adde7ecfc557a0b8"
       },
       "revision": "f4685bf11ac466dd278449bcfe5fd014e94aa504",
       "url": "https://github.com/shunsambongi/tree-sitter-gitignore"
     },
     "gleam": {
       "artifacts": {
-        "linux-x86_64-glibc": "7d22915b07565203107a0892f34b883a85f41f54f766d783a4b5d3e31f619071"
+        "linux-x86_64-glibc": "d267d3e0d68257f57992af384e8e0ae60fe8845fb50b01bc6ad2cecc0eecd029"
       },
       "revision": "0bb1b0ae1a3555180ae7b0004851da747fc230d1",
       "url": "https://github.com/gleam-lang/tree-sitter-gleam"
     },
     "glimmer": {
       "artifacts": {
-        "linux-x86_64-glibc": "53006d46f1f18f8ce320ce5cbda76b7d3a9edff0234ecf6c082035b0f2fe7bd0"
+        "linux-x86_64-glibc": "392530235b155938a7416454c9b50eceecd8d960df5bc1f7feb810297978f1c1"
       },
       "revision": "88af85568bde3b91acb5d4c352ed094d0c1f9d84",
       "url": "https://github.com/ember-tooling/tree-sitter-glimmer"
     },
     "glimmer_javascript": {
       "artifacts": {
-        "linux-x86_64-glibc": "7e9874832c55d11d316ba1d8eab8fab8cb9a04c1342c68170e80f433b47c996d"
+        "linux-x86_64-glibc": "6ea95e38ec961349df1f9eae92de0958942f916a27a34e094a3e8c68ce620e60"
       },
       "revision": "5cc865a2a0a77cbfaf5062c8fcf2a9919bd54f87",
       "url": "https://github.com/NullVoxPopuli/tree-sitter-glimmer-javascript"
     },
     "glimmer_typescript": {
       "artifacts": {
-        "linux-x86_64-glibc": "a7695860b3566be172d4a5dafbea20212cfd04d54ef0d9f288636029ed339835"
+        "linux-x86_64-glibc": "ac2c277f1663d09bafdd2d585e6601add39484176033c1e3d4581590c55f5d9d"
       },
       "revision": "12d98944c1d5077b957cbdb90d663a7c4d50118c",
       "url": "https://github.com/NullVoxPopuli/tree-sitter-glimmer-typescript"
     },
     "glsl": {
       "artifacts": {
-        "linux-x86_64-glibc": "68bd1126afd977a931ccd056874f5edf1b7925e063f0033bb34614fec3e46179"
+        "linux-x86_64-glibc": "2109fa71397bfa7ce1f54a49980c49c78811b1663e8302ed0c225e18095341e4"
       },
       "revision": "24a6c8ef698e4480fecf8340d771fbcb5de8fbb4",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-glsl"
     },
     "gn": {
       "artifacts": {
-        "linux-x86_64-glibc": "a1717b03cc7850777207530e6652c386ca7a95106e634990b2c39ed06c9d735e"
+        "linux-x86_64-glibc": "ec9aa2cb23a2db1b1a0c462393eda60a56188a78f8be5a80505fba8cd8e8d6f8"
       },
       "revision": "bc06955bc1e3c9ff8e9b2b2a55b38b94da923c05",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-gn"
     },
     "gnuplot": {
       "artifacts": {
-        "linux-x86_64-glibc": "d99365aa9cf9194fe0e90c974728a4edfb5cfd86924d82e93f77e58fe79b28c2"
+        "linux-x86_64-glibc": "805b2fc03b17080881cf1b01e3374e74982c874b24d16cb1759e03a91a5a9924"
       },
       "revision": "8923c1e38b9634a688a6c0dce7c18c8ffb823e79",
       "url": "https://github.com/dpezto/tree-sitter-gnuplot"
     },
     "go": {
       "artifacts": {
-        "linux-x86_64-glibc": "03f2cc7271d8f11db00ddce75ed942cc54ef65f9c30b37b4a092efaeef7ec935"
+        "linux-x86_64-glibc": "ed982858862232ea42cf61ac45993c8c04bdd0573738467013edc683f73ac1f4"
       },
       "revision": "2346a3ab1bb3857b48b29d779a1ef9799a248cd7",
       "url": "https://github.com/tree-sitter/tree-sitter-go"
     },
     "goctl": {
       "artifacts": {
-        "linux-x86_64-glibc": "b8c5efb5097f1304ab94a8c1011d4af2fc9f6d408a5d9ab96e0c6ef3cfe6fb68"
+        "linux-x86_64-glibc": "ba7bcc5a69f181d48371ffdbd959d32779a6557341ac0a743dd376fa714e4dba"
       },
       "revision": "49c43532689fe1f53e8b9e009d0521cab02c432b",
       "url": "https://github.com/chaozwn/tree-sitter-goctl"
     },
     "godot_resource": {
       "artifacts": {
-        "linux-x86_64-glibc": "c5a2383ca4fd68681a5bae513f2bd31ad4cb0a23ea5e987bf6b267915b0564b1"
+        "linux-x86_64-glibc": "649109c285b0e0044e86e4c58a804b97c510672a85c8cae9559aeab782c7ac76"
       },
       "revision": "302c1895f54bf74d53a08572f7b26a6614209adc",
       "url": "https://github.com/PrestonKnopp/tree-sitter-godot-resource"
     },
     "gomod": {
       "artifacts": {
-        "linux-x86_64-glibc": "67d8025f94bfa53c795dfb52cda494a043caf8e9a8a06bfaf40ce648e31ddcd2"
+        "linux-x86_64-glibc": "5f767a66d2462488f3116d430d6076ec4818401718a9eec73cac64d085f3d469"
       },
       "revision": "2e886870578eeba1927a2dc4bd2e2b3f598c5f9a",
       "url": "https://github.com/camdencheek/tree-sitter-go-mod"
     },
     "gosum": {
       "artifacts": {
-        "linux-x86_64-glibc": "5a7e8a821e8f1f5c5fd241ec5d11ed34e120c2ee682b287efbd0bf8f42b23e9c"
+        "linux-x86_64-glibc": "b0fbeb09502bcfc90f83081a81ce463b7ee5a970490f326440b64e786e87cbef"
       },
       "revision": "27816eb6b7315746ae9fcf711e4e1396dc1cf237",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-go-sum"
     },
     "gotmpl": {
       "artifacts": {
-        "linux-x86_64-glibc": "f683b47703fb7ee4386763051b3258601c00662055ed472c140408c0e899c2c1"
+        "linux-x86_64-glibc": "c002fecb2a4626ec1ae6cd7c539aa40d1b5641f99e0e02aa3a76582fa8528416"
       },
       "revision": "aa71f63de226c5592dfbfc1f29949522d7c95fac",
       "url": "https://github.com/ngalaiko/tree-sitter-go-template"
     },
     "gowork": {
       "artifacts": {
-        "linux-x86_64-glibc": "9abcfec64617ce161bba041e91f6428c05ce74eda013bd4a5c5d68fa9f66a3a3"
+        "linux-x86_64-glibc": "de657179da4a83b5b6393266b4a01588add95be1c95e10d66cfdb2d6541cb589"
       },
       "revision": "949a8a470559543857a62102c84700d291fc984c",
       "url": "https://github.com/omertuc/tree-sitter-go-work"
     },
     "gpg": {
       "artifacts": {
-        "linux-x86_64-glibc": "b4f000cf812871588fa1a6a6825d55768445d00d6beb7d5ff082c8283a321253"
+        "linux-x86_64-glibc": "5e469e985917b9a16f97df8e156fdda6b436c03eba164cb4d45218e1317fbc6a"
       },
       "revision": "4024eb268c59204280f8ac71ef146b8ff5e737f6",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-gpg-config"
     },
     "graphql": {
       "artifacts": {
-        "linux-x86_64-glibc": "c1015177b21c2f24218559a065b770ab10ccc3b742e21cfc8cc9e9ccfdd09651"
+        "linux-x86_64-glibc": "f6a5698401b943662abbb867a2bd9e66f11c3d27bbbdbc1c2a644bcba555573c"
       },
       "revision": "5e66e961eee421786bdda8495ed1db045e06b5fe",
       "url": "https://github.com/bkegley/tree-sitter-graphql"
     },
     "gren": {
       "artifacts": {
-        "linux-x86_64-glibc": "7530e49dc3dc909c27aa0d5951161aafff0f1702782e309fcb01338fc579e88a"
+        "linux-x86_64-glibc": "5665521c6b3e5f1f02fa6c80ab65f4b3f2500fea8a4ccb5fda38f38968413b7f"
       },
       "revision": "c36aac51a915fdfcaf178128ba1e9c2205b25930",
       "url": "https://github.com/MaeBrooks/tree-sitter-gren"
     },
     "groovy": {
       "artifacts": {
-        "linux-x86_64-glibc": "744e2032e6880ddde0c8817e8179c2a5d32dac42e856e0302ba34ca48b0c47cc"
+        "linux-x86_64-glibc": "e695133c91a02e86d19ff61d8641e33fdadc80b8cc24229175c519f4d6e7b962"
       },
       "revision": "781d9cd1b482a70a6b27091e5c9e14bbcab3b768",
       "url": "https://github.com/murtaza64/tree-sitter-groovy"
     },
     "groq": {
       "artifacts": {
-        "linux-x86_64-glibc": "c0e9151e493e93e37427f0544eae9e1e109255a4a7f89a124ea6a377d5efba74"
+        "linux-x86_64-glibc": "b732d538f1751c795bed59e89b6de1cb93666387473b93be8c2696b470127436"
       },
       "revision": "1fa1ab0eb391a270957e8ad8c731b492e3645649",
       "url": "https://github.com/ajrussellaudio/tree-sitter-groq"
     },
     "gstlaunch": {
       "artifacts": {
-        "linux-x86_64-glibc": "fdebbd151fc0ba01e14ffd3deef51e657a6a98fb73d8c23efc184c8a268ebeac"
+        "linux-x86_64-glibc": "ab892408b908dbbb469f869819fc59ef4c3e37f29af2aaf51b20cd3af3329129"
       },
       "revision": "549aef253fd38a53995cda1bf55c501174372bf7",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-gstlaunch"
     },
     "hack": {
       "artifacts": {
-        "linux-x86_64-glibc": "5e3273a25cd8456d66bc085e3de3f62cd0a1f0d1abdac76a2f882a9c7542ffac"
+        "linux-x86_64-glibc": "5cac7deaf200c3b03eb720db74ff342e5287bc3ce4221e14f666525c09347944"
       },
       "revision": "1a7ded90288189746c54861ac144ede97df95081",
       "url": "https://github.com/slackhq/tree-sitter-hack"
     },
     "hare": {
       "artifacts": {
-        "linux-x86_64-glibc": "1fe1922717d1d023c8497d8daecd23606c15529ec7052bf2d9c0aeb93c29058e"
+        "linux-x86_64-glibc": "a23a542b16de8b226556921d4bc4f20b106108d71caa5a76512e39b64a61d2ca"
       },
       "revision": "eed7ddf6a66b596906aa8ca3d40521b8278adc6f",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-hare"
     },
     "haskell": {
       "artifacts": {
-        "linux-x86_64-glibc": "0e5fa4d2c82499c7635353f81b69ba2fd27b432598ebef75e64443852cc4b384"
+        "linux-x86_64-glibc": "1cfb9f5ed0804a0007692786d259ac6fa1cd1cb182805f32a6d36330a3b65005"
       },
       "revision": "7fa19f195803a77855f036ee7f49e4b22856e338",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-haskell"
     },
     "haskell_persistent": {
       "artifacts": {
-        "linux-x86_64-glibc": "e8a0d068ca63c75130fdf94ee289d53049fa8a509af666cceeac8f58a84de4ab"
+        "linux-x86_64-glibc": "20d53f177713dfb73887105901ed2dc82dc6a49692176a0f7c5928928b93f759"
       },
       "revision": "577259b4068b2c281c9ebf94c109bd50a74d5857",
       "url": "https://github.com/MercuryTechnologies/tree-sitter-haskell-persistent"
     },
     "hcl": {
       "artifacts": {
-        "linux-x86_64-glibc": "416a9e9c078c156556c01daf1719d6a7740f1f58fff84bf877e781d891e02abe"
+        "linux-x86_64-glibc": "9ccadfb72e1ed8fb36893d2f330b8c478fce3d8dde21eb03de605496c0b14a38"
       },
       "revision": "64ad62785d442eb4d45df3a1764962dafd5bc98b",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-hcl"
     },
     "heex": {
       "artifacts": {
-        "linux-x86_64-glibc": "64642270adc2de29054092008fc530be2f315e8a5b124e4e7d45f6bbea80c3f6"
+        "linux-x86_64-glibc": "977321c017dd3ad199e9ccfb8a40021c86fdc4382681be8bce07a8987866e655"
       },
       "revision": "5842537f734d7c12685bf27d6005313e3e5a47a0",
       "url": "https://github.com/connorlay/tree-sitter-heex"
     },
     "helm": {
       "artifacts": {
-        "linux-x86_64-glibc": "b37c08ebd633586b43d826ec9069132bfba0179d06a9c60e55af442b134c475c"
+        "linux-x86_64-glibc": "2981084c8aa52b3640f8ad39e5bd170c1efadc1a8afb4cba672236a5e42dccce"
       },
       "revision": "aa71f63de226c5592dfbfc1f29949522d7c95fac",
       "url": "https://github.com/ngalaiko/tree-sitter-go-template"
     },
     "hjson": {
       "artifacts": {
-        "linux-x86_64-glibc": "550b844fbde37a6fc82cccc086ed1c7236d5b0a05532a5dd2f5b78c3ac35bd52"
+        "linux-x86_64-glibc": "c26c83e40061dd8c70a54d9f96c33752d2a0b8e9ba16f56c22f914840be7e360"
       },
       "revision": "02fa3b79b3ff9a296066da6277adfc3f26cbc9e0",
       "url": "https://github.com/winston0410/tree-sitter-hjson"
     },
     "hlsl": {
       "artifacts": {
-        "linux-x86_64-glibc": "c8ad816f051f8806a56146625af3fd6d2c0d19ff111f502b3179d8e3de6ae702"
+        "linux-x86_64-glibc": "a1f42c51dc29775ed2ead063c49cd96a8c73b4845ac3e39c27d542d474dde0d9"
       },
       "revision": "bab9111922d53d43668fabb61869bec51bbcb915",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-hlsl"
     },
     "hlsplaylist": {
       "artifacts": {
-        "linux-x86_64-glibc": "e4011769c8e3650b6d6fdd8a0a03d09bf5b4d5701f35aea5d0da7ce3df5f0e7f"
+        "linux-x86_64-glibc": "64a91b0e0b256bcba9dbb77fd55bf262c93dd2c11ecad9adf15fb54255a01084"
       },
       "revision": "3bfda9271e3adb08d35f47a2102fe957009e1c55",
       "url": "https://github.com/Freed-Wu/tree-sitter-hlsplaylist"
     },
     "hocon": {
       "artifacts": {
-        "linux-x86_64-glibc": "1c5674d558d89f1e3476ca2b955bf9a5f0ecac4d608a510de433d9615b6f46ce"
+        "linux-x86_64-glibc": "41965f6bb3d4f715f1a3cb07151e9a4ad57a4d265389a2125b0ec2fc7982f571"
       },
       "revision": "c390f10519ae69fdb03b3e5764f5592fb6924bcc",
       "url": "https://github.com/antosha417/tree-sitter-hocon"
     },
     "hoon": {
       "artifacts": {
-        "linux-x86_64-glibc": "e28e3e90c139df2482b9359eca1e7b5ea9d29836b3fdbe768a6f26e090647ecb"
+        "linux-x86_64-glibc": "a38078342b0c8486779394098d909b02bfa940a81b6935b21b99b5a39a636ea0"
       },
       "revision": "1545137aadcc63660c47db9ad98d02fa602655d0",
       "url": "https://github.com/urbit-pilled/tree-sitter-hoon"
     },
     "html": {
       "artifacts": {
-        "linux-x86_64-glibc": "a0e08fe89bc961fed3d3987d3373c76247d235599755834b18f173bf74287eea"
+        "linux-x86_64-glibc": "7bb1082df632d23761f729e0fcb1cdcd84e7c3cb8842fe465ec63bc5bed6bef5"
       },
       "revision": "73a3947324f6efddf9e17c0ea58d454843590cc0",
       "url": "https://github.com/tree-sitter/tree-sitter-html"
     },
     "htmldjango": {
       "artifacts": {
-        "linux-x86_64-glibc": "3fd8c457068847ae522be7ff2bb49265bd82d2ab0b613937ee826b7ace27a598"
+        "linux-x86_64-glibc": "57365bf4e9e4f085312635dee5a409799430fa40c7981ec8ef02dadcf96472d7"
       },
       "revision": "3a643167ad9afac5d61e092f08ff5b054576fadf",
       "url": "https://github.com/interdependence/tree-sitter-htmldjango"
     },
     "http": {
       "artifacts": {
-        "linux-x86_64-glibc": "b00a3a00d604c38690f36db8ceb85b12a135a1b08fc54a8c7e26f0c51107a923"
+        "linux-x86_64-glibc": "9157251083e2b31f214c46296ea5a2b0b8537af10982c9d70bfa3874e168a5a3"
       },
       "revision": "db8b4398de90b6d0b6c780aba96aaa2cd8e9202c",
       "url": "https://github.com/rest-nvim/tree-sitter-http"
     },
     "hurl": {
       "artifacts": {
-        "linux-x86_64-glibc": "9b3aa4eeff1283bafd8c56344f177368fd297a7f21dff78c10c5c1a91d036c2d"
+        "linux-x86_64-glibc": "88ab9ab8be32a7204880b5fe801bb136904ac7d6dec06cd3123a62f2730e029e"
       },
       "revision": "597efbd7ce9a814bb058f48eabd055b1d1e12145",
       "url": "https://github.com/pfeiferj/tree-sitter-hurl"
     },
     "hyprlang": {
       "artifacts": {
-        "linux-x86_64-glibc": "39618d86a6c5e6165abdeafb2bd384594cf15f77fc74b9da2da9550742df2c21"
+        "linux-x86_64-glibc": "be5157bb890aa01e391a63b148a2471f9eedbe70062d0ab4dfa0b37b84fe169b"
       },
       "revision": "cecd6b748107d9da1f7b4ca03ef95f1f71d93b8f",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-hyprlang"
     },
     "idl": {
       "artifacts": {
-        "linux-x86_64-glibc": "87b472f2d4c789f8679b45c6e5c2638b460e4b453df40c618961e4be0537e112"
+        "linux-x86_64-glibc": "f570d771deb65919056cceea1292f01f409cd71619d2e55e3c3ac68ecd053fa8"
       },
       "revision": "fb65762a13538b397e41a5fc1e9564c9df841410",
       "url": "https://github.com/cathaysia/tree-sitter-idl"
     },
     "idris": {
       "artifacts": {
-        "linux-x86_64-glibc": "fcb7f47f6ed1fefcc7c9dfc5b46e3c7d43f16a562e6d92fe4aad4963435c276f"
+        "linux-x86_64-glibc": "7f78e7e7a08050905b58ab4ffe6808540ce8806ce8b7f3042191fefe74d1dec8"
       },
       "revision": "c56a25cf57c68ff929356db25505c1cc4c7820f6",
       "url": "https://github.com/kayhide/tree-sitter-idris"
     },
     "ini": {
       "artifacts": {
-        "linux-x86_64-glibc": "830a92f2c8b60ac9b755a590a4a5098067d43e3e8743dd05d9b7831719556f83"
+        "linux-x86_64-glibc": "7de3fe979fb3df14915913115f78f653706563dcca8cf31a2df8ff606121907f"
       },
       "revision": "e4018b5176132b4f3c5d6e61cea383f42288d0f5",
       "url": "https://github.com/justinmk/tree-sitter-ini"
     },
     "ispc": {
       "artifacts": {
-        "linux-x86_64-glibc": "8257a4e71f75d90758826bfe1d586a3c0b40fea5e77e861e10267291cfe0ffee"
+        "linux-x86_64-glibc": "0a2e556d7d7aee9ce2cffb1ec73f37de78586d302279fd48f711dbd8a76dd818"
       },
       "revision": "9b2f9aec2106b94b4e099fe75e73ebd8ae707c04",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-ispc"
     },
     "janet_simple": {
       "artifacts": {
-        "linux-x86_64-glibc": "ffdba04c58fd20e0cca828fffcaa33b0f4e6516751e7b2b045436e1ea1844887"
+        "linux-x86_64-glibc": "b417b0cbe665abf3d163134c4581bd082d3cc736ea42b622100b49720c8ffa6a"
       },
       "revision": "d183186995204314700be3e9e0a48053ea16b350",
       "url": "https://github.com/sogaiu/tree-sitter-janet-simple"
     },
     "java": {
       "artifacts": {
-        "linux-x86_64-glibc": "8d67fc38b023ff03a86398c5344d62d06c66255e062f2f9aa0eafa11098c53e7"
+        "linux-x86_64-glibc": "1025e7dcb610029c4e9837d4ff0681147f91a012ef2e5330b3ee36588821f652"
       },
       "revision": "e10607b45ff745f5f876bfa3e94fbcc6b44bdc11",
       "url": "https://github.com/tree-sitter/tree-sitter-java"
     },
     "javadoc": {
       "artifacts": {
-        "linux-x86_64-glibc": "572435efca2fde905938c3dc7921928b198d0b08cb43b12dd25cc5c999f803ab"
+        "linux-x86_64-glibc": "86af52bb089114c7b94daaa20b578650e23481f6e14c3ffe2cebbb501725f23a"
       },
       "revision": "e2f56b4d0df08f6ed5df8bae266f9e75b340a9ab",
       "url": "https://github.com/rmuir/tree-sitter-javadoc"
     },
     "javascript": {
       "artifacts": {
-        "linux-x86_64-glibc": "33742fab437c1c8d1f88c332d5a990cde120ff0f79ce06d372b744224d7b2a72"
+        "linux-x86_64-glibc": "4e5a3f32669800bf81155149ad5035ddd9f2b571239b7c6c3303423794409f73"
       },
       "revision": "58404d8cf191d69f2674a8fd507bd5776f46cb11",
       "url": "https://github.com/tree-sitter/tree-sitter-javascript"
     },
     "jinja": {
       "artifacts": {
-        "linux-x86_64-glibc": "a6afa203c2787576645ba3fda56983ff1ed79ed468e5605cbf5d04e4093b7e85"
+        "linux-x86_64-glibc": "222594d0aba2ed59e2b8d7b6a2a5f980ce9e79c88cf90d6a8db6ceeec85d5c0f"
       },
       "revision": "413dba9fea354b62f6adada1815b2f504e32ffb5",
       "url": "https://github.com/cathaysia/tree-sitter-jinja"
     },
     "jinja_inline": {
       "artifacts": {
-        "linux-x86_64-glibc": "086a54728ce9c2ed4bbfdddeaf593210d9a73b6eb6d6851d6aaae589fdf130db"
+        "linux-x86_64-glibc": "d9101db9eb8676a96800d91489eed018977b975b2c3a1f03050f072505168c8a"
       },
       "revision": "413dba9fea354b62f6adada1815b2f504e32ffb5",
       "url": "https://github.com/cathaysia/tree-sitter-jinja"
     },
     "jq": {
       "artifacts": {
-        "linux-x86_64-glibc": "d68bd034722fca82befe45b89dae16619736e5a7ee83d50dae32062db9f0cc18"
+        "linux-x86_64-glibc": "ce7e4b52e058e0289bcec92cc96af3dd014781f51c48daeee0f2b79fff02d3a7"
       },
       "revision": "c204e36d2c3c6fce1f57950b12cabcc24e5cc4d9",
       "url": "https://github.com/flurie/tree-sitter-jq"
     },
     "jsdoc": {
       "artifacts": {
-        "linux-x86_64-glibc": "221eef294850b3be9072f116952e6773729e2ea5931b1edd65d824798bd4240a"
+        "linux-x86_64-glibc": "055a838f75d3aff92992b8daee42c735357d8130160eb9ec412a81b7c3b2b004"
       },
       "revision": "658d18dcdddb75c760363faa4963427a7c6b52db",
       "url": "https://github.com/tree-sitter/tree-sitter-jsdoc"
     },
     "json": {
       "artifacts": {
-        "linux-x86_64-glibc": "756b6fcd7b58194ed731032794df1d4df29fac4ccb9ccdc99a8308cd7a2e4ece"
+        "linux-x86_64-glibc": "a0a6f4660e159ff05a566ce3a2a558738e2812a521aba992d267202b9dccf1f5"
       },
       "revision": "001c28d7a29832b06b0e831ec77845553c89b56d",
       "url": "https://github.com/tree-sitter/tree-sitter-json"
     },
     "json5": {
       "artifacts": {
-        "linux-x86_64-glibc": "dab47e7a6248074133d01636025ef9e6219b52b0b73e8ecf01ab66a4f34be3e8"
+        "linux-x86_64-glibc": "74ff21e75b7e5d505dd22a0a324e229ea4dafdaa74c4631f371402e2ac6a1468"
       },
       "revision": "aa630ef48903ab99e406a8acd2e2933077cc34e1",
       "url": "https://github.com/Joakker/tree-sitter-json5"
     },
     "jsonnet": {
       "artifacts": {
-        "linux-x86_64-glibc": "1d9b25428f6cc5371ef9ff5d176151f69b7883dd5f83dfeff0ee77058ebc2604"
+        "linux-x86_64-glibc": "1803d27feece9818ae4f2f491d5795e0615fbf4595e17aaf41f78fcb1d22addc"
       },
       "revision": "ddd075f1939aed8147b7aa67f042eda3fce22790",
       "url": "https://github.com/sourcegraph/tree-sitter-jsonnet"
     },
     "julia": {
       "artifacts": {
-        "linux-x86_64-glibc": "97f635672b645c89a270c348e9c07f6e7b5e782f90edaacbd35e01a1f2e6d494"
+        "linux-x86_64-glibc": "9a7056de396fab61debdeb0285d2c05d9f032635b871d31b3da37c149893aff0"
       },
       "revision": "8454f266717232525ed03c7b09164b0404a03150",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-julia"
     },
     "just": {
       "artifacts": {
-        "linux-x86_64-glibc": "9dd39a7911327ca39e7cafd701e54a3bf0e69bde61a01a62c6da231acd152189"
+        "linux-x86_64-glibc": "91cdb85fc1852c6e2e4a7d4a9414676373fda3654ed6249fbf68f011e4238322"
       },
       "revision": "5685543a6e64f66335e25518c9ae8ffa1dae3d01",
       "url": "https://github.com/IndianBoy42/tree-sitter-just"
     },
     "kcl": {
       "artifacts": {
-        "linux-x86_64-glibc": "eb8eaa594ce5bccd50b43399f55c4b3d9a7e8278049ab3b9d35066fb5f011358"
+        "linux-x86_64-glibc": "41070d7cf2a20d06d976c2d97ece18f37cc029467a4aa39299e9e529fd725053"
       },
       "revision": "b0b2eb38009e04035a6e266c7e11e541f3caab7c",
       "url": "https://github.com/kcl-lang/tree-sitter-kcl"
     },
     "kconfig": {
       "artifacts": {
-        "linux-x86_64-glibc": "621baa4b9d185d92d62725220802a1e967b2be4440629ef7bd7332b6ed7b70ca"
+        "linux-x86_64-glibc": "ce7b9a6cde544fde27d1f66824a785021bff6a201d25ecb14b363ca954dc385e"
       },
       "revision": "9ac99fe4c0c27a35dc6f757cef534c646e944881",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-kconfig"
     },
     "kdl": {
       "artifacts": {
-        "linux-x86_64-glibc": "939f7c2c452402b7a29643b1940dfb7a75d0982745c5056c10b44171fe9c18cd"
+        "linux-x86_64-glibc": "5fb25b88d4a3593752ef58d988db8928e27e53d926a44957578a2f64927dcfa7"
       },
       "revision": "b37e3d58e5c5cf8d739b315d6114e02d42e66664",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-kdl"
     },
     "kitty": {
       "artifacts": {
-        "linux-x86_64-glibc": "ea9d68a28c1a278851aec95b64bfd01810bf6417411c193b84376444fd1a7314"
+        "linux-x86_64-glibc": "5629df2c0eca2d00dec374742b9459dc36cf8341798246ea9c0bf2ad165b4ebb"
       },
       "revision": "fa6ab3fd32d890a0217495c96b35761e6d2dcb5b",
       "url": "https://github.com/OXY2DEV/tree-sitter-kitty"
     },
     "kos": {
       "artifacts": {
-        "linux-x86_64-glibc": "5b00ea6a47a29c88e8288b9647ed94e5682758949f772ef53ff657df5dd62fba"
+        "linux-x86_64-glibc": "14cf41e4893af70ff2e130c8c971fc218bf64b27674594f1672687a0fe6d0a15"
       },
       "revision": "03b261c1a78b71c38cf4616497f253c4a4ce118b",
       "url": "https://github.com/kos-lang/tree-sitter-kos"
     },
     "kotlin": {
       "artifacts": {
-        "linux-x86_64-glibc": "1235ca63f1766cebd46cd5c97dd3f7040ce2d837ffeb1bf37ac147fe083d0c07"
+        "linux-x86_64-glibc": "f8202ceeeea9f1e29ab1558afc0ee9ab89760796ef3b25f3704aadeb46ebb17e"
       },
       "revision": "93bfeee1555d2b1442d68c44b0afde2a3b069e46",
       "url": "https://github.com/fwcd/tree-sitter-kotlin"
     },
     "koto": {
       "artifacts": {
-        "linux-x86_64-glibc": "825e5543e34f7ac3fabf8b253509cf99948b8ee727506351f11e9dde6e65bdd3"
+        "linux-x86_64-glibc": "1ef7fd516b3ea0d98bf9dced28572cb394eccf86e28908d1f900268f11741884"
       },
       "revision": "f8b3f62c0eed185dca1559789e78759d4bee60e5",
       "url": "https://github.com/koto-lang/tree-sitter-koto"
     },
     "kusto": {
       "artifacts": {
-        "linux-x86_64-glibc": "71a021b60d7a170c544319b2da5fef115fd165339b11c20f3880848b33983305"
+        "linux-x86_64-glibc": "48a473037d7453cc522109d1d86ea4d8d1c17df153509a9a98badb0e20ada2f1"
       },
       "revision": "8353a1296607d6ba33db7c7e312226e5fc83e8ce",
       "url": "https://github.com/Willem-J-an/tree-sitter-kusto"
     },
     "lalrpop": {
       "artifacts": {
-        "linux-x86_64-glibc": "df82b40215d6093467ac95dc936b40f900ffa3aa0e39c4c76302bada01826e6f"
+        "linux-x86_64-glibc": "a431130c40b62b8b061bd12c0c1315a2d58c40a5a743765ec9dccf340e96b7cd"
       },
       "revision": "27b0f7bb55b4cabd8f01a933d9ee6a49dbfc2192",
       "url": "https://github.com/traxys/tree-sitter-lalrpop"
     },
     "latex": {
       "artifacts": {
-        "linux-x86_64-glibc": "55c3a7baa54e4fa1004be6b47f62fddbccbdfbff01dbcb25d88a2f5282bd4e57"
+        "linux-x86_64-glibc": "bd5cc1ab3aad939408d02feaa25d869a0c7ff6f0dac0dad64ad7e5c074960542"
       },
       "revision": "7e0ecdc02926c7b9b2e0c76003d4fe7b0944f957",
       "url": "https://github.com/latex-lsp/tree-sitter-latex"
     },
     "ledger": {
       "artifacts": {
-        "linux-x86_64-glibc": "4b8e912ff16a1535219c655800764b887aef2c403f6720a4bc750689894d4162"
+        "linux-x86_64-glibc": "657926ba1a7bd9cd47e72bba102ae769a3a2f4b1bd75c06d3a4e358e98db3d16"
       },
       "revision": "22a1ab8195c1f6e808679f803007756fe7638c6f",
       "url": "https://github.com/cbarrete/tree-sitter-ledger"
     },
     "leo": {
       "artifacts": {
-        "linux-x86_64-glibc": "41364a3550c2f0fbc5cc493c1e1c73ab25bea500b2d3da94283873940452829f"
+        "linux-x86_64-glibc": "b250780dccfc913cc263c5028966b87aacf56521ba1a91298bd6d429dfac7e57"
       },
       "revision": "6bc5564917edacd070afc4d33cf5e2e677831ea9",
       "url": "https://github.com/r001/tree-sitter-leo"
     },
     "linkerscript": {
       "artifacts": {
-        "linux-x86_64-glibc": "2f04a06953109f250bcb81cab93138215ba8474b1ac70ac97b23094308492028"
+        "linux-x86_64-glibc": "3cb051b80b583777448ea2cb15cf024256f199a7736db6f6cc0380038a2f6e00"
       },
       "revision": "f99011a3554213b654985a4b0a65b3b032ec4621",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-linkerscript"
     },
     "liquid": {
       "artifacts": {
-        "linux-x86_64-glibc": "d695f5748c6581947cc56a813c87910e42defba9d1c118a0d5bf2cf4ba1c05c0"
+        "linux-x86_64-glibc": "0b9c8105b87aeea51f518f8d8c9777ac56bc14d3ef3e175c36eee274d80b9613"
       },
       "revision": "9566ca79911052919fce09d26f1f655b5e093857",
       "url": "https://github.com/hankthetank27/tree-sitter-liquid"
     },
     "liquidsoap": {
       "artifacts": {
-        "linux-x86_64-glibc": "8121bf9eaea22dcefcc760e1bd24f685610543d7588db5dcc0b13faa8f068f1c"
+        "linux-x86_64-glibc": "31233b368628d0afefc434a05fe500146496431a8dccfce68d065452659fb07e"
       },
       "revision": "0169d92b0a93e9f32289533ef23abdafca579e56",
       "url": "https://github.com/savonet/tree-sitter-liquidsoap"
     },
     "llvm": {
       "artifacts": {
-        "linux-x86_64-glibc": "59fdf4e6e1ab3666ebcda940a0277a35f169fba0c84248dc368256aab23e772c"
+        "linux-x86_64-glibc": "cc87040a9a74d2ce4de327347a74b1d5a40a533fec7b84793d93684730883552"
       },
       "revision": "2914786ae6774d4c4e25a230f4afe16aa68fe1c1",
       "url": "https://github.com/benwilliamgraham/tree-sitter-llvm"
     },
     "lua": {
       "artifacts": {
-        "linux-x86_64-glibc": "575f636a7a9836bc94677fcb2cd41169bb4529388696ab5f2a5e8f96cb595bee"
+        "linux-x86_64-glibc": "6c53afe4a0478d4b6624f2416163cca38a6f4535fe27a64617ffabb1c7adb08b"
       },
       "revision": "10fe0054734eec83049514ea2e718b2a56acd0c9",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-lua"
     },
     "luadoc": {
       "artifacts": {
-        "linux-x86_64-glibc": "50f7a7914127a6d634b266ceca526ca8c3d8a8c37101c90f728126cdc4e31463"
+        "linux-x86_64-glibc": "9543fe2771af16d2ee920f77494915a8d6d897101b9b4828198cfc645714b8e3"
       },
       "revision": "873612aadd3f684dd4e631bdf42ea8990c57634e",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-luadoc"
     },
     "luap": {
       "artifacts": {
-        "linux-x86_64-glibc": "9f910804d9a76bfc4ad77313542ab2be13f0b2b5534fb075249bf7f9b492e8ae"
+        "linux-x86_64-glibc": "ab469e27cc95aa136a9e240f1e488eae83cb2675a6483b50e38c163d73bd71af"
       },
       "revision": "c134aaec6acf4fa95fe4aa0dc9aba3eacdbbe55a",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-luap"
     },
     "luau": {
       "artifacts": {
-        "linux-x86_64-glibc": "3284ad4b4ad24ae8da638734e15581968938dcd05630c3b1ef6fcc295972b126"
+        "linux-x86_64-glibc": "f1ddffdc6583f109a6dc532d750ea013c81b0500e03310161bc5204d946c5ec7"
       },
       "revision": "a8914d6c1fc5131f8e1c13f769fa704c9f5eb02f",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-luau"
     },
     "m68k": {
       "artifacts": {
-        "linux-x86_64-glibc": "27af381927ed6876263f9740a76738b642875e08c836b31a6131ec2a8ff3ed5d"
+        "linux-x86_64-glibc": "5da1d9707f799c8fc3d09cb5c159549290d0211562bbb1b072e1a0fc6d86ce75"
       },
       "revision": "e128454c2210c0e0c10b68fe45ddb8fee80182a3",
       "url": "https://github.com/grahambates/tree-sitter-m68k"
     },
     "make": {
       "artifacts": {
-        "linux-x86_64-glibc": "dd872cdc8c87eaf6a3158dc9411cfdd1da5eadfffc0e0c44a79dbace45772220"
+        "linux-x86_64-glibc": "9ea31b07711295490eb5efeef81434c536b1afb8db9a2a1e440e9bea6b1374e4"
       },
       "revision": "70613f3d812cbabbd7f38d104d60a409c4008b43",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-make"
     },
     "markdown": {
       "artifacts": {
-        "linux-x86_64-glibc": "c996f4f624cfe167243675c6ce57f26313d495a2b8e1f016c344678a1125656e"
+        "linux-x86_64-glibc": "650f69b734e8ffb738afaa956f1c9e0ff66783d9ef971da11c7ae4ebb86708cc"
       },
       "revision": "f969cd3ae3f9fbd4e43205431d0ae286014c05b5",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-markdown"
     },
     "markdown_inline": {
       "artifacts": {
-        "linux-x86_64-glibc": "4cc74d371cbaa53ffa727cc6d80117a329567aa350ec1c708dd7d023dc28e692"
+        "linux-x86_64-glibc": "557f57075c9aac473fc515f805e3d26517659fb843f7e70ca9d41ddcac102ea8"
       },
       "revision": "f969cd3ae3f9fbd4e43205431d0ae286014c05b5",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-markdown"
     },
     "matlab": {
       "artifacts": {
-        "linux-x86_64-glibc": "683a45f129b0894af356718f49fdb3b9d20c846b264f2dbf9850a546f2ea32d4"
+        "linux-x86_64-glibc": "f616152594ff67e5a136c5a5023692f1766fd6945899d65c071b24d98b47b522"
       },
       "revision": "c2390a59016f74e7d5f75ef09510768b4f30217e",
       "url": "https://github.com/acristoffers/tree-sitter-matlab"
     },
     "menhir": {
       "artifacts": {
-        "linux-x86_64-glibc": "01995e36c4d0444d7a8607b684ead93aee21f2280709fd2aa2d1e5e3517213c1"
+        "linux-x86_64-glibc": "4af0bf318bb29ec5d4f21afd0384287a758b54ee747c059d5361dba3621df4d2"
       },
       "revision": "be8866a6bcc2b563ab0de895af69daeffa88fe70",
       "url": "https://github.com/Kerl13/tree-sitter-menhir"
     },
     "mermaid": {
       "artifacts": {
-        "linux-x86_64-glibc": "ab279ff75a25c2d434fe4efb27a2216e99d09b276f552cc244c170326b077bb2"
+        "linux-x86_64-glibc": "964874e7131554df86297eb910fd2150a87f0c8c64029f8892620d39a04d8d14"
       },
       "revision": "90ae195b31933ceb9d079abfa8a3ad0a36fee4cc",
       "url": "https://github.com/monaqa/tree-sitter-mermaid"
     },
     "meson": {
       "artifacts": {
-        "linux-x86_64-glibc": "dd8af6a834dac1cbc367ca25c53200e242110298e1df2cb0823dabcc8d844ea7"
+        "linux-x86_64-glibc": "9adffdc3ec866b286bbb18310008a13ab9bf8f79127287ec2dc3afef2fc5f753"
       },
       "revision": "c84f3540624b81fc44067030afce2ff78d6ede05",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-meson"
     },
     "mlir": {
       "artifacts": {
-        "linux-x86_64-glibc": "7730d39cbcf0afe027b7e1a8667484b64d87071adc0f84e788dc249b7dd49acd"
+        "linux-x86_64-glibc": "d020662ffc8c1c942a301c6b6c8c3a769df5f461b32e4cad724576757ff75df3"
       },
       "revision": "96fa0adc3028cc6a9d281370c9f213a457c4a2d0",
       "url": "https://github.com/artagnon/tree-sitter-mlir"
     },
     "muttrc": {
       "artifacts": {
-        "linux-x86_64-glibc": "df118c2e37135add7093f11bb6ad87be529e000ceec4d760f6cb98277a8c31d3"
+        "linux-x86_64-glibc": "51b49f1db90369b6c9db2b5b4e85137e26e5d95bb6027d8d323e9a36df012923"
       },
       "revision": "173b0ab53a9c07962c9777189c4c70e90f1c1837",
       "url": "https://github.com/neomutt/tree-sitter-muttrc"
     },
     "nasm": {
       "artifacts": {
-        "linux-x86_64-glibc": "0205ded7f96f1e2c89a43a3bbee34ce34e2dad94bed0d6dc4768bd6a303190c4"
+        "linux-x86_64-glibc": "391cc285418286de1450281c640aee0cef8023bf6113d2b1b1ef969047d116d3"
       },
       "revision": "d1b3638d017f2a8585e26dcfc66fe1df94185e30",
       "url": "https://github.com/naclsn/tree-sitter-nasm"
     },
     "nginx": {
       "artifacts": {
-        "linux-x86_64-glibc": "765d9991a8421e5299f4d994aaa5bae88847ea319a0411c8143e6b75ebddcc93"
+        "linux-x86_64-glibc": "17373dc9ac88bd5918059a1c01e28eac32034ca0eddcdf6f13135fc6f9f51633"
       },
       "revision": "47ade644d754cce57974aac44d2c9450e823d4f4",
       "url": "https://github.com/opa-oz/tree-sitter-nginx"
     },
     "nickel": {
       "artifacts": {
-        "linux-x86_64-glibc": "79b011004988bd1f496afd3e6e9b25914ac67fd3389b15ae52b8a1e68b6a96e5"
+        "linux-x86_64-glibc": "abf26ace1bb966922d08e23bce82321cb736acb19b06ef445a578d6e569da009"
       },
       "revision": "b5b6cc3bc7b9ea19f78fed264190685419cd17a8",
       "url": "https://github.com/nickel-lang/tree-sitter-nickel"
     },
     "nim": {
       "artifacts": {
-        "linux-x86_64-glibc": "274da588b528ec4fa8c9d713e7e99618ac0c3b3c5ce9a61ec8ab30a469a7b164"
+        "linux-x86_64-glibc": "ebd4ad3edb98d23c1ad6e0100e6fbb79b3974fa2897b4b831e810e1b6eea35b2"
       },
       "revision": "3878440d9398515ae053c6f6024986e69868bb74",
       "url": "https://github.com/alaviss/tree-sitter-nim"
     },
     "nim_format_string": {
       "artifacts": {
-        "linux-x86_64-glibc": "63c28cee68db2af7d8e69439007055e3df525df3644638ab95c19f051b8106aa"
+        "linux-x86_64-glibc": "d3e52f66579e2ef57c4e2462e35a78b7393fccaaa3e81a4eb7982dfdac23f67b"
       },
       "revision": "d45f75022d147cda056e98bfba68222c9c8eca3a",
       "url": "https://github.com/aMOPel/tree-sitter-nim-format-string"
     },
     "ninja": {
       "artifacts": {
-        "linux-x86_64-glibc": "d47af9623d0c90bd68590e03c667565835846133e7b2d5f08c578146c81ccda4"
+        "linux-x86_64-glibc": "16a53b2146da2cf005794e9284da271adf5fd9defd9f7ca9ea645e9d30382489"
       },
       "revision": "0a95cfdc0745b6ae82f60d3a339b37f19b7b9267",
       "url": "https://github.com/alemuller/tree-sitter-ninja"
     },
     "nix": {
       "artifacts": {
-        "linux-x86_64-glibc": "c2af487b692b368a3a7f78828f7dc65fa7889c67c25ebd933202f9529189d9ab"
+        "linux-x86_64-glibc": "b5338ff703f7f1be2e074f8b9dae5ab6e14aec0b9ff725e080af1fea0e65e65e"
       },
       "revision": "eabf96807ea4ab6d6c7f09b671a88cd483542840",
       "url": "https://github.com/nix-community/tree-sitter-nix"
     },
     "nqc": {
       "artifacts": {
-        "linux-x86_64-glibc": "b730fa2c1fc75b75a908b077181125b1013d7a83346cefb19a3d3920788685ea"
+        "linux-x86_64-glibc": "d5398dcff771744fd5505f818dfe810e99515e39065df404ff2e3d64556b9b99"
       },
       "revision": "14e6da1627aaef21d2b2aa0c37d04269766dcc1d",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-nqc"
     },
     "nu": {
       "artifacts": {
-        "linux-x86_64-glibc": "c911a686a28668341fb3a118f6de90cbe57c9957f677d66a699296bcadad3b82"
+        "linux-x86_64-glibc": "41d803326f43c93497a354378014ae734d9179064813d2c8159fc09361ffef9b"
       },
       "revision": "696d257f6b652edb50878a783b30ad7833dec49e",
       "url": "https://github.com/nushell/tree-sitter-nu"
     },
     "objc": {
       "artifacts": {
-        "linux-x86_64-glibc": "3132d2ed93bd73479b54df848a7a19e7474d1d2217fbded7a67629f1123c246d"
+        "linux-x86_64-glibc": "e081baaf753cb3f20b15df266e8d1fba9ecbd00117bdd203057586e525969c07"
       },
       "revision": "181a81b8f23a2d593e7ab4259981f50122909fda",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-objc"
     },
     "objdump": {
       "artifacts": {
-        "linux-x86_64-glibc": "c6e9518b456770d2e7e1ab1234f255a4d3181ce9f1d236c66210b284278eadd8"
+        "linux-x86_64-glibc": "f31ca9fe581d3618562b15e1ae591a6819c356d66f25b8dff017929c161d3bd3"
       },
       "revision": "28d3b2e25a0b1881d1b47ed1924ca276c7003d45",
       "url": "https://github.com/ColinKennedy/tree-sitter-objdump"
     },
     "ocaml": {
       "artifacts": {
-        "linux-x86_64-glibc": "94d168a560478dadcc31e939a7ba89b9a5df5d8af03435c3fc8e4cf058a32a04"
+        "linux-x86_64-glibc": "8489e63a6b6b298d356f536deb2979bed553587e6f9ba0266a5c77133d362db7"
       },
       "revision": "5a979b3ec7f1fe990b8e8c4412294a0cf7228e45",
       "url": "https://github.com/tree-sitter/tree-sitter-ocaml"
     },
     "ocaml_interface": {
       "artifacts": {
-        "linux-x86_64-glibc": "ea0e4ea7f08b3af8689ca69472cb209e3f86a4de991c149b322c1e70c81362a2"
+        "linux-x86_64-glibc": "61ebb2c0f8e5f35f83cf234fb92df28d5586dd420b932dbbfafe42f6fe6ed317"
       },
       "revision": "5a979b3ec7f1fe990b8e8c4412294a0cf7228e45",
       "url": "https://github.com/tree-sitter/tree-sitter-ocaml"
     },
     "ocamllex": {
       "artifacts": {
-        "linux-x86_64-glibc": "fb300ae83863b1057873764991df077a32986667e1a8a08df6cfeee54fce5056"
+        "linux-x86_64-glibc": "7c52c5a42b25df3813d42d35c5b655c923d546b7402194e9a531e79773be2043"
       },
       "revision": "33722b8be73079946a7c6dd9598e3f57956ed36d",
       "url": "https://github.com/atom-ocaml/tree-sitter-ocamllex"
     },
     "odin": {
       "artifacts": {
-        "linux-x86_64-glibc": "2a13d032289b2159f92efdcf95fe8110c8bd28d5e67086dc7af0547875e73664"
+        "linux-x86_64-glibc": "5c16b1c0ce35575f06af29b127552158f55ae1ac3ccd90ca0e73f1eecd523af2"
       },
       "revision": "d2ca8efb4487e156a60d5bd6db2598b872629403",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-odin"
     },
     "pascal": {
       "artifacts": {
-        "linux-x86_64-glibc": "6a15f2a13bff660633ac5996369bef782e5260607eba3f2ab16e1dff60a97878"
+        "linux-x86_64-glibc": "d8c599254a16373b275cc4ce8a0a24e93256d5342229b6d640424721406eeb7d"
       },
       "revision": "042119eca2e18a60e56317fb06ee3ba5c32cb447",
       "url": "https://github.com/Isopod/tree-sitter-pascal"
     },
     "passwd": {
       "artifacts": {
-        "linux-x86_64-glibc": "0c6691906579fe502bb248115bf85405ffa80473688163c8ac8d405210f2b1be"
+        "linux-x86_64-glibc": "9a91d24469fa79565d1c833803960ec9ebc08792d9661ac9ab575835f6f0197d"
       },
       "revision": "20239395eacdc2e0923a7e5683ad3605aee7b716",
       "url": "https://github.com/ath3/tree-sitter-passwd"
     },
     "pem": {
       "artifacts": {
-        "linux-x86_64-glibc": "34bd570fc3a34c8bc919c0d718b524bdc8c77c4eda99b2bb913ea8f93123a37a"
+        "linux-x86_64-glibc": "46923016464948b7616e262dd7f5debfa095eac273c02b5a458ddedb1e884b49"
       },
       "revision": "e525b177a229b1154fd81bc0691f943028d9e685",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-pem"
     },
     "perl": {
       "artifacts": {
-        "linux-x86_64-glibc": "f8ec65a2266b18ec7a2d054bf911db766567b8ba92ad1dacf2d41c0a05366a4e"
+        "linux-x86_64-glibc": "4e73c5fb92e1192989f396a866c25d94d252be17d595c2546099554f0dabb881"
       },
       "revision": "ea9667dc65a816acace002a2b1b099978785ca33",
       "url": "https://github.com/tree-sitter-perl/tree-sitter-perl"
     },
     "php": {
       "artifacts": {
-        "linux-x86_64-glibc": "91d5c0b8141251d760e5fa6c3ed4c0766286e86f19dab61a34e304230b39ee37"
+        "linux-x86_64-glibc": "5bf60cbd09108d6af63963827504da0c5691700e99edf18a81ea6c2d82f63272"
       },
       "revision": "3f2465c217d0a966d41e584b42d75522f2a3149e",
       "url": "https://github.com/tree-sitter/tree-sitter-php"
     },
     "php_only": {
       "artifacts": {
-        "linux-x86_64-glibc": "3cacee3f949053ca5d2b6a47b329f9530caf625aea0d095d3fff98e29d79cdf1"
+        "linux-x86_64-glibc": "24d1b92e8c42235e7f0fd7694f3a0120b7d56cafdd9be7468dd0c30a2c74000d"
       },
       "revision": "3f2465c217d0a966d41e584b42d75522f2a3149e",
       "url": "https://github.com/tree-sitter/tree-sitter-php"
     },
     "phpdoc": {
       "artifacts": {
-        "linux-x86_64-glibc": "7fd94a3a4772a0e622388b9b2020737788f434b01177a4e3131383689c8ab0f4"
+        "linux-x86_64-glibc": "6fa34fa51d7eced007fa6ff2f7af4dc2e938fba2e10690dddf48b63abfcb3229"
       },
       "revision": "12d50307e6c02e5f4f876fa6cf2edea1f7808c0d",
       "url": "https://github.com/claytonrcarter/tree-sitter-phpdoc"
     },
     "pioasm": {
       "artifacts": {
-        "linux-x86_64-glibc": "0d3de9c8cc3d00abaaacc925d94749993fce3fb379dcb440501b8a6d79979bb4"
+        "linux-x86_64-glibc": "de33ed9d0d76bca7bd9019c9843c690199b5e1bf8f341d81fd1ad5dd5dfe464e"
       },
       "revision": "afece58efdb30440bddd151ef1347fa8d6f744a9",
       "url": "https://github.com/leo60228/tree-sitter-pioasm"
     },
     "pkl": {
       "artifacts": {
-        "linux-x86_64-glibc": "170d5587a503a2933e303fdfffe2df3e41a004af2d46424bea9a4dc7647a3462"
+        "linux-x86_64-glibc": "d4316f9f0386113575c4deea4e180c723666ecb22e66f1913757c26cb2e7c9c6"
       },
       "revision": "f5beed1da8e5fc856a1a11e29a929d0b7cdcfe3c",
       "url": "https://github.com/apple/tree-sitter-pkl"
     },
     "po": {
       "artifacts": {
-        "linux-x86_64-glibc": "0ea69531393721a34338bc6a722edd41e5a5eabd38d9021756dcfe399765c538"
+        "linux-x86_64-glibc": "9fb260ab1be991633b7acc95047e0c88903851025f8d7aba6882e6c22bcb6262"
       },
       "revision": "bd860a0f57f697162bf28e576674be9c1500db5e",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-po"
     },
     "pod": {
       "artifacts": {
-        "linux-x86_64-glibc": "b41975f468bf95a440e03562a25bf79e73c7f725d5ea476ed64fbd1c732ef394"
+        "linux-x86_64-glibc": "ee0ea31e42873fa73ba72eac3f0d30a30c690b6dab7835b4be2296797388c103"
       },
       "revision": "57c606aa3373ba876d44113d13fe7bdc2c060723",
       "url": "https://github.com/tree-sitter-perl/tree-sitter-pod"
     },
     "poe_filter": {
       "artifacts": {
-        "linux-x86_64-glibc": "1344c3264f79c1a5a3a704cd69655b7fb7f78607b7f1929ad0f5162c1478eda1"
+        "linux-x86_64-glibc": "099378e03772ffdf05b1a3a8542160746436dff1ac1b25df32c7a209531f9c5a"
       },
       "revision": "205a7d576984feb38a9fc2d8cfe729617f9e0548",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-poe-filter"
     },
     "pony": {
       "artifacts": {
-        "linux-x86_64-glibc": "a294940d7b63d95b57e7a1d9487b6f27c9a722de46acc92b8c7fc70fdf4ff431"
+        "linux-x86_64-glibc": "bd28158e953bb93ab77696637c90397a3c323696666522fa5aa23e89c44c8254"
       },
       "revision": "73ff874ae4c9e9b45462673cbc0a1e350e2522a7",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-pony"
     },
     "powershell": {
       "artifacts": {
-        "linux-x86_64-glibc": "b0d16e7a2fd76ec278f70ab8ee7912459f1ee5a63748246fca6a0b6fe4a228bf"
+        "linux-x86_64-glibc": "19b00cd0d76bc7fe711c5ca5ddffa136b9ba493785a64647493926ea975b70c9"
       },
       "revision": "73800ecc8bddeee8f1079a5a2e0c13c3d00269bb",
       "url": "https://github.com/airbus-cert/tree-sitter-powershell"
     },
     "printf": {
       "artifacts": {
-        "linux-x86_64-glibc": "3fb6a65b350ada5e7e7583ec94eff4f74c34bf9d9bffd34350f402009e2734aa"
+        "linux-x86_64-glibc": "ef3873c8e16ca52c3f8de5f2f103ee43d987b9144612330260546ae56f1b96da"
       },
       "revision": "ec4e5674573d5554fccb87a887c97d4aec489da7",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-printf"
     },
     "prisma": {
       "artifacts": {
-        "linux-x86_64-glibc": "37109a571e99bf46f789b99f0a7356fc1c3f8007ddfae398921db0c678f60449"
+        "linux-x86_64-glibc": "6f3c607ed7488f9b31064eae408f421d250f4b7754ca4d1e0c1215a5c831f860"
       },
       "revision": "3556b2c1f20ec9ac91e92d32c43d9d2a0ca3cc49",
       "url": "https://github.com/victorhqc/tree-sitter-prisma"
     },
     "problog": {
       "artifacts": {
-        "linux-x86_64-glibc": "2f0ee022bfc98d70bb340c4e26e9dde7f907dd512100db5bcd97062f691d140b"
+        "linux-x86_64-glibc": "e7e72790353da22c7d3d88a9ab6f5394f5084fb6c121b6a546c9f5dbd90538fb"
       },
       "revision": "d8d415f6a1cf80ca138524bcc395810b176d40fa",
       "url": "https://github.com/foxyseta/tree-sitter-prolog"
     },
     "prolog": {
       "artifacts": {
-        "linux-x86_64-glibc": "e2234d79a1c0bc5f5ebf86cb42f1500ef5852e3766fbf3fd82454bee39df64cc"
+        "linux-x86_64-glibc": "e71ca6ada44f7e8ef11c0bd403a22073cffd81535522d2a0d126775cb532c012"
       },
       "revision": "d8d415f6a1cf80ca138524bcc395810b176d40fa",
       "url": "https://github.com/foxyseta/tree-sitter-prolog"
     },
     "promql": {
       "artifacts": {
-        "linux-x86_64-glibc": "7733d1f4cf548a801c5b3a74f5a27ba54f93cea692f8d8fa599c2a4aaf23d605"
+        "linux-x86_64-glibc": "faefc79b042a409cf409dc936e1eed00ce81a004a1e22b7b0458d51be8ad9f52"
       },
       "revision": "77625d78eebc3ffc44d114a07b2f348dff3061b0",
       "url": "https://github.com/MichaHoffmann/tree-sitter-promql"
     },
     "properties": {
       "artifacts": {
-        "linux-x86_64-glibc": "a94060b4303752b45718ac84c48b64aea9fc5ebc52340de07e0c72e81165c2e9"
+        "linux-x86_64-glibc": "c77cd3a17d5601ed5c48858d79ac3e32890b5f8a5c975fc13cbfaadd7ef12272"
       },
       "revision": "6310671b24d4e04b803577b1c675d765cbd5773b",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-properties"
     },
     "proto": {
       "artifacts": {
-        "linux-x86_64-glibc": "056974a5bb990df34453985ca040e7ee2612e845e5b3d9387adfa43d9ac2c8a2"
+        "linux-x86_64-glibc": "d3344c87996c876e8f364ab82b913ff187dd4f91b078f9b2364d9e9c8d57ca13"
       },
       "revision": "d65a18ce7c2242801f702770114ad08056c7f8c9",
       "url": "https://github.com/coder3101/tree-sitter-proto"
     },
     "prql": {
       "artifacts": {
-        "linux-x86_64-glibc": "e5b675ef37ff4a65a8067b46697a466aa27deaa1e8ea448f4aef31411e8cdc1f"
+        "linux-x86_64-glibc": "7afb3d0caaf3723495ac485057f96aa4763c818cebe7feb49611564932262e0d"
       },
       "revision": "09e158cd3650581c0af4c49c2e5b10c4834c8646",
       "url": "https://github.com/PRQL/tree-sitter-prql"
     },
     "psv": {
       "artifacts": {
-        "linux-x86_64-glibc": "ac9eee06594751d870501be5a281af78a7b5823854d5e92fca9e4d06ae61da77"
+        "linux-x86_64-glibc": "1de5bf9980426263130af2be9c8f78f16b600910b49df50b3f638b9d1452fe62"
       },
       "revision": "f6bf6e35eb0b95fbadea4bb39cb9709507fcb181",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-csv"
     },
     "pug": {
       "artifacts": {
-        "linux-x86_64-glibc": "f03122e788f02eccc2b2f6eac90b8ef9c22fa90332b24fcd5216b8291d892789"
+        "linux-x86_64-glibc": "276b46ca15b65564639bcbf7eef108d21c9bb96a021f20e23f8bc63409fb9217"
       },
       "revision": "13e9195370172c86a8b88184cc358b23b677cc46",
       "url": "https://github.com/zealot128/tree-sitter-pug"
     },
     "puppet": {
       "artifacts": {
-        "linux-x86_64-glibc": "a946edb24d5bc8802f1d7d29d6a75f8645eba35ee24d6681831e8bd27b694bc4"
+        "linux-x86_64-glibc": "b13e7a59a7a6d51c5c9bfed633a9858bf4500eadc2e5e4c805f51f8c5212f6de"
       },
       "revision": "15f192929b7d317f5914de2b4accd37b349182a6",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-puppet"
     },
     "purescript": {
       "artifacts": {
-        "linux-x86_64-glibc": "9d7d00b50e5c308296fe3043ab80cf8e32ed44d3c1aec25bf92b6f956985e4a5"
+        "linux-x86_64-glibc": "58fc189069f05918917f91caee51abfa889b21f808b886653ec39e9cf8f35dbe"
       },
       "revision": "f541f95ffd6852fbbe88636317c613285bc105af",
       "url": "https://github.com/postsolar/tree-sitter-purescript"
     },
     "pymanifest": {
       "artifacts": {
-        "linux-x86_64-glibc": "66394b6afea476c9e8c3e797efe9fb0ed24c2565d031233f0358779f9291c9b2"
+        "linux-x86_64-glibc": "d05835c2f1459ad8e5433000b2eeea764a64d28b301ab48aa649b9efea46098c"
       },
       "revision": "debbdb83fe6356adc7261c41c69b45ba49c97294",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-pymanifest"
     },
     "ql": {
       "artifacts": {
-        "linux-x86_64-glibc": "5b5593b5962c018c466f0b2801bd0e825aeda5c65f587fe3a5e9732917a926f1"
+        "linux-x86_64-glibc": "b6d51205b1ba938036282b61ca7f9ecc92d11c185e5a9b2d62183be99ea799cc"
       },
       "revision": "1fd627a4e8bff8c24c11987474bd33112bead857",
       "url": "https://github.com/tree-sitter/tree-sitter-ql"
     },
     "qmldir": {
       "artifacts": {
-        "linux-x86_64-glibc": "56779c61b1cf63f76b67f4958f890ac55e225ea0bf66fd4999d3f13bd1f5dc17"
+        "linux-x86_64-glibc": "31f0a1f0343c49308476cafac6a67a0f008bcb65fe2e5ed18647db85a162095c"
       },
       "revision": "6b2b5e41734bd6f07ea4c36ac20fb6f14061c841",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-qmldir"
     },
     "qmljs": {
       "artifacts": {
-        "linux-x86_64-glibc": "6bc38e444cec5b193938ef6efda4f59b954793ff08667d9155ade37e853c334c"
+        "linux-x86_64-glibc": "18867055eba3e8f92a0a1df1b79b1cf98e0fb8036d03b566a7e89eaffacf7573"
       },
       "revision": "0bec4359a7eb2f6c9220cd57372d87d236f66d59",
       "url": "https://github.com/yuja/tree-sitter-qmljs"
     },
     "query": {
       "artifacts": {
-        "linux-x86_64-glibc": "116f07d13408a04d0e23c54a4597d63157f77fe641bda4d8610770e6988ec8d3"
+        "linux-x86_64-glibc": "7a9c8b0db3f159a2ae54afab2b2123738475ee1bdf504c88942cdbc8544e74b4"
       },
       "revision": "fc5409c6820dd5e02b0b0a309d3da2bfcde2db17",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-query"
     },
     "r": {
       "artifacts": {
-        "linux-x86_64-glibc": "f2efcdf3995cdbf5b15bfd21692876f97e9797f884535d22b7058cea244efe6c"
+        "linux-x86_64-glibc": "9883ee2ffea6adfd9ac389d236b16be2ee76feb0efb2fe208aa7702c38625709"
       },
       "revision": "0e6ef7741712c09dc3ee6e81c42e919820cc65ef",
       "url": "https://github.com/r-lib/tree-sitter-r"
     },
     "racket": {
       "artifacts": {
-        "linux-x86_64-glibc": "bab5a8cc99f1092f296173bb74d3dbe4206f05b2f9ac2cd9bfdcbd4bf84d76b8"
+        "linux-x86_64-glibc": "ab2fd2cdffb03b301e1a3cae54bee878c361eeb7ed4339d99acf1fe8af314168"
       },
       "revision": "54649be8b939341d2d5410b594ab954fe8814bd0",
       "url": "https://github.com/6cdh/tree-sitter-racket"
     },
     "ralph": {
       "artifacts": {
-        "linux-x86_64-glibc": "c0ccd5dca3d8af39b7f379328b86b0df4447191bda336ca0a06d4611264c5df9"
+        "linux-x86_64-glibc": "8bb00db55755d9d3c0e57480e607103c1bbe87a4435578832a9fe9c700d90574"
       },
       "revision": "f6d81bf7a4599c77388035439cf5801cd461ff77",
       "url": "https://github.com/alephium/tree-sitter-ralph"
     },
     "rasi": {
       "artifacts": {
-        "linux-x86_64-glibc": "d2680c02117baf9d6708c0739ae6147f2ff731a5730a2e1543806ecb550cf3cf"
+        "linux-x86_64-glibc": "794edf76ee1a3c423a2c3ca3294719eacc75163d91d841311f243c5ba48d13ed"
       },
       "revision": "e735c6881d8b475aaa4ef8f0a2bdfd825b438143",
       "url": "https://github.com/Fymyte/tree-sitter-rasi"
     },
     "razor": {
       "artifacts": {
-        "linux-x86_64-glibc": "6fed61e1918b955c69c962d5721f60ae4b8d3479a173c8e59639282f131a6d50"
+        "linux-x86_64-glibc": "495cc347795404d9267b48261d14fbef165a4bf2485f4101709539351cbc69c1"
       },
       "revision": "fe46ce5ea7d844e53d59bc96f2175d33691c61c5",
       "url": "https://github.com/tris203/tree-sitter-razor"
     },
     "rbs": {
       "artifacts": {
-        "linux-x86_64-glibc": "a08b6fc4e4c665a96b82b822a6e19f48954abc85dc9526c6d75eb5fbd3f92c06"
+        "linux-x86_64-glibc": "57d8b2e09716beacf55ea8c7e237d0fdbc88ccac6e1c9f55403e740575a44fd3"
       },
       "revision": "5282e2f36d4109f5315c1d9486b5b0c2044622bb",
       "url": "https://github.com/joker1007/tree-sitter-rbs"
     },
     "re2c": {
       "artifacts": {
-        "linux-x86_64-glibc": "754620313e39360855191f473051aafbd76692400be66c991d6040e8f5fb742b"
+        "linux-x86_64-glibc": "ff295a9871110d9470f26bed216b988a65849522f3487e0f2f73cb05bfd0f184"
       },
       "revision": "c18a3c2f4b6665e35b7e50d6048ea3cff770c572",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-re2c"
     },
     "readline": {
       "artifacts": {
-        "linux-x86_64-glibc": "dd4669db5bfc719ec38240c5a1c26b62542759d199c3119b2a9db5c250327fde"
+        "linux-x86_64-glibc": "8f1ec25998957695190ca0d80a1dcd976642ab635affade8ac653d6a6174cf90"
       },
       "revision": "6b744c527aebd12e46a5ecb3aebdb8d621a8e83e",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-readline"
     },
     "regex": {
       "artifacts": {
-        "linux-x86_64-glibc": "7abbcbd44ea2343dda821e616fd2f0eccdefd635a318af1ccc24deacca8a85e8"
+        "linux-x86_64-glibc": "fabfe1b3bed51347af9ed3b557f8b3f161eee623752aa9d4328d81a3309d186e"
       },
       "revision": "b2ac15e27fce703d2f37a79ccd94a5c0cbe9720b",
       "url": "https://github.com/tree-sitter/tree-sitter-regex"
     },
     "rego": {
       "artifacts": {
-        "linux-x86_64-glibc": "2b6e8c362020eec89ed8a0cb7591e1dbc6038bee629b627eee805d0f298c9a38"
+        "linux-x86_64-glibc": "e7dcc56c2aac4ded069dca7305e34cd2161f21b0c64ac830a7b89b5d8cdb7cc3"
       },
       "revision": "ddd39af81fe8b0288102a7cb97959dfce723e0f3",
       "url": "https://github.com/FallenAngel97/tree-sitter-rego"
     },
     "requirements": {
       "artifacts": {
-        "linux-x86_64-glibc": "25981d68bff660e0d6c5d18175b8ec19c10e748992c794b94746a004d89dc279"
+        "linux-x86_64-glibc": "52109a5c919749e3424ff73d4215e29794de6e9c5b994c1e38517c05663aa573"
       },
       "revision": "caeb2ba854dea55931f76034978de1fd79362939",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-requirements"
     },
     "rescript": {
       "artifacts": {
-        "linux-x86_64-glibc": "6a25aa6fea0f853f8408edf4ec9577e7a00b8ab9af66f315f1eb1ea604ddc54c"
+        "linux-x86_64-glibc": "e19db23ab29573f73848eba5f49b08bd7bae482a13fa353b7a27539d01750cc5"
       },
       "revision": "43c2f1f35024918d415dc933d4cc534d6419fedf",
       "url": "https://github.com/rescript-lang/tree-sitter-rescript"
     },
     "rifleconf": {
       "artifacts": {
-        "linux-x86_64-glibc": "18b1ad54054cb0bd4421377b996294854be5704c8aa5ca52c64997e5ff0479dc"
+        "linux-x86_64-glibc": "77db59e2e14a41c88956859240e2d98cb87d239a3bcb50a0fba5b7ab68abaa3e"
       },
       "revision": "6389ef0fc0d48f0397ec233109c074a0cb685e36",
       "url": "https://github.com/purarue/tree-sitter-rifleconf"
     },
     "rnoweb": {
       "artifacts": {
-        "linux-x86_64-glibc": "6b9dc6f4ffe43bce7f382232a5ffbc7421ba2940aa2835a19d1a00838577bf24"
+        "linux-x86_64-glibc": "ac4f75f230da7015509b1ce4eedb95f10ce754716d2a96bbb48e3f9ba137fa96"
       },
       "revision": "1a74dc0ed731ad07db39f063e2c5a6fe528cae7f",
       "url": "https://github.com/bamonroe/tree-sitter-rnoweb"
     },
     "robots_txt": {
       "artifacts": {
-        "linux-x86_64-glibc": "9df36a45ba792fecad203aea67448602de0dc6c015ec250f118577e69c94a9c0"
+        "linux-x86_64-glibc": "0068a683b7f6cae5f460aae4b2061f02afb3dc4f44573ceff918ee6c433c7529"
       },
       "revision": "0c066107e3548de79316a6a4ec771e2f7cf7c468",
       "url": "https://github.com/opa-oz/tree-sitter-robots-txt"
     },
     "roc": {
       "artifacts": {
-        "linux-x86_64-glibc": "0656f09f1a2412120a7af3c1f8e6847d598f6e8bbcc30aa3f8fc38306c3fdde5"
+        "linux-x86_64-glibc": "61814f3fce97944980c4c4126fdda830267544a7221d2d870525a6f6eaf48be8"
       },
       "revision": "40e52f343f1b1f270d6ecb2ca898ca9b8cba6936",
       "url": "https://github.com/faldor20/tree-sitter-roc"
     },
     "ron": {
       "artifacts": {
-        "linux-x86_64-glibc": "c1e1f5ce412e8772d4016b4cd477ac1811e0cbf0028f6bc9a20ccd2708d907e7"
+        "linux-x86_64-glibc": "1c03bcd9198f9c08f75a41c6e2dd2e0fb47f9bf43b1357b45c5b987e682fad9d"
       },
       "revision": "78938553b93075e638035f624973083451b29055",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-ron"
     },
     "rst": {
       "artifacts": {
-        "linux-x86_64-glibc": "69481d63418dcc8fe14001b04c8760ee3c4e6e3ff0d585f6b94376afaae5c583"
+        "linux-x86_64-glibc": "2a326af32fdd148c925150ef8cc19d3a82dd3bab1ad10f91c97c22f020c80359"
       },
       "revision": "4e562e1598b95b93db4f3f64fe40ddefbc677a15",
       "url": "https://github.com/stsewd/tree-sitter-rst"
     },
     "ruby": {
       "artifacts": {
-        "linux-x86_64-glibc": "790419734d77cb16af0f9b2b05395a2d1478659819dfa2c862c7b506fcce5e48"
+        "linux-x86_64-glibc": "616fc3c8b158306ef6c7e26758bf20636a712aee01c1c72e763a57eab31363f7"
       },
       "revision": "ad907a69da0c8a4f7a943a7fe012712208da6dee",
       "url": "https://github.com/tree-sitter/tree-sitter-ruby"
     },
     "runescript": {
       "artifacts": {
-        "linux-x86_64-glibc": "dd9763b60f5863d5623b36a547b3019d5bbe29956832151cad2fe7a6ebce740b"
+        "linux-x86_64-glibc": "525d276b7a1e825c7218a945a29c90df4997e75ece88dfde08924a0c2dd15a15"
       },
       "revision": "cf85bbd5da0c5ad243301d889c7f84d790a4cae4",
       "url": "https://github.com/2004Scape/tree-sitter-runescript"
     },
     "rust": {
       "artifacts": {
-        "linux-x86_64-glibc": "20d074d2c59ec21055e8cbdd9268d5aae47665b4840fdf871fbaa12e67b968e3"
+        "linux-x86_64-glibc": "19f180b7a7c266b0610ccbd26dc7f266d9132a74226c0b21f3b6957b4000804d"
       },
       "revision": "77a3747266f4d621d0757825e6b11edcbf991ca5",
       "url": "https://github.com/tree-sitter/tree-sitter-rust"
     },
     "scala": {
       "artifacts": {
-        "linux-x86_64-glibc": "e4afee40f4a210825895d0091394c0b1f51207cfee8f5a591a8c0880e9eb6bc1"
+        "linux-x86_64-glibc": "4385b06e2261fd3c7d654e8dd121b4843d3fde1a2c068afc673f089e055a304f"
       },
       "revision": "14c5cfd2b8e0f057ba0f4f72ee4812b0ae6cdce3",
       "url": "https://github.com/tree-sitter/tree-sitter-scala"
     },
     "scfg": {
       "artifacts": {
-        "linux-x86_64-glibc": "c2d208e0d4346d77e455ec9efa596db0d99727163080185b7e991bf8d5bd613c"
+        "linux-x86_64-glibc": "d852a52d8f57dc1b2a8a48ae0a165c48ee652c43da7b40717b141aaa28856253"
       },
       "revision": "d850fd470445d73de318a21d734d1e09e29b773c",
       "url": "https://github.com/rockorager/tree-sitter-scfg"
     },
     "scheme": {
       "artifacts": {
-        "linux-x86_64-glibc": "8a33927089fee69a22e2d5cfd92d540d8de4f358da68ac2de97e0429459c8ba0"
+        "linux-x86_64-glibc": "adf056e9f71a59852bac8c69d467c4a325f3e9cbadae5144af40694b3f25fd70"
       },
       "revision": "c6cb7c7d7a04b3f5d999c28e2e9c0c31b2d50ece",
       "url": "https://github.com/6cdh/tree-sitter-scheme"
     },
     "scss": {
       "artifacts": {
-        "linux-x86_64-glibc": "5346a50c12accc269f14cbb1ab53033db7bcf8e34258140d955ee6f2546b31a4"
+        "linux-x86_64-glibc": "214087fedda7137d8345560ac655ffbf466ef343f3ae64639adaab941148f69b"
       },
       "revision": "c478c6868648eff49eb04a4df90d703dc45b312a",
       "url": "https://github.com/serenadeai/tree-sitter-scss"
     },
     "sflog": {
       "artifacts": {
-        "linux-x86_64-glibc": "560dce1446064d4c16cfffd346f82ebadb6fb275fcd9d243b51ec31f35828a36"
+        "linux-x86_64-glibc": "1ea9dcab2d9d14d9b3d623e0a660e4cef11a2f31d7c45245e90cd466bb09d85a"
       },
       "revision": "3597575a429766dd7ecce9f5bb97f6fec4419d5d",
       "url": "https://github.com/aheber/tree-sitter-sfapex"
     },
     "slang": {
       "artifacts": {
-        "linux-x86_64-glibc": "97884a9b381ea12b98a8948f2da777156010e8dfa9190c25fbebb3baaf4e5c16"
+        "linux-x86_64-glibc": "50784b010470db0332cc0fbff1eadb1fc0d7e9f21889dbd711b6f5900aaf996c"
       },
       "revision": "1dbcc4abc7b3cdd663eb03d93031167d6ed19f56",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-slang"
     },
     "slim": {
       "artifacts": {
-        "linux-x86_64-glibc": "e69380b4158b19c80b10cd85fcc91e50a6cd8873ef00d6ca0c6938bcd66f4627"
+        "linux-x86_64-glibc": "1ac7ebc534a794e8e46d98285789a26772c35f4d72a76d83dd85fd0f3637c4c0"
       },
       "revision": "a06113f5175b805a37d20df0a6f9d722e0ab6cfe",
       "url": "https://github.com/theoo/tree-sitter-slim"
     },
     "slint": {
       "artifacts": {
-        "linux-x86_64-glibc": "2aa8f3b873692fbb245078e7007d053d49a622b9f3924728e6c1750e5edc7f6c"
+        "linux-x86_64-glibc": "3a617d36b920826eb7682e276c59e190c8aea2cc385d71faba4b165246fd14e3"
       },
       "revision": "4d7ad0617c30f865f051bbac04a9826bea29f987",
       "url": "https://github.com/slint-ui/tree-sitter-slint"
     },
     "smali": {
       "artifacts": {
-        "linux-x86_64-glibc": "385e5055c445e227897d3b32d0d9e1dd8f102a47c39ff23e42529c45bd4fbc74"
+        "linux-x86_64-glibc": "9936faba33c00f2a06ed17c40e4c4f720bca6f767b3087d2836b7a716464d666"
       },
       "revision": "fdfa6a1febc43c7467aa7e937b87b607956f2346",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-smali"
     },
     "smithy": {
       "artifacts": {
-        "linux-x86_64-glibc": "9a7d13062feffedbf4574618bb5c3d4a94f826f9fa4e6733708c4846d6b0e200"
+        "linux-x86_64-glibc": "d588887be496d6a6e00ece04b6cfaa4ae0797d40828c2de26032ac35bbcdbb47"
       },
       "revision": "ec4fe14586f2b0a1bc65d6db17f8d8acd8a90433",
       "url": "https://github.com/indoorvivants/tree-sitter-smithy"
     },
     "snakemake": {
       "artifacts": {
-        "linux-x86_64-glibc": "9148b692b561bc9a3126e6b552a48fbfe613417eb016192931d94e0878fa9ac2"
+        "linux-x86_64-glibc": "7c1e2ca2f30a4ce72ad4044cd9cfcd5d713b21a9f5669f616fdd30b068e749d5"
       },
       "revision": "68010430c3e51c0e84c1ce21c6551df0e2469f51",
       "url": "https://github.com/osthomas/tree-sitter-snakemake"
     },
     "snl": {
       "artifacts": {
-        "linux-x86_64-glibc": "412ded537c99d1be9e58e661700c4ad7c3183b50d7df7c723298aa678ef227fd"
+        "linux-x86_64-glibc": "66ce3828a65b73ac479d811c79d9fdda3dce92a7c445b95772ce8829df089a93"
       },
       "revision": "846e2d6809ac5863a15b5494f20fd267c21221c8",
       "url": "https://github.com/minijackson/tree-sitter-snl"
     },
     "solidity": {
       "artifacts": {
-        "linux-x86_64-glibc": "4a42e272ad00707c14be9066e7add03d3f8722d33c275663f5561c8b23a157fe"
+        "linux-x86_64-glibc": "b713de15bd7f98c4e412bf5e37689d806db008070b52db1861b23843b4318777"
       },
       "revision": "048fe686cb1fde267243739b8bdbec8fc3a55272",
       "url": "https://github.com/JoranHonig/tree-sitter-solidity"
     },
     "soql": {
       "artifacts": {
-        "linux-x86_64-glibc": "458a2f95e4eabeb493948be234b0a7650d7c31ca44d8f1c855e76970f0013e04"
+        "linux-x86_64-glibc": "f33fe11fb88a1d7fa07a28ba2c69e1d309ff5f80612a69014d76237c6e1de4a5"
       },
       "revision": "3597575a429766dd7ecce9f5bb97f6fec4419d5d",
       "url": "https://github.com/aheber/tree-sitter-sfapex"
     },
     "sosl": {
       "artifacts": {
-        "linux-x86_64-glibc": "dba2746c1daa50270dede0c11af38902c3b614667f361a608325a78fd0389e63"
+        "linux-x86_64-glibc": "3c0cd23cf6bf8e419c69bcb4f81597555fa5a7ee5654f70aa7bfacd8adcd3173"
       },
       "revision": "3597575a429766dd7ecce9f5bb97f6fec4419d5d",
       "url": "https://github.com/aheber/tree-sitter-sfapex"
     },
     "sourcepawn": {
       "artifacts": {
-        "linux-x86_64-glibc": "bb0ba030af7dd3af1575f5b27c009b1725473a818ed844f28fe9d250ffb6fb44"
+        "linux-x86_64-glibc": "61ad1537a2a0494662ce83c8bef4e229548510a5ed8cd9a9c595700490206469"
       },
       "revision": "5a8fdd446b516c81e218245c12129c6ad4bccfa2",
       "url": "https://github.com/nilshelmig/tree-sitter-sourcepawn"
     },
     "sparql": {
       "artifacts": {
-        "linux-x86_64-glibc": "6a62fd205ae51d13daa19f6246dd5b25fcd82bc474c3652682375c8d82ea3a81"
+        "linux-x86_64-glibc": "22b4070f810f9ccdfbec43256884e27fcfe8dec5c1cf471f9b673f1914fa8305"
       },
       "revision": "1ef52d35a73a2a5f2e433ecfd1c751c1360a923b",
       "url": "https://github.com/GordianDziwis/tree-sitter-sparql"
     },
     "sproto": {
       "artifacts": {
-        "linux-x86_64-glibc": "31da5c3640973504ed15ea319f236ffce638d3f6167e81f284050380369f5828"
+        "linux-x86_64-glibc": "c363f8120ec2a4c0c1bd8795bb719cf407adbc6a13cfe97efc64ed8d970b22bf"
       },
       "revision": "d554c1456e35e7b2690552d52921c987d0cf6799",
       "url": "https://github.com/hanxi/tree-sitter-sproto"
     },
     "sql": {
       "artifacts": {
-        "linux-x86_64-glibc": "5cb80189316e5b8e0120c67cdd7c4a828eb8b4517b75eee683069c51731c30ed"
+        "linux-x86_64-glibc": "befa15a3dfb254dec59d158cbfc11e6b94eb31be5aaa11ca96af1d318e6e061e"
       },
       "revision": "851e9cb257ba7c66cc8c14214a31c44d2f1e954e",
       "url": "https://github.com/derekstride/tree-sitter-sql"
     },
     "squirrel": {
       "artifacts": {
-        "linux-x86_64-glibc": "178023106b1514324a017267fa3c5a4f978066fa471b61a2bd80a3d89fdae7e0"
+        "linux-x86_64-glibc": "bdee5ab592453cba43d352c69ee1c3333eb80b3fa426a284a9572a78a799d95b"
       },
       "revision": "072c969749e66f000dba35a33c387650e203e96e",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-squirrel"
     },
     "ssh_config": {
       "artifacts": {
-        "linux-x86_64-glibc": "e200444da8e7e336378f6af48e222f3f17ccce97fc9b61606186c3f4bcace086"
+        "linux-x86_64-glibc": "12dc8b92c4c375df96f6394f0e475a4b94c650754b14542708cb073d4850aa6b"
       },
       "revision": "71d2693deadaca8cdc09e38ba41d2f6042da1616",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-ssh-config"
     },
     "starlark": {
       "artifacts": {
-        "linux-x86_64-glibc": "21b97f5993110b836daaf22442802985aaf2f1754334837579bdf3f94616fc25"
+        "linux-x86_64-glibc": "28266132d5f0357eec46898131382f4305eaf809ced67f023fbac9fcfa0947b7"
       },
       "revision": "a453dbf3ba433db0e5ec621a38a7e59d72e4dc69",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-starlark"
     },
     "strace": {
       "artifacts": {
-        "linux-x86_64-glibc": "f60c4669c4a2966d85e178c3900596c9b41bc5591da71d3d2a5e8acf4c71ffe8"
+        "linux-x86_64-glibc": "a0a4afdc2f50052efc92e589a82a1ad9095e4c31ffbd3a979f344b1e1447d270"
       },
       "revision": "ac874ddfcc08d689fee1f4533789e06d88388f29",
       "url": "https://github.com/sigmaSd/tree-sitter-strace"
     },
     "styled": {
       "artifacts": {
-        "linux-x86_64-glibc": "b93aaf27df5fc5edabea28ccd1f77773b518f65d800ec39599c4bd4135712920"
+        "linux-x86_64-glibc": "bc9692b987923254dd6c40501cbba48a9e49f6c27419b82a3af99c6e69dd66e8"
       },
       "revision": "319cdcaa0346ba6db668a222d938e5c3569e2a51",
       "url": "https://github.com/mskelton/tree-sitter-styled"
     },
     "supercollider": {
       "artifacts": {
-        "linux-x86_64-glibc": "60398c12850b87ec62a6cd3f86ca4db4f20ba2bade6538687823e37c547e8d85"
+        "linux-x86_64-glibc": "79745da207c3020b0c2d0362190aa280821377ebea3543a629e3009a11de86cd"
       },
       "revision": "2b03ff49dd19b046add072d0861c4d1ca8a384c8",
       "url": "https://github.com/madskjeldgaard/tree-sitter-supercollider"
     },
     "superhtml": {
       "artifacts": {
-        "linux-x86_64-glibc": "81809e1bc6cf66bb5538c42082b5d15eb8886c6c882268864c6d2f564240be56"
+        "linux-x86_64-glibc": "15e6782b7b1319029e385f7b89ae23309e8465ef2a628c1d60f3e1ba3038a541"
       },
       "revision": "8b5bb272b269afdd38cdf641c4a707dd92fbe902",
       "url": "https://github.com/kristoff-it/superhtml"
     },
     "surface": {
       "artifacts": {
-        "linux-x86_64-glibc": "c696dd2c48f23516e9e51edae16ffbd1aabf8a395976b8b19c21ecb37d2cdcb7"
+        "linux-x86_64-glibc": "792fea621ef3a0198b769e1f0e0e7b962d0aa0ecf5d08cc1279286dd2768eb44"
       },
       "revision": "f4586b35ac8548667a9aaa4eae44456c1f43d032",
       "url": "https://github.com/connorlay/tree-sitter-surface"
     },
     "svelte": {
       "artifacts": {
-        "linux-x86_64-glibc": "6ea3fdc1475aa7793f3a2ad775c428d818c338810a07e7a058ca4d632a2687ca"
+        "linux-x86_64-glibc": "be1eb23b467035d517a960399468f3369ebe05eae26e7083b51220f5a7c7f6c8"
       },
       "revision": "ae5199db47757f785e43a14b332118a5474de1a2",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-svelte"
     },
     "sway": {
       "artifacts": {
-        "linux-x86_64-glibc": "2dbdf37ad3bee9391ddf45e80b7b7f9c7ec028a10f566e2b157728f60cc8a971"
+        "linux-x86_64-glibc": "052182ba347d61fc1e822881b0bd052e43f020ca55cf182c6f23b69573efda22"
       },
       "revision": "9b7845ce06ecb38b040c3940970b4fd0adc331d1",
       "url": "https://github.com/FuelLabs/tree-sitter-sway"
     },
     "swift": {
       "artifacts": {
-        "linux-x86_64-glibc": "78e297b2f237b38604abc9efd24f0e6f73318e0d4a1c5e33744ee23344d90f04"
+        "linux-x86_64-glibc": "df438cb096df36a17a15550e1ffb7b04e1116350b41dcbb75ffa5c298265f76e"
       },
       "revision": "8abb3e8b33256d89127a35e87480736f74755ff9",
       "url": "https://github.com/alex-pinkus/tree-sitter-swift"
     },
     "sxhkdrc": {
       "artifacts": {
-        "linux-x86_64-glibc": "9ec8c5ff42b2f03a8d3e71bc642032d6e8507d217e4edef305ba85b2f2eb00c6"
+        "linux-x86_64-glibc": "6dd43126895e6a9bd1c156f4c7ab9695eb8e25d7f52f8625b05593a588a33144"
       },
       "revision": "440d5f913d9465c9c776a1bd92334d32febcf065",
       "url": "https://github.com/RaafatTurki/tree-sitter-sxhkdrc"
     },
     "systemtap": {
       "artifacts": {
-        "linux-x86_64-glibc": "59e650bef80810c2fbb880c89ab29dfc47869e647fec00d0b4f2f7da4bccba9c"
+        "linux-x86_64-glibc": "bc85a0df1e573962287947b02ea4324187e067119a5f78592b7b7f15379f8a8e"
       },
       "revision": "f2b378a9af0b7e1192cff67a5fb45508c927205d",
       "url": "https://github.com/ok-ryoko/tree-sitter-systemtap"
     },
     "systemverilog": {
       "artifacts": {
-        "linux-x86_64-glibc": "412c7817faea79eaabd2562b7af072f0a619786fe50d90b583922e144a311325"
+        "linux-x86_64-glibc": "65d1293f6bc47005acd6a08f236fd1ef98635c118c32305cc9b410b68692ebb8"
       },
       "revision": "293928578cb27fbd0005fcc5f09c09a1e8628c89",
       "url": "https://github.com/gmlarumbe/tree-sitter-systemverilog"
     },
     "t32": {
       "artifacts": {
-        "linux-x86_64-glibc": "e40748d2893ef6850c789ed71c464511986c999de367043a00fe79715e782d28"
+        "linux-x86_64-glibc": "295c8f6cfdb5a821c017d8c3a646c11cc2604c51db374ceed16a605d6b608b6a"
       },
       "revision": "3bce3977303c3f88bfa9fcdfcfd1a4f8f6ffa0b0",
       "url": "https://github.com/xasc/tree-sitter-t32"
     },
     "tablegen": {
       "artifacts": {
-        "linux-x86_64-glibc": "e61f201dce362c0f93f8ec6aff3c4ce5e6572e1cf45a5775f5f48e217880abe0"
+        "linux-x86_64-glibc": "3ca9bb4bb5a4d6a416bd0f5ae83c1905f53a74a41277371479e7baf96d1d81b9"
       },
       "revision": "b1170880c61355aaf38fc06f4af7d3c55abdabc4",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-tablegen"
     },
     "tact": {
       "artifacts": {
-        "linux-x86_64-glibc": "fc8c6cc868db584f315dc66bb94c3f1e987520bc6d738d334fecf495aad4a9e2"
+        "linux-x86_64-glibc": "c5e11df07da2e65582310d67fb50ff1c968f93a37653880f9c3206fc89b849bc"
       },
       "revision": "a6267c2091ed432c248780cec9f8d42c8766d9ad",
       "url": "https://github.com/tact-lang/tree-sitter-tact"
     },
     "tcl": {
       "artifacts": {
-        "linux-x86_64-glibc": "d98054bb9d04a80a6ff0db5c5b0fbe3449981d1584a8c32d0be5bb05e417831b"
+        "linux-x86_64-glibc": "3b19d4939d9a7bb6fbdb5537cc619032cb628b510b26d8fdae75deddfad55ab7"
       },
       "revision": "8f11ac7206a54ed11210491cee1e0657e2962c47",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-tcl"
     },
     "teal": {
       "artifacts": {
-        "linux-x86_64-glibc": "ce850d47e2f1192092d51161a22fe7359ca1748562a932e626a0594a173eedbf"
+        "linux-x86_64-glibc": "937336442aac5fc8a9f9e9a250adfb1aa4625682ab77024b55c242de0c6f29a6"
       },
       "revision": "05d276e737055e6f77a21335b7573c9d3c091e2f",
       "url": "https://github.com/euclidianAce/tree-sitter-teal"
     },
     "templ": {
       "artifacts": {
-        "linux-x86_64-glibc": "1205fd8432bf74e6407693b3397595ee6b4b58fad2bde65c76a65e4fffbb575c"
+        "linux-x86_64-glibc": "95d63c4779753c2c73fac46ea9835d1713e41fd59612f4d84cb78c32deb048b1"
       },
       "revision": "1c6db04effbcd7773c826bded9783cbc3061bd55",
       "url": "https://github.com/vrischmann/tree-sitter-templ"
     },
     "tera": {
       "artifacts": {
-        "linux-x86_64-glibc": "ad9db4002fc11a0b1abbe4a9698e5f2892e3c959cafd4999ec4f7f2999656c72"
+        "linux-x86_64-glibc": "b5915155230fd4a6d3a225d39ac60d2e1d0dfbc3b1506c4b63f5f5ac38952437"
       },
       "revision": "3a38c368e806268daac9923a27e72bcafbbc16bb",
       "url": "https://github.com/uncenter/tree-sitter-tera"
     },
     "terraform": {
       "artifacts": {
-        "linux-x86_64-glibc": "a4b1a8b6523d9a5e83f621bb175517e07cc1a19b879dfcf1bd59d8677e6dd869"
+        "linux-x86_64-glibc": "ed6988ce53cf4d96476ef91d6374f27dd7fb675dc17530068bed95bf24f47238"
       },
       "revision": "64ad62785d442eb4d45df3a1764962dafd5bc98b",
       "url": "https://github.com/MichaHoffmann/tree-sitter-hcl"
     },
     "textproto": {
       "artifacts": {
-        "linux-x86_64-glibc": "1c2a0bafc3669213ab94c513ecaa539f3a5a87b40e088244e8ae62fa67c0e8e1"
+        "linux-x86_64-glibc": "0f4f668fdb3f3edc317e9ec4597d20e47dbbec33677310e424781b497d52cf9f"
       },
       "revision": "568471b80fd8793d37ed01865d8c2208a9fefd1b",
       "url": "https://github.com/PorterAtGoogle/tree-sitter-textproto"
     },
     "thrift": {
       "artifacts": {
-        "linux-x86_64-glibc": "6d4f38c940a88b89187125188a6a7a6a71f67ab3348cf8913b003c2776d1775e"
+        "linux-x86_64-glibc": "4d76b305b7fec647c56379619ecc6148198fb53282549d4392f314c72b1698ff"
       },
       "revision": "68fd0d80943a828d9e6f49c58a74be1e9ca142cf",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-thrift"
     },
     "tiger": {
       "artifacts": {
-        "linux-x86_64-glibc": "fbe516a060d8e185f37dbd1b4ba6829fdc9882a0aee70a115e1a11ab96ffe897"
+        "linux-x86_64-glibc": "4444809210b16682d7e2040b2e26d8178b27c64437ea92339f7a79ac5263bbac"
       },
       "revision": "4a77b2d7a004587646bddc4e854779044b6db459",
       "url": "https://github.com/ambroisie/tree-sitter-tiger"
     },
     "tlaplus": {
       "artifacts": {
-        "linux-x86_64-glibc": "6633751cdca72c71237a02df72a3d117b18ae18b5ea791404616cc0a98cfa24e"
+        "linux-x86_64-glibc": "9283496c1db2d3a849ee251f3522315945308da95411fc8253d98d8ac4a2d6f0"
       },
       "revision": "add40814fda369f6efd989977b2c498aaddde984",
       "url": "https://github.com/tlaplus-community/tree-sitter-tlaplus"
     },
     "tmux": {
       "artifacts": {
-        "linux-x86_64-glibc": "7fa874eadbe60649c697041144dea7ac11290922504214a5ae787e79f258ac11"
+        "linux-x86_64-glibc": "9d22fd192ee2676b1a5629deffe701322dee3a8c07d1e319461ba394709ee19c"
       },
       "revision": "75d1b995b0c23400ac8e49db757a2e0386f9fa8f",
       "url": "https://github.com/Freed-Wu/tree-sitter-tmux"
     },
     "todotxt": {
       "artifacts": {
-        "linux-x86_64-glibc": "4b23322b064f7a81ef1fe7060d172120de1b2a29eb6fbe93615a25aa592dcb4a"
+        "linux-x86_64-glibc": "e7a6ce24aa5ae7a8e5da7fc8c912a9ec08e195331f7932aa732dc45248d8abc7"
       },
       "revision": "3937c5cd105ec4127448651a21aef45f52d19609",
       "url": "https://github.com/arnarg/tree-sitter-todotxt"
     },
     "toml": {
       "artifacts": {
-        "linux-x86_64-glibc": "c6f97ca57b84cb20e9518898bea98d66a7659535d8c52779a4e95103c144f2c8"
+        "linux-x86_64-glibc": "0b34840783820c9e8b0c26b291fa0a2510358298b81355909665cc4f60dfe8c5"
       },
       "revision": "64b56832c2cffe41758f28e05c756a3a98d16f41",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-toml"
     },
     "tsv": {
       "artifacts": {
-        "linux-x86_64-glibc": "52579cf641f7ca86957a983eb6d717198e77b22d1f3a8349e70133534027ad81"
+        "linux-x86_64-glibc": "238e7d76bd77bdcefe2b6ffcf506f46ac016f0e6501fb679cea606fc27feeb7c"
       },
       "revision": "f6bf6e35eb0b95fbadea4bb39cb9709507fcb181",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-csv"
     },
     "tsx": {
       "artifacts": {
-        "linux-x86_64-glibc": "f2a9982fb151d44905336263cebf05fe0763aac626faa5af69691e2ef32cf4e0"
+        "linux-x86_64-glibc": "3cf18b1eb63efea8667df7f876d4b0be295b8ada2efb68e03f4181aa317335b5"
       },
       "revision": "75b3874edb2dc714fb1fd77a32013d0f8699989f",
       "url": "https://github.com/tree-sitter/tree-sitter-typescript"
     },
     "turtle": {
       "artifacts": {
-        "linux-x86_64-glibc": "73d915f39d6738587d692e7dcf772a5578f52685beb3e354c079ee63302de094"
+        "linux-x86_64-glibc": "f96195de24dbf40cb356cb6bd20b72a7b09bd1dfb7f5f36572201743a7001e3d"
       },
       "revision": "7f789ea7ef765080f71a298fc96b7c957fa24422",
       "url": "https://github.com/GordianDziwis/tree-sitter-turtle"
     },
     "twig": {
       "artifacts": {
-        "linux-x86_64-glibc": "557aa3950bff9652913fd57c169c23148f20d2227c6e45dd87a34470eaa1dbe8"
+        "linux-x86_64-glibc": "2b306c5cfc84b9a49aa741a5771f0d53d7423e19d3d0e3ded7831adf265852ff"
       },
       "revision": "7195ee573ab5c3b3bb0e91b042e6f83ac1b11104",
       "url": "https://github.com/gbprod/tree-sitter-twig"
     },
     "typescript": {
       "artifacts": {
-        "linux-x86_64-glibc": "1509f2a8b5e41382fa87f2866858121e5e2ba54549b20e8e5c66cee67eaa528e"
+        "linux-x86_64-glibc": "3987fef37856828e28d244f983a8f1397de55888091ba497eedabdb7512db487"
       },
       "revision": "75b3874edb2dc714fb1fd77a32013d0f8699989f",
       "url": "https://github.com/tree-sitter/tree-sitter-typescript"
     },
     "typespec": {
       "artifacts": {
-        "linux-x86_64-glibc": "32fb4125c7851ec38fc75899a89becc0d342c7ca1afc9eb8e982fa1188fb9f41"
+        "linux-x86_64-glibc": "8a4c9af25b0617b3e7aecc8da72345a090475dfccdeb6f97e008bde85a9a0579"
       },
       "revision": "395bef1e1eb4dd18365401642beb534e8a244056",
       "url": "https://github.com/happenslol/tree-sitter-typespec"
     },
     "typoscript": {
       "artifacts": {
-        "linux-x86_64-glibc": "f1df3e9f07e4465e69ce1b3163ec530e6ddc5713a200860f1ee977fbc69f8364"
+        "linux-x86_64-glibc": "3890941bc0be3ef7acad3e4fcbb9c95ba041b6597c7f5436cc9603cc55c52034"
       },
       "revision": "b5d0162b328ec52cf300054a8a23d47f84f55cb4",
       "url": "https://github.com/Teddytrombone/tree-sitter-typoscript"
     },
     "typst": {
       "artifacts": {
-        "linux-x86_64-glibc": "540e830834d2a16031782d5c545be8f4589477b57736999b37229814ba677f8a"
+        "linux-x86_64-glibc": "7a8826fde3b022cb1e5741ed6959baf2cc9ff1d379c0f5bd86d8ce662ecef431"
       },
       "revision": "46cf4ded12ee974a70bf8457263b67ad7ee0379d",
       "url": "https://github.com/uben0/tree-sitter-typst"
     },
     "udev": {
       "artifacts": {
-        "linux-x86_64-glibc": "1b0c74e29e5200a26f3e063b2059e9d3ece94270ddf3d8072ac72b1a3e3970f9"
+        "linux-x86_64-glibc": "61488d2d77e73281ba7d21bb53128ac1cd0c4d1847ed737b30261cb7e0ad2c09"
       },
       "revision": "2fcb563a4d56a6b8e8c129252325fc6335e4acbf",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-udev"
     },
     "ungrammar": {
       "artifacts": {
-        "linux-x86_64-glibc": "8fe89facd75d9428e80633dff131f005da64b621bff55ef835f822bb891543c3"
+        "linux-x86_64-glibc": "68ac8e3cd7104901733a162250e1ed7b127f695a83223163b45aeb820017e62c"
       },
       "revision": "debd26fed283d80456ebafa33a06957b0c52e451",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-ungrammar"
     },
     "unison": {
       "artifacts": {
-        "linux-x86_64-glibc": "38716e50ed42ab0c7e14dbba40e26cb09c13868f081552a96b18a6b5539497ba"
+        "linux-x86_64-glibc": "ff4e5d35d8adc7a68307afb876045b20f1492f7ecec902a2f322ddc95c45b143"
       },
       "revision": "10365cc70ab2b2de85ea7ab35cf6b7636c36ce8b",
       "url": "https://github.com/kylegoetz/tree-sitter-unison"
     },
     "usd": {
       "artifacts": {
-        "linux-x86_64-glibc": "2fcbf86203809df38da0197b3eee8b926d8305ee4d443ab88b12a8a72ea3ea0c"
+        "linux-x86_64-glibc": "a575fb718485c1f6d4ad6f513fcff31d7426110e5085641f8b81c3bcf0885aff"
       },
       "revision": "4e0875f724d94d0c2ff36f9b8cb0b12f8b20d216",
       "url": "https://github.com/ColinKennedy/tree-sitter-usd"
     },
     "uxntal": {
       "artifacts": {
-        "linux-x86_64-glibc": "0fd57f163f5ff05e5475b7af01fe162587adbd0d9a9b4b332e23a0e7024aab7f"
+        "linux-x86_64-glibc": "b8395cccfe78fd6884182c9e45eadd4add74d4f0d76265df8e0dc7b6e375b4d1"
       },
       "revision": "ad9b638b914095320de85d59c49ab271603af048",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-uxntal"
     },
     "v": {
       "artifacts": {
-        "linux-x86_64-glibc": "ce7e54cfcfd997290a6335f4123427bdcdc16f535c8acb4ec4f722075acefb69"
+        "linux-x86_64-glibc": "583b68b08b02c4255d7653f3b91b313831559a93a67e0552ef9c8858fb7008ed"
       },
       "revision": "095865df4b9ddd21e376d635586c663d5a736f71",
       "url": "https://github.com/vlang/v-analyzer"
     },
     "vala": {
       "artifacts": {
-        "linux-x86_64-glibc": "bc4c94e7c9f0f76cfeb70d9738530f0f9ad07747072397d7c3c4255d941eda21"
+        "linux-x86_64-glibc": "59b02d40a1ad8fe14cb49edcc914ce7161ab15ddfaa6479d4e83aec522bbebde"
       },
       "revision": "97e6db3c8c73b15a9541a458d8e797a07f588ef4",
       "url": "https://github.com/vala-lang/tree-sitter-vala"
     },
     "vento": {
       "artifacts": {
-        "linux-x86_64-glibc": "bbd7eab667b0dbba551db68be9249a368f376560fdc20e4da8ccb96ac22928b0"
+        "linux-x86_64-glibc": "e7a10c1cf11ddaa28199036b239c415cb399902956d26aaf083b18cfcfba349d"
       },
       "revision": "edd6596d4b0f392b87fc345dc26d84a6c32f7059",
       "url": "https://github.com/ventojs/tree-sitter-vento"
     },
     "vhdl": {
       "artifacts": {
-        "linux-x86_64-glibc": "b9e95aed08c54ebec707ec22d21020ac31e748a89ccf48dcb6edc6fe7680b8a6"
+        "linux-x86_64-glibc": "dfb5a1f6b811c9a0c7d5e88797d7823151ab53aaa71bc6dc5fdf9b883dc30605"
       },
       "revision": "c2d9be3d5ab7fb2cae8ad5ae604cd3606a4af0f2",
       "url": "https://github.com/jpt13653903/tree-sitter-vhdl"
     },
     "vhs": {
       "artifacts": {
-        "linux-x86_64-glibc": "4b73e7932ef2555920381a0539bdba03a247f7f5055d32026f921c4377d80e2b"
+        "linux-x86_64-glibc": "ca3c67784e261211fe773e3f1e8e96e825efa579e91de5588c920c9eefd415aa"
       },
       "revision": "0c6fae9d2cfc5b217bfd1fe84a7678f5917116db",
       "url": "https://github.com/charmbracelet/tree-sitter-vhs"
     },
     "vim": {
       "artifacts": {
-        "linux-x86_64-glibc": "eb7f62392b5035dca98f1443a9fedd25340fa860a045bf2fa4c0b87ca0cedaff"
+        "linux-x86_64-glibc": "aa65cabb2f607861d725c54343fe9fbd2637aa8cddf3026c86efebaaea8368c7"
       },
       "revision": "3092fcd99eb87bbd0fc434aa03650ba58bd5b43b",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-vim"
     },
     "vimdoc": {
       "artifacts": {
-        "linux-x86_64-glibc": "225686512fe3005de561c2a3dbc100a448c8bbc885e21a90a27b9d5fd774dbe9"
+        "linux-x86_64-glibc": "0bc3dc57b116419595f238cc8e40f900a247e6ba6ea606d87e7c675e2e670eef"
       },
       "revision": "f061895a0eff1d5b90e4fb60d21d87be3267031a",
       "url": "https://github.com/neovim/tree-sitter-vimdoc"
     },
     "vrl": {
       "artifacts": {
-        "linux-x86_64-glibc": "ea21492a28f518f8857b6bdec27595d6a21606883be8e25bad0b88f3cfefb208"
+        "linux-x86_64-glibc": "fac8721239b487e8c99cdeb0be179c2709c65953e1f88fe3e1f496f0b53aa09b"
       },
       "revision": "274b3ce63f72aa8ffea18e7fc280d3062d28f0ba",
       "url": "https://github.com/belltoy/tree-sitter-vrl"
     },
     "vue": {
       "artifacts": {
-        "linux-x86_64-glibc": "aef05d40d79c80a1ae14d7ceaeae1c539b5f76e2f01489690b36e1cb30e2d82b"
+        "linux-x86_64-glibc": "3c2b513e8804f6fced073df7ae9f41dc95add47d55f56353449dd79bb48abe01"
       },
       "revision": "ce8011a414fdf8091f4e4071752efc376f4afb08",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-vue"
     },
     "wgsl": {
       "artifacts": {
-        "linux-x86_64-glibc": "2eed2d8133e1df7031a2cc651a0c22505370d4fb90252e2ae762f404f5d4b5e5"
+        "linux-x86_64-glibc": "08a02bbb7bf0c1a42edbf0c05562d93fcd9f9fe2c5b2f3d26c1cddff9280b021"
       },
       "revision": "40259f3c77ea856841a4e0c4c807705f3e4a2b65",
       "url": "https://github.com/szebniok/tree-sitter-wgsl"
     },
     "wgsl_bevy": {
       "artifacts": {
-        "linux-x86_64-glibc": "684143d615127399637ef1c4809480cc375e7899f2e9f9ceee421aeb17aad507"
+        "linux-x86_64-glibc": "14e8e464f2a564a27e4e93178f0f0ff6defab5723a020afb0f91dadde4695dd9"
       },
       "revision": "d9306a798ede627001a8e5752f775858c8edd7e4",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-wgsl-bevy"
     },
     "wing": {
       "artifacts": {
-        "linux-x86_64-glibc": "20c47ef16be2035db2c7abec9ec61ab1093a6521f8c9c617b37ab021aff75d13"
+        "linux-x86_64-glibc": "ff32e16ecd7dbab51dbb1b647d3420ca3759f1d3123eeb58af94b2d22f5772e8"
       },
       "revision": "76e0c25844a66ebc6e866d690fcc5f4e90698947",
       "url": "https://github.com/winglang/tree-sitter-wing"
     },
     "wxml": {
       "artifacts": {
-        "linux-x86_64-glibc": "120fddf7fa7482c05aed0c91f4932e22f167616a95ce6bd128d6093b3dc4185f"
+        "linux-x86_64-glibc": "a19094ccd8f83fe9b306d7ad8f1b93cc3dc2b42302828632906987cb0ea4340f"
       },
       "revision": "7b821c748dc410332f59496c0dea2632168c4e5a",
       "url": "https://github.com/BlockLune/tree-sitter-wxml"
     },
     "xcompose": {
       "artifacts": {
-        "linux-x86_64-glibc": "b9a3449f932cc1fe39eddb9d67b10ffe46702be4fed8e8d7b6f67b9f38fc8475"
+        "linux-x86_64-glibc": "a81ed3282a22bd806ef89f8edb65969f97653f692683e54c6d0105c337aa9fef"
       },
       "revision": "a51d6366f041dbefec4da39a7eb3168a9b1cbc0e",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-xcompose"
     },
     "xml": {
       "artifacts": {
-        "linux-x86_64-glibc": "562a0046b6ff47c956b88aa6fffe9da9272fd50e60179e87de64ba3182e245c3"
+        "linux-x86_64-glibc": "e9f9ab2d3abeda52a528725f157bea4a65cd194c9018ce0aaf4b9a20c188fc52"
       },
       "revision": "5000ae8f22d11fbe93939b05c1e37cf21117162d",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-xml"
     },
     "yaml": {
       "artifacts": {
-        "linux-x86_64-glibc": "4923cf3885d3e36395bfc3b368052a6db727c7b567b7745b03083566244aac31"
+        "linux-x86_64-glibc": "5a88d8c55223df90bce884615207c94c43bc1c45579341ff8502af30f7e6cb67"
       },
       "revision": "4463985dfccc640f3d6991e3396a2047610cf5f8",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-yaml"
     },
     "yang": {
       "artifacts": {
-        "linux-x86_64-glibc": "1c66650ccf662da40932a5cfc1a71700c4e0a22d41cdbf8b80361a0184f6bbfe"
+        "linux-x86_64-glibc": "d066ae2148c9ac3275458e3089754c510aed0ee37f2c46d0e7f72b3c90827fc7"
       },
       "revision": "2c0e6be8dd4dcb961c345fa35c309ad4f5bd3502",
       "url": "https://github.com/Hubro/tree-sitter-yang"
     },
     "yuck": {
       "artifacts": {
-        "linux-x86_64-glibc": "5cb05bfc66967f64c327049ee51b817fc663b1a1068cdcf0a0e54843ed440d89"
+        "linux-x86_64-glibc": "94e2deecf3c4b300395d5b6e042bfec8b666960fcae5458401bde73d041c0b3e"
       },
       "revision": "6c60112b3b3e739fb1ca4a8ea4bea2b6ffe11318",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-yuck"
     },
     "zathurarc": {
       "artifacts": {
-        "linux-x86_64-glibc": "b28fba58edcd0f9c6cf1a1e55cf24c2b15101e71bf78a56721b8399c82a64ba3"
+        "linux-x86_64-glibc": "20f55f66da97a88a745d12fd2bd027a6239eb9a8fd4898f2f5be162586015e69"
       },
       "revision": "0554b4a5d313244b7fc000cbb41c04afae4f4e31",
       "url": "https://github.com/Freed-Wu/tree-sitter-zathurarc"
     },
     "zig": {
       "artifacts": {
-        "linux-x86_64-glibc": "c52891aae13f34d05c509c114a3e92e97c26938fac67e14ce32b578c4c6ff5b2"
+        "linux-x86_64-glibc": "444cbbed44e95eccdbac0de1394343757e822d3ddbe67cac1260f5ccaecbe2ab"
       },
       "revision": "6479aa13f32f701c383083d8b28360ebd682fb7d",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-zig"
     },
     "ziggy": {
       "artifacts": {
-        "linux-x86_64-glibc": "e342cf73d0933f8bfe60b7a6587786cd4bf53ce8d5608ddf5f89efc1215f4702"
+        "linux-x86_64-glibc": "9f4bc900fcbe5b239a0613cb2f976d249dc783e626ef3928a585dc33b02af1b3"
       },
       "revision": "4353b20ef2ac750e35c6d68e4eb2a07c2d7cf901",
       "url": "https://github.com/kristoff-it/ziggy"
     },
     "ziggy_schema": {
       "artifacts": {
-        "linux-x86_64-glibc": "ba384ab03a65cbd5e4e9c7f8159aef7c8c2975fc38d3732b3b60b79ee14ebc80"
+        "linux-x86_64-glibc": "ec3eb1b01d95bacb1243b6ae88026703b4edf1d0db2ef8ed76ca6c676f1be340"
       },
       "revision": "4353b20ef2ac750e35c6d68e4eb2a07c2d7cf901",
       "url": "https://github.com/kristoff-it/ziggy"
     },
     "zsh": {
       "artifacts": {
-        "linux-x86_64-glibc": "3a8f97cc4768000e6e3e349ea0ad1cfa8531a2cb1765619696da7f9c4cc592d3"
+        "linux-x86_64-glibc": "a962f35b5f8663efeef205b41eea925c92e85580c970891860a2d354e3477d7e"
       },
       "revision": "bd344c23a7683e293d077c6648e88f209782fedb",
       "url": "https://github.com/georgeharker/tree-sitter-zsh"

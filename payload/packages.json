@@ -8,7 +8,7 @@
     "depends": "Hard dependencies: package names (or @group refs) that MUST be installed alongside this one. Resolver auto-pulls them; skipping a hard dep of a selected pkg is an error unless --no-deps or --force.",
     "recommends": "Soft dependencies: package names (or @group refs) auto-pulled when available; silently dropped if skipped or unavailable.",
     "archive": "Path (relative to repo root, 'PLATFORM' placeholder allowed) to the archive this package extracts. For kinds 'runtime', 'font', 'data', 'python-base', and archive-bundle 'bin' packages. A rolling_git 'python-tool' may also declare one: it then ships its complete source tree (vendored crates included) beside the wheel, and './build/update' regenerates it from the same commit, so the installed tree can be rebuilt from scratch. Verified by 'loadout doctor'.",
-    "archive_name": "Runtime-archive filename override for install_runtime_archives (default: '<pkg_name>.tar.bz2').",
+    "archive_name": "Runtime-archive filename override for install_runtime_archives (default: '<pkg_name>.tar.xz').",
     "python_version": "For kind='python-base': the CPython minor this archive provides (e.g. '3.12'). Distinct from 'version' (the exact patch, e.g. '3.12.16'); used by modulefile generation and the ABI gate.",
     "install_to": "Target install path. '~' expanded at install time; a leading '.local' is kept for a HOME root and dropped for a prefix root (--dest-dir). Together with 'sentinel' this opts a package into the generic runtime-archive installer.",
     "prefer": "For kind='env': tool package names to prefer over system copies when this env is installed. The installer maintains exec shims under <install_root>/prefer/ (prepended to PATH).",
@@ -23,8 +23,8 @@
     "disabled_reason": "Why the package is disabled; shown by the install-time refusal and by 'loadout info'.",
     "source": "Source dir or file (relative to repo root). For kind='env'.",
     "members": "For kind='group': list of package names or @group refs the group expands to. Resolver expands recursively with cycle detection.",
-    "bins": "List of bin/*.bz2 stems (without .bz2) owned by this package.",
-    "libs": "List of lib64/*.bz2 stems exclusively owned by this package. Omit or leave empty for libs shared by multiple tools — those are always installed.",
+    "bins": "List of bin/*.xz stems (without .xz) owned by this package.",
+    "libs": "List of lib64/*.xz stems exclusively owned by this package. Omit or leave empty for libs shared by multiple tools — those are always installed.",
     "typelibs": "List of typelibs/*.typelib files required by this package (documentation only; all typelibs in the dir are always installed).",
     "wheels": "List of Python package names whose wheels are bundled in wheels/ for offline uv tool install.",
     "wheels_dir": "Directory (relative to repo root) holding this package's private offline wheelhouse. Used by kind='python-suite' for install, transaction sizing, and doctor.",
@@ -35,7 +35,7 @@
     "uv_extras": "Optional Python extras included in the uv tool requirement. Their locked wheel closure must be bundled for offline installation.",
     "requires_python": "PEP 440 specifier the install interpreter must satisfy for a python-tool: '==3.15.*' when any wheel in the entry's closure is ABI-locked (cp315-cp315), else the upstream Requires-Python floor ('>=3.11'). Required on every python-tool; the resolver compares it with the bundled CPython minor and aborts the install with the package named on a mismatch.",
     "version": "Version of the bundled binary or package. Empty string when the payload has no meaningful upstream version.",
-    "rolling_git": "Clone URL for first-party rolling packages; './build/update' rebuilds the wheel from source HEAD and stamps 'version' with git describe. When the entry also declares 'archive', the same clone at the same commit is exported (git archive, .tar.bz2) as the package's source payload.",
+    "rolling_git": "Clone URL for first-party rolling packages; './build/update' rebuilds the wheel from source HEAD and stamps 'version' with git describe. When the entry also declares 'archive', the same clone at the same commit is exported (git archive, .tar.xz) as the package's source payload.",
     "rolling_subdirs": "Distribution directories (including '.') inside one rolling_git clone; './build/update' builds one wheel per directory and each must match an entry in uv_tools. Absent means the clone root alone.",
     "version_url": "Upstream URL './check-versions' (via build) queries for the latest release when the project is not on GitHub/PyPI.",
     "version_pattern": "Regex applied to the version_url response to extract the latest version string.",
@@ -88,8 +88,7 @@
     },
     "bash-docs": {
       "kind": "runtime",
-      "archive": "payload/el8.x86_64.glibc2p28/runtime/bash-docs.tar.bz2",
-      "install_to": "~/.local",
+      "archive": "payload/el8.x86_64.glibc2p28/runtime/bash-docs.tar.xz",      "install_to": "~/.local",
       "version": "5.3.9",
       "platforms": [
         "linux"
@@ -198,9 +197,7 @@
       "tags": [
         "monitor"
       ],
-      "archive": "payload/PLATFORM/runtime/btop-themes.tar.bz2",
-      "archive_name": "btop-themes.tar.bz2",
-      "sentinel": "share/btop/themes/default_black.theme",
+      "archive": "payload/PLATFORM/runtime/btop-themes.tar.xz",      "archive_name": "btop-themes.tar.xz",      "sentinel": "share/btop/themes/default_black.theme",
       "install_to": "~/.local",
       "missing_hint": "btop will see only ~/.config/btop/themes -- its Options menu lists Default/TTY and whatever you added by hand",
       "description": "Resource monitor with graphs and mouse support, plus the bundled theme set and btop-theme-tour"
@@ -265,9 +262,7 @@
       "uv_tool": "open-eda-file-tools",
       "requires_python": "==3.15.*",
       "rolling_git": "https://github.com/smprather/open-eda-file-tools.git",
-      "archive": "payload/PLATFORM/runtime/open-eda-file-tools-source.tar.bz2",
-      "archive_name": "open-eda-file-tools-source.tar.bz2",
-      "install_to": "~/.local/share/loadout/src/open-eda-file-tools",
+      "archive": "payload/PLATFORM/runtime/open-eda-file-tools-source.tar.xz",      "archive_name": "open-eda-file-tools-source.tar.xz",      "install_to": "~/.local/share/loadout/src/open-eda-file-tools",
       "sentinel": "Cargo.lock",
       "version": "v2026.11.13.1-52-ged884cc",
       "platforms": [
@@ -351,9 +346,7 @@
       "bins": [
         "vcd-toggle-profiler"
       ],
-      "archive": "payload/PLATFORM/runtime/vcd-toggle-profiler.tar.bz2",
-      "archive_name": "vcd-toggle-profiler.tar.bz2",
-      "install_to": "~/.local",
+      "archive": "payload/PLATFORM/runtime/vcd-toggle-profiler.tar.xz",      "archive_name": "vcd-toggle-profiler.tar.xz",      "install_to": "~/.local",
       "sentinel": "bin/vcd-toggle-profiler",
       "remove_before_extract": [
         "bin/vcd-toggle-profiler",
@@ -386,8 +379,7 @@
         "liblcms2.so.2",
         "libopenjp2.so.7"
       ],
-      "archive": "payload/PLATFORM/runtime/pdftotext.tar.bz2",
-      "sentinel": "share/poppler/cidToUnicode/Adobe-Japan1",
+      "archive": "payload/PLATFORM/runtime/pdftotext.tar.xz",      "sentinel": "share/poppler/cidToUnicode/Adobe-Japan1",
       "install_to": "~/.local",
       "missing_hint": "pdftotext CJK/CMap text extraction will be missing",
       "version": "26.04.0",
@@ -493,9 +485,7 @@
     },
     "clang-headers": {
       "kind": "runtime",
-      "archive": "payload/PLATFORM/runtime/clang-headers.tar.bz2",
-      "archive_name": "clang-headers.tar.bz2",
-      "install_to": "~/.local",
+      "archive": "payload/PLATFORM/runtime/clang-headers.tar.xz",      "archive_name": "clang-headers.tar.xz",      "install_to": "~/.local",
       "sentinel": "lib/clang/23/include/stddef.h",
       "version": "23.0git",
       "platforms": [
@@ -618,8 +608,7 @@
         "libexpect5.45.4.so",
         "libtcl8.6.so"
       ],
-      "archive": "payload/PLATFORM/runtime/expect.tar.bz2",
-      "sentinel": "lib/expect/lib/tcl8.6/init.tcl",
+      "archive": "payload/PLATFORM/runtime/expect.tar.xz",      "sentinel": "lib/expect/lib/tcl8.6/init.tcl",
       "install_to": "~/.local",
       "missing_hint": "expect will fail at startup (Tcl_Init: no init.tcl)",
       "version": "5.45.4",
@@ -711,9 +700,7 @@
       "tags": [
         "scientific"
       ],
-      "archive": "payload/PLATFORM/runtime/gnuplot.tar.bz2",
-      "archive_name": "gnuplot.tar.bz2",
-      "sentinel": "libexec/gnuplot/6.0/gnuplot_x11",
+      "archive": "payload/PLATFORM/runtime/gnuplot.tar.xz",      "archive_name": "gnuplot.tar.xz",      "sentinel": "libexec/gnuplot/6.0/gnuplot_x11",
       "install_to": "~/.local",
       "chmod_sentinel": true,
       "remove_before_extract": "libexec/gnuplot/6.0",
@@ -1129,8 +1116,7 @@
       "tags": [
         "editor"
       ],
-      "archive": "payload/PLATFORM/runtime/nvim.tar.bz2",
-      "recommends": [
+      "archive": "payload/PLATFORM/runtime/nvim.tar.xz",      "recommends": [
         "treesitter-parsers"
       ],
       "description": "Hyperextensible Vim-based text editor",
@@ -1215,9 +1201,7 @@
         "javascript",
         "typescript"
       ],
-      "archive": "payload/PLATFORM/runtime/prettier.tar.bz2",
-      "archive_name": "prettier.tar.bz2",
-      "sentinel": "bin/prettier",
+      "archive": "payload/PLATFORM/runtime/prettier.tar.xz",      "archive_name": "prettier.tar.xz",      "sentinel": "bin/prettier",
       "install_to": "~/.local",
       "missing_hint": "Run: ./build/build-prettier.sh --tag 3.8.1",
       "description": "Opinionated JavaScript/TypeScript/JSON/YAML/CSS formatter (prettier) — upstream npm package running on loadout's bundled Node.js (no npm install, no node_modules, no runtime downloads); pinned and integrity-verified against the npm registry's dist.integrity. Drives conform.nvim for the javascript filetype in envs/nvim"
@@ -1289,8 +1273,7 @@
       "platforms": [
         "linux"
       ],
-      "archive": "payload/PLATFORM/runtime/ruby.tar.bz2",
-      "install_to": "~/.local",
+      "archive": "payload/PLATFORM/runtime/ruby.tar.xz",      "install_to": "~/.local",
       "sentinel": "share/ruby/json.rb",
       "remove_before_extract": [
         "share/ruby",
@@ -1660,8 +1643,7 @@
       "tags": [
         "editor"
       ],
-      "archive": "payload/PLATFORM/runtime/vim92.tar.bz2",
-      "description": "Vi IMproved text editor"
+      "archive": "payload/PLATFORM/runtime/vim92.tar.xz",      "description": "Vi IMproved text editor"
     },
     "gvim": {
       "kind": "bin",
@@ -1720,8 +1702,7 @@
         "library",
         "opengl"
       ],
-      "archive": "payload/PLATFORM/runtime/mesa3d_libs.tar.bz2",
-      "depends": [
+      "archive": "payload/PLATFORM/runtime/mesa3d_libs.tar.xz",      "depends": [
         "gui_libs"
       ],
       "description": "Mesa 3D userspace runtime — Mesa EGL vendor library, GBM, libglapi, DRI drivers, and LLVM runtime (no GLVND dispatcher libs)",
@@ -1954,8 +1935,7 @@
       "bins": [
         "xschem"
       ],
-      "archive": "payload/PLATFORM/runtime/xschem.tar.bz2",
-      "sentinel": "share/xschem/xschem.tcl",
+      "archive": "payload/PLATFORM/runtime/xschem.tar.xz",      "sentinel": "share/xschem/xschem.tcl",
       "install_to": "~/.local",
       "remove_before_extract": [
         "lib/xschem",
@@ -1985,8 +1965,7 @@
       "bins": [
         "magic"
       ],
-      "archive": "payload/PLATFORM/runtime/magic.tar.bz2",
-      "sentinel": "lib/magic/tcl/magic.tcl",
+      "archive": "payload/PLATFORM/runtime/magic.tar.xz",      "sentinel": "lib/magic/tcl/magic.tcl",
       "install_to": "~/.local",
       "remove_before_extract": [
         "lib/magic"
@@ -2031,8 +2010,7 @@
         "terminal",
         "gui"
       ],
-      "archive": "payload/PLATFORM/runtime/st.tar.bz2",
-      "description": "suckless st — minimal X11 terminal with undercurl patch (UNDERCURL_CURLY)",
+      "archive": "payload/PLATFORM/runtime/st.tar.xz",      "description": "suckless st — minimal X11 terminal with undercurl patch (UNDERCURL_CURLY)",
       "sentinel": "share/terminfo/s/st-256color",
       "install_to": "~/.local",
       "missing_hint": "st-256color terminfo with undercurl caps will NOT be installed"
@@ -2166,8 +2144,7 @@
       "tags": [
         "scientific"
       ],
-      "archive": "payload/PLATFORM/runtime/octave.tar.bz2",
-      "recommends": [
+      "archive": "payload/PLATFORM/runtime/octave.tar.xz",      "recommends": [
         "gnuplot",
         "gui_libs"
       ],
@@ -2187,8 +2164,7 @@
         "ngspice",
         "ngspice.bin"
       ],
-      "archive": "payload/PLATFORM/runtime/ngspice.tar.bz2",
-      "version": "46",
+      "archive": "payload/PLATFORM/runtime/ngspice.tar.xz",      "version": "46",
       "version_url": "https://sourceforge.net/projects/ngspice/",
       "platforms": [
         "linux"
@@ -2233,8 +2209,7 @@
         "evcd2vcd",
         "xml2stems"
       ],
-      "archive": "payload/PLATFORM/runtime/gtkwave.tar.bz2",
-      "version": "3.3.116",
+      "archive": "payload/PLATFORM/runtime/gtkwave.tar.xz",      "version": "3.3.116",
       "version_url": "https://github.com/gtkwave/gtkwave/tags",
       "platforms": [
         "linux"
@@ -2270,8 +2245,7 @@
         "oasis",
         "gui"
       ],
-      "archive": "payload/PLATFORM/runtime/klayout.tar.bz2",
-      "depends": [
+      "archive": "payload/PLATFORM/runtime/klayout.tar.xz",      "depends": [
         "gui_libs",
         "mesa3d_libs",
         "ruby",
@@ -2309,8 +2283,7 @@
         "verilator_gantt",
         "verilator_profcfunc"
       ],
-      "archive": "payload/PLATFORM/runtime/verilator.tar.bz2",
-      "version": "5.052",
+      "archive": "payload/PLATFORM/runtime/verilator.tar.xz",      "version": "5.052",
       "version_url": "https://github.com/verilator/verilator/tags",
       "platforms": [
         "linux"
@@ -2428,8 +2401,7 @@
         "diff",
         "gui"
       ],
-      "archive": "payload/PLATFORM/runtime/meld.tar.bz2",
-      "install_to": "~/.local",
+      "archive": "payload/PLATFORM/runtime/meld.tar.xz",      "install_to": "~/.local",
       "sentinel": "bin/meld",
       "chmod_sentinel": true,
       "remove_before_extract": [
@@ -2462,8 +2434,7 @@
         "terminal",
         "gui"
       ],
-      "archive": "payload/PLATFORM/runtime/mate-terminal.tar.bz2",
-      "depends": [
+      "archive": "payload/PLATFORM/runtime/mate-terminal.tar.xz",      "depends": [
         "gui_libs"
       ],
       "description": "MATE Terminal — GTK3 tabbed VTE terminal (shanghai bundle from EL8 EPEL; GSettings keyfile backend, no dconf-service needed)"
@@ -2506,8 +2477,7 @@
         "browser",
         "gui"
       ],
-      "archive": "payload/PLATFORM/runtime/firefox.tar.bz2",
-      "install_to": "~/.local",
+      "archive": "payload/PLATFORM/runtime/firefox.tar.xz",      "install_to": "~/.local",
       "sentinel": "bin/firefox",
       "chmod_sentinel": true,
       "remove_before_extract": [
@@ -2533,8 +2503,7 @@
       "platforms": [
         "linux"
       ],
-      "archive": "payload/PLATFORM/runtime/zsh.tar.bz2",
-      "install_to": "~/.local",
+      "archive": "payload/PLATFORM/runtime/zsh.tar.xz",      "install_to": "~/.local",
       "sentinel": "share/zsh/5.9/functions/compinit",
       "remove_before_extract": [
         "share/zsh",
@@ -2563,8 +2532,7 @@
       "tags": [
         "shell"
       ],
-      "archive": "payload/PLATFORM/runtime/fish.tar.bz2",
-      "description": "Fish shell — friendly interactive shell with autosuggestions and syntax highlighting",
+      "archive": "payload/PLATFORM/runtime/fish.tar.xz",      "description": "Fish shell — friendly interactive shell with autosuggestions and syntax highlighting",
       "sentinel": "share/fish/vendor_functions.d",
       "install_to": "~/.local",
       "remove_before_extract": "share/fish",
@@ -2629,8 +2597,7 @@
       "libs": [
         "libtcl9tk9.0.so"
       ],
-      "archive": "payload/PLATFORM/runtime/tk.tar.bz2",
-      "sentinel": "lib/tk9.0/tk.tcl",
+      "archive": "payload/PLATFORM/runtime/tk.tar.xz",      "sentinel": "lib/tk9.0/tk.tcl",
       "install_to": "~/.local",
       "remove_before_extract": [
         "lib/tk9.0"
@@ -2668,12 +2635,10 @@
         "runtime",
         "javascript"
       ],
-      "archive": "payload/PLATFORM/runtime/node.tar.bz2",
-      "description": "Node.js LTS JavaScript runtime with npm/npx (for LSP servers, JS tooling)",
+      "archive": "payload/PLATFORM/runtime/node.tar.xz",      "description": "Node.js LTS JavaScript runtime with npm/npx (for LSP servers, JS tooling)",
       "sentinel": "bin/node",
       "install_to": "~/.local",
-      "archive_name": "node.tar.bz2",
-      "missing_hint": "Run: ./build/import-nodejs"
+      "archive_name": "node.tar.xz",      "missing_hint": "Run: ./build/import-nodejs"
     },
     "ipython": {
       "kind": "python-tool",
@@ -3122,8 +3087,7 @@
     },
     "portable-python": {
       "kind": "python-base",
-      "archive": "payload/PLATFORM/portable-python-*.tar.bz2",
-      "install_to": "~/.local",
+      "archive": "payload/PLATFORM/portable-python-*.tar.xz",      "install_to": "~/.local",
       "version": "3.15.0",
       "platforms": [
         "linux"
@@ -3156,9 +3120,7 @@
     },
     "python-3.12": {
       "kind": "python-base",
-      "archive": "payload/PLATFORM/runtime/python-3.12.tar.bz2",
-      "archive_name": "python-3.12.tar.bz2",
-      "sentinel": "bin/python3.12",
+      "archive": "payload/PLATFORM/runtime/python-3.12.tar.xz",      "archive_name": "python-3.12.tar.xz",      "sentinel": "bin/python3.12",
       "install_to": "~/.local/opt/python/3.12",
       "version": "3.12.16",
       "python_version": "3.12",
@@ -3174,9 +3136,7 @@
     },
     "python-3.13": {
       "kind": "python-base",
-      "archive": "payload/PLATFORM/runtime/python-3.13.tar.bz2",
-      "archive_name": "python-3.13.tar.bz2",
-      "sentinel": "bin/python3.13",
+      "archive": "payload/PLATFORM/runtime/python-3.13.tar.xz",      "archive_name": "python-3.13.tar.xz",      "sentinel": "bin/python3.13",
       "install_to": "~/.local/opt/python/3.13",
       "version": "3.13.18",
       "python_version": "3.13",
@@ -3281,9 +3241,7 @@
     "git-nvim": {
       "kind": "runtime",
       "optional": true,
-      "archive": "payload/PLATFORM/runtime/git.tar.bz2",
-      "archive_name": "git.tar.bz2",
-      "install_to": "~/.local",
+      "archive": "payload/PLATFORM/runtime/git.tar.xz",      "archive_name": "git.tar.xz",      "install_to": "~/.local",
       "sentinel": "lib/loadout-git/bin/git",
       "version": "2.43.7",
       "platforms": [
@@ -3562,8 +3520,7 @@
     },
     "modules": {
       "kind": "runtime",
-      "archive": "payload/PLATFORM/runtime/modules.tar.bz2",
-      "version": "5.6.1",
+      "archive": "payload/PLATFORM/runtime/modules.tar.xz",      "version": "5.6.1",
       "platforms": [
         "linux"
       ],
@@ -3597,8 +3554,7 @@
         "toolchain"
       ],
       "optional": true,
-      "archive": "payload/PLATFORM/runtime/rust.tar.bz2",
-      "sentinel": "bin/cargo",
+      "archive": "payload/PLATFORM/runtime/rust.tar.xz",      "sentinel": "bin/cargo",
       "install_to": "~/.local",
       "missing_hint": "Rust toolchain (rustc/cargo) will NOT be installed",
       "description": "Rust toolchain — rustc + cargo + std libraries (offline source build target)"
@@ -3970,8 +3926,7 @@
       "tags": [
         "lsp"
       ],
-      "archive": "payload/PLATFORM/runtime/lua-language-server.tar.bz2",
-      "description": "Lua language server (LSP) — useful for nvim config and Lua tooling",
+      "archive": "payload/PLATFORM/runtime/lua-language-server.tar.xz",      "description": "Lua language server (LSP) — useful for nvim config and Lua tooling",
       "sentinel": "share/lua-language-server/bin/lua-language-server",
       "install_to": "~/.local",
       "remove_before_extract": "share/lua-language-server",
@@ -3994,8 +3949,7 @@
         "libtcl8.6.so",
         "libedit.so.0"
       ],
-      "archive": "payload/PLATFORM/runtime/yosys.tar.bz2",
-      "version": "0.71",
+      "archive": "payload/PLATFORM/runtime/yosys.tar.xz",      "version": "0.71",
       "version_url": "https://github.com/YosysHQ/yosys/releases",
       "platforms": [
         "linux"
@@ -4023,8 +3977,7 @@
       "bins": [
         "sby"
       ],
-      "archive": "payload/PLATFORM/runtime/sby.tar.bz2",
-      "version": "b1a1e98",
+      "archive": "payload/PLATFORM/runtime/sby.tar.xz",      "version": "b1a1e98",
       "version_url": "https://github.com/YosysHQ/sby",
       "pin_reason": "upstream has no tags or releases (only yosys-compat markers, latest yosys-0.47); the commit hash IS the pin (strace-ui precedent). Proven compatible with bundled Yosys 0.68 by the build's prove smoke.",
       "platforms": [
@@ -4096,8 +4049,7 @@
         "vvp",
         "iverilog-vpi"
       ],
-      "archive": "payload/PLATFORM/runtime/iverilog.tar.bz2",
-      "version": "13.0",
+      "archive": "payload/PLATFORM/runtime/iverilog.tar.xz",      "version": "13.0",
       "pin_reason": "upstream release tags spell it 13_0 (underscore); the binary reports 13.0 -- a comparator spelling mismatch, not a version gap",
       "version_url": "https://github.com/steveicarus/iverilog/releases",
       "platforms": [
@@ -4156,9 +4108,7 @@
         "format",
         "toml"
       ],
-      "archive": "payload/PLATFORM/runtime/taplo-schemas.tar.bz2",
-      "archive_name": "taplo-schemas.tar.bz2",
-      "description": "taplo — the TOML toolkit: `taplo lint`, `taplo format` and `taplo lsp stdio` in one static binary. Ships an OFFLINE JSON Schema catalog (49 SchemaStore-upstream schemas covering Cargo.toml, pyproject.toml, ruff/uv/rustfmt/starship and friends); without it taplo's remote catalogs are dead on a farm node and lint silently degrades to grammar-only. bin/taplo is a wrapper that points `lint` at the bundled catalog; any explicit --schema/--no-schema/--default-schema-catalogs wins. Drives envs/nvim/lsp/taplo.lua and envs/helix/languages.toml. Refresh schemas with ./build/update taplo-schemas",
+      "archive": "payload/PLATFORM/runtime/taplo-schemas.tar.xz",      "archive_name": "taplo-schemas.tar.xz",      "description": "taplo — the TOML toolkit: `taplo lint`, `taplo format` and `taplo lsp stdio` in one static binary. Ships an OFFLINE JSON Schema catalog (49 SchemaStore-upstream schemas covering Cargo.toml, pyproject.toml, ruff/uv/rustfmt/starship and friends); without it taplo's remote catalogs are dead on a farm node and lint silently degrades to grammar-only. bin/taplo is a wrapper that points `lint` at the bundled catalog; any explicit --schema/--no-schema/--default-schema-catalogs wins. Drives envs/nvim/lsp/taplo.lua and envs/helix/languages.toml. Refresh schemas with ./build/update taplo-schemas",
       "sentinel": "share/taplo/schemas/catalog.json",
       "install_to": "~/.local",
       "remove_before_extract": "share/taplo/schemas",
@@ -4177,8 +4127,7 @@
       "platforms": [
         "linux"
       ],
-      "archive": "payload/PLATFORM/runtime/valgrind.tar.bz2",
-      "install_to": "~/.local",
+      "archive": "payload/PLATFORM/runtime/valgrind.tar.xz",      "install_to": "~/.local",
       "sentinel": "libexec/valgrind/memcheck-amd64-linux",
       "remove_before_extract": [
         "bin/valgrind",
@@ -4211,9 +4160,7 @@
       "tags": [
         "lsp"
       ],
-      "archive": "payload/PLATFORM/runtime/pyright.tar.bz2",
-      "archive_name": "pyright.tar.bz2",
-      "sentinel": "bin/pyright",
+      "archive": "payload/PLATFORM/runtime/pyright.tar.xz",      "archive_name": "pyright.tar.xz",      "sentinel": "bin/pyright",
       "install_to": "~/.local",
       "missing_hint": "Run: ./build/build-pyright.sh --tag <version>",
       "description": "Python language server (LSP) — type-checking, go-to-def, completions; upstream npm package running directly on loadout's bundled Node.js (no PyPI wrapper, no runtime downloads)"
@@ -4235,9 +4182,7 @@
         "javascript",
         "typescript"
       ],
-      "archive": "payload/PLATFORM/runtime/typescript-language-server.tar.bz2",
-      "archive_name": "typescript-language-server.tar.bz2",
-      "sentinel": "bin/typescript-language-server",
+      "archive": "payload/PLATFORM/runtime/typescript-language-server.tar.xz",      "archive_name": "typescript-language-server.tar.xz",      "sentinel": "bin/typescript-language-server",
       "install_to": "~/.local",
       "missing_hint": "Run: ./build/build-typescript-language-server.sh --tag <version>",
       "description": "TypeScript/JavaScript language server (LSP) — upstream npm package plus bundled TypeScript 6.x running directly on loadout's bundled Node.js (no npm install, no runtime downloads)"
@@ -4260,9 +4205,7 @@
         "yosys",
         "svg"
       ],
-      "archive": "payload/PLATFORM/runtime/netlistsvg.tar.bz2",
-      "archive_name": "netlistsvg.tar.bz2",
-      "sentinel": "bin/netlistsvg",
+      "archive": "payload/PLATFORM/runtime/netlistsvg.tar.xz",      "archive_name": "netlistsvg.tar.xz",      "sentinel": "bin/netlistsvg",
       "install_to": "~/.local",
       "missing_hint": "Run: ./build/build-netlistsvg.sh --tag <version>",
       "description": "Yosys-netlist-to-SVG schematic renderer — upstream npm package plus vendored production deps running directly on loadout's bundled Node.js (no npm install, no runtime downloads)"
