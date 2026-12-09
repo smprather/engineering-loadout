@@ -27,10 +27,10 @@
 #     -std=gnu++20, which both addons' binding.gyp requests)
 #   rpm2cpio + cpio (unpack the EL8 rpm closure)
 #   patchelf (stamp RPATH on the co-located libs)
-#   bunzip2, tar, curl, python3
+#   xz, tar, curl, python3
 #
 # PAYLOAD SHAPE
-#   payload/<plat>/runtime/marktext.tar.bz2   (auto-chunked by
+#   payload/<plat>/runtime/marktext.tar.xz   (auto-chunked by
 #   strip-all-elf-binaries into .part-NNN shards)
 #     ./bin/marktext              wrapper (prefix-derived; gui-wrapper-env +
 #                                 gtk3-launcher-env blocks inlined)
@@ -145,7 +145,7 @@ echo "    repo:     $REPO"
 echo "    runtime:  $RUNTIME_DIR"
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "ERROR: missing tool: $1" >&2; exit 1; }; }
-need tar; need bunzip2; need curl; need python3
+need tar; need xz; need curl; need python3
 need rpm2cpio; need cpio
 
 # --- 0. work area ----------------------------------------------------------
@@ -222,12 +222,12 @@ fi
 echo "==> Staging the payload node + python for node-gyp ..."
 PLIBS="$WORK/plibs"
 mkdir -p "$PLIBS" "$WORK/node"
-for f in "$PLATFORM_DIR"/lib64/*.bz2; do
+for f in "$PLATFORM_DIR"/lib64/*.xz; do
     case "$f" in *.part-*) continue ;; esac
-    bunzip2 -c "$f" > "$PLIBS/$(basename "$f" .bz2)" 2>/dev/null || true
+    xz -dc "$f" > "$PLIBS/$(basename "$f" .xz)" 2>/dev/null || true
 done
-tar xjf "$PLATFORM_DIR"/runtime/node.tar.bz2 -C "$WORK/node" --strip-components=1 2>/dev/null \
-  || tar xjf "$PLATFORM_DIR"/runtime/node.tar.bz2 -C "$WORK/node" 2>/dev/null
+tar xJf "$PLATFORM_DIR"/runtime/node.tar.xz -C "$WORK/node" --strip-components=1 2>/dev/null \
+  || tar xJf "$PLATFORM_DIR"/runtime/node.tar.xz -C "$WORK/node" 2>/dev/null
 NODE_BIN=$(find "$WORK/node" -maxdepth 3 -name node -type f | head -1)
 [ -n "$NODE_BIN" ] || { echo "ERROR: node not found in the payload archive" >&2; exit 1; }
 NPM_CLI=$(find "$WORK/node" -maxdepth 6 -path '*npm/bin/npm-cli.js' | head -1)
@@ -238,7 +238,7 @@ echo "    node: $("$NODE_BIN" --version)"
 PY314="$REPO/.loadout-bootstrap/bin/python3.15"
 if [ ! -x "$PY314" ]; then
     mkdir -p "$REPO/.loadout-bootstrap"
-    tar xjf "$PLATFORM_DIR"/portable-python-*.tar.bz2 -C "$REPO/.loadout-bootstrap" 2>/dev/null || true
+    tar xJf "$PLATFORM_DIR"/portable-python-*.tar.xz -C "$REPO/.loadout-bootstrap" 2>/dev/null || true
     PY314=$(find "$REPO/.loadout-bootstrap" -maxdepth 4 -name 'python3.15' -type f | head -1)
 fi
 if [ ! -x "$PY314" ]; then
@@ -510,15 +510,15 @@ mkdir -p "$VERIFY_HOME"
 # the artifact we are shipping.
 VERIFY_LIB64="$WORK/verify-lib64"
 mkdir -p "$VERIFY_LIB64"
-for f in "$PLATFORM_DIR"/lib64/*.bz2; do
+for f in "$PLATFORM_DIR"/lib64/*.xz; do
     case "$f" in *.part-*) continue ;; esac
-    bunzip2 -c "$f" > "$VERIFY_LIB64/$(basename "$f" .bz2)" 2>/dev/null || true
+    xz -dc "$f" > "$VERIFY_LIB64/$(basename "$f" .xz)" 2>/dev/null || true
 done
-cat "$PLATFORM_DIR"/runtime/mesa3d_libs.tar.bz2.part-* 2>/dev/null \
-    | tar xjf - -C "$WORK/mesa-verify" 2>/dev/null || {
+cat "$PLATFORM_DIR"/runtime/mesa3d_libs.tar.xz.part-* 2>/dev/null \
+    | tar xJf - -C "$WORK/mesa-verify" 2>/dev/null || {
         mkdir -p "$WORK/mesa-verify"
-        cat "$PLATFORM_DIR"/runtime/mesa3d_libs.tar.bz2.part-* 2>/dev/null \
-            | tar xjf - -C "$WORK/mesa-verify" 2>/dev/null || true
+        cat "$PLATFORM_DIR"/runtime/mesa3d_libs.tar.xz.part-* 2>/dev/null \
+            | tar xJf - -C "$WORK/mesa-verify" 2>/dev/null || true
     }
 if [ -d "$WORK/mesa-verify/lib64" ]; then
     for f in "$WORK/mesa-verify/lib64"/*.so*; do
@@ -673,11 +673,11 @@ fi
 
 # --- 11. package ---------------------------------------------------------
 echo "==> Packaging ..."
-ARCHIVE="$RUNTIME_DIR/marktext.tar.bz2"
+ARCHIVE="$RUNTIME_DIR/marktext.tar.xz"
 # Wipe stale shards first so strip-all-elf-binaries' chunker cannot leave a
 # mixed-generation set behind.
 rm -f "$ARCHIVE" "$ARCHIVE".part-*
-tar cjf "$ARCHIVE" -C "$STAGE" .
+tar cJf "$ARCHIVE" -C "$STAGE" .
 echo "  Wrote: $ARCHIVE ($(wc -c < "$ARCHIVE" | tr -d ' ') bytes)"
 
 # --- 12. registry --------------------------------------------------------

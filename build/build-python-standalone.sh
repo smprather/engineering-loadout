@@ -6,7 +6,7 @@
 # x86_64-unknown-linux-gnu -- the same builds uv itself downloads. They are
 # NOT built through the portable-python PGO/LTO/BOLT pipeline (hours per
 # version, no benefit for a secondary interpreter). The archive ships as
-#   payload/el8.x86_64.glibc2p28/runtime/python-<minor>.tar.bz2
+#   payload/el8.x86_64.glibc2p28/runtime/python-<minor>.tar.xz
 # and the generic runtime-archive installer extracts it to
 #   <prefix>/opt/python/<minor>
 # (packages.json install_to), so patch updates land in place and every venv
@@ -17,7 +17,7 @@
 #       --tag 20261026 --version 3.12.16'
 #
 # The build is run inside build/build-shell even though it compiles nothing:
-# repacking the archive is payload-mutating, and the EL8 bzip2 round-trip is
+# repacking the archive is payload-mutating, and the EL8 xz round-trip is
 # part of the reproducibility contract (AGENTS.md, Build Machine Mandate).
 #
 # What it does:
@@ -84,14 +84,14 @@ loadout_require_tag "$tag" "build-python-standalone.sh" "$RELEASES_URL"
 if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
     die "--version must be an exact X.Y.Z release, got '$version'"
 fi
-loadout_require_cmds curl sha256sum tar bzip2 readelf grep sort cut awk
+loadout_require_cmds curl sha256sum tar xz readelf grep sort cut awk
 
 minor=$(printf '%s\n' "$version" | cut -d. -f1-2)
 pkg="python-$minor"
 asset="cpython-$version+$tag-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
 asset_url="$RELEASES_URL/download/$tag/$asset"
 sums_url="$RELEASES_URL/download/$tag/SHA256SUMS"
-out="$RUNTIME_DIR/$pkg.tar.bz2"
+out="$RUNTIME_DIR/$pkg.tar.xz"
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/loadout-pbs-$pkg.XXXXXX")
 cleanup() {
@@ -153,7 +153,7 @@ rm -f "$out"
 items="bin include lib share LOADOUT_BUILD"
 [ -f "$tree/BUILD" ] && items="$items BUILD"
 # shellcheck disable=SC2086  # items is a deliberate word list
-tar -C "$tree" -cjf "$out" $items || die "cannot write $out"
+tar -C "$tree" -cJf "$out" $items || die "cannot write $out"
 
 loadout_stamp_version "$pkg" "$version"
 echo "    archive $(stat -c%s "$out") bytes sha256 $(sha256sum "$out" | cut -d' ' -f1)"

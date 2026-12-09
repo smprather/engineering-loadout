@@ -2,7 +2,7 @@
 # Build strace from source for el8.x86_64.glibc2p28.
 #
 # Produces:
-#   payload/el8.x86_64.glibc2p28/bin/strace.bz2
+#   payload/el8.x86_64.glibc2p28/bin/strace.xz
 #
 # WHY THIS EXISTS. EL8 ships strace 5.18 (2022) with stale syscall decode
 # tables; farm nodes run much newer kernels (6.x), where old strace prints
@@ -88,9 +88,9 @@ PATCHELF="$HOME/.local/bin/patchelf"
 [ -x "$PATCHELF" ] || PATCHELF="$(command -v patchelf || true)"
 [ -n "$PATCHELF" ] || { echo "ERROR: patchelf not found" >&2; exit 1; }
 
-BZIP2="$(command -v bzip2 || true)"
-[ -x "$HOME/.local/bin/bzip2" ] && BZIP2="$HOME/.local/bin/bzip2"
-[ -n "$BZIP2" ] || { echo "ERROR: bzip2 not found" >&2; exit 1; }
+XZ="$(command -v xz || true)"
+[ -x "$HOME/.local/bin/xz" ] && XZ="$HOME/.local/bin/xz"
+[ -n "$XZ" ] || { echo "ERROR: xz not found" >&2; exit 1; }
 
 WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/build-strace-XXXXXX")
 INST_DIR="/tmp/loadout-strace-instdir-${TAG}"
@@ -168,7 +168,7 @@ esac
 # unclaimed stem.
 # ---------------------------------------------------------------------------
 echo "==> Checking NEEDED closure ..."
-ALLOW_BUNDLED=$(cd "$LIB_DIR" && for f in *.bz2; do echo "${f%.bz2}"; done | sort -u)
+ALLOW_BUNDLED=$(cd "$LIB_DIR" && for f in *.xz; do echo "${f%.xz}"; done | sort -u)
 NEVER_BUNDLE="libc.so.6 libm.so.6 libpthread.so.0 libdl.so.2 librt.so.1 libstdc++.so.6 libgcc_s.so.1"
 
 NEEDED=$(readelf -d "$STRACE_BIN" | sed -n 's/.*NEEDED.*\[\(.*\)\]/\1/p')
@@ -204,25 +204,25 @@ case "${MAX_GLIBC:-GLIBC_2.0}" in
 esac
 
 # ---------------------------------------------------------------------------
-# Package: strip -> patchelf RPATH -> bzip2. Order is load-bearing: NEVER
+# Package: strip -> patchelf RPATH -> xz. Order is load-bearing: NEVER
 # strip after patchelf (see AGENTS.md).
 # ---------------------------------------------------------------------------
-echo "==> Packaging (strip -> patchelf -> bzip2) ..."
+echo "==> Packaging (strip -> patchelf -> xz -6 -T1) ..."
 WORK_ART="$WORK_DIR/strace"
 cp "$STRACE_BIN" "$WORK_ART"
 strip "$WORK_ART"
 # shellcheck disable=SC2016  # $ORIGIN is an ld.so token, not a shell var
 "$PATCHELF" --set-rpath '$ORIGIN/../lib64' "$WORK_ART"
-"$BZIP2" -kf "$WORK_ART"
-cp "${WORK_ART}.bz2" "$BIN_DIR/strace.bz2"
-chmod 644 "$BIN_DIR/strace.bz2"
-echo "  staged: $BIN_DIR/strace.bz2 ($(du -h "$BIN_DIR/strace.bz2" | cut -f1))"
+"$XZ" -6 -T1 -kf "$WORK_ART"
+cp "${WORK_ART}.xz" "$BIN_DIR/strace.xz"
+chmod 644 "$BIN_DIR/strace.xz"
+echo "  staged: $BIN_DIR/strace.xz ($(du -h "$BIN_DIR/strace.xz" | cut -f1))"
 
 echo ""
 echo "Done."
 echo ""
 echo "Produced:"
-echo "  $BIN_DIR/strace.bz2"
+echo "  $BIN_DIR/strace.xz"
 echo ""
 echo "Next:"
 echo "  ./build/strip-all-elf-binaries"

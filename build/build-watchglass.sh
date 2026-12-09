@@ -21,7 +21,7 @@
 #
 # The build image has no `uv`; extract the payload's, as with tmux-path-store:
 #   build/build-shell sh -c 'mkdir -p /tmp/uvbin \
-#       && bzip2 -dc payload/el8.x86_64.glibc2p28/bin/uv.bin.bz2 >/tmp/uvbin/uv \
+#       && xz -dc payload/el8.x86_64.glibc2p28/bin/uv.bin.xz >/tmp/uvbin/uv \
 #       && chmod +x /tmp/uvbin/uv \
 #       && PATH=/tmp/uvbin:$PATH build/build-watchglass.sh --tag v2026.11.3'
 

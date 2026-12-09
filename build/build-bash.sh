@@ -104,9 +104,9 @@ echo "Built: $(./bash --version | head -1)"
 strip bash
 "$PATCHELF" --set-rpath '$ORIGIN/../lib64:$ORIGIN/../lib' bash
 echo "NEEDED:"; readelf -d bash | grep NEEDED
-bzip2 -kf bash
-cp bash.bz2 "$BIN_DIR/bash.bz2"
-chmod 644 "$BIN_DIR/bash.bz2"
+xz -6 -T1 -kf bash
+cp bash.xz "$BIN_DIR/bash.xz"
+chmod 644 "$BIN_DIR/bash.xz"
 
 # Stamp packages.json (key-anchored to the bash package, NOT a bare "bash" which
 # also appears in depends/recommends lists).
@@ -126,4 +126,4 @@ echo "Running strip-all-elf-binaries ..."
 
 MAXG="$(readelf -V bash 2>/dev/null | grep -oE 'GLIBC_[0-9]+\.[0-9]+' | sort -V | tail -1)"
 echo "Max glibc symbol: $MAXG (target <= GLIBC_2.28)"
-echo "Installed: $BIN_DIR/bash.bz2  (bash ${ver})"
+echo "Installed: $BIN_DIR/bash.xz  (bash ${ver})"

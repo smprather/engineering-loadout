@@ -49,16 +49,16 @@ fi
 # directory" -- which is how build-klayout.sh's final strip step failed on
 # 2026-10-21.
 #
-# The bootstrap tree is extracted from payload/<platform>/portable-python-*.tar.bz2
+# The bootstrap tree is extracted from payload/<platform>/portable-python-*.tar.xz
 # by the `loadout` shim (offline, no dnf package needed). If it is not there
 # yet, create it here -- the extraction is the shim's cold-bootstrap path.
 BOOT="$REPO/.loadout-bootstrap"
 if [ ! -x "$BOOT/bin/python3.15" ]; then
-    archive=$(ls "$REPO"/payload/*/portable-python-*.tar.bz2 2>/dev/null | head -1)
+    archive=$(ls "$REPO"/payload/*/portable-python-*.tar.xz 2>/dev/null | head -1)
     if [ -n "$archive" ]; then
-        archive_root=$(basename "$archive" .tar.bz2)
+        archive_root=$(basename "$archive" .tar.xz)
         mkdir -p "$BOOT"
-        bzip2 -dc "$archive" | tar xf - -C "$BOOT" --strip-components=2 "$archive_root/local"
+        xz -dc "$archive" | tar xf - -C "$BOOT" --strip-components=2 "$archive_root/local"
     fi
 fi
 if [ -x "$BOOT/bin/python3.15" ]; then

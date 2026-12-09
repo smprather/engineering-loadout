@@ -297,18 +297,18 @@ for b in $EXPECTED_BINS; do
     case " $ELF_BINS " in
         *" $b "*) strip "$PKG_DIR/$b" ;;
     esac
-    bzip2 -kf "$PKG_DIR/$b"
-    cp "$PKG_DIR/$b.bz2" "$BIN_DIR/$b.bz2"
+    xz -6 -T1 -kf "$PKG_DIR/$b"
+    cp "$PKG_DIR/$b.xz" "$BIN_DIR/$b.xz"
 done
-echo "  Wrote $NUM_BINS *.bz2 to $BIN_DIR"
+echo "  Wrote $NUM_BINS *.xz to $BIN_DIR"
 
 echo "==> Packaging verilator runtime (include tree, shims, examples, man, .pc) ..."
-tar cjf "$RUNTIME_DIR/verilator.tar.bz2" \
+tar cJf "$RUNTIME_DIR/verilator.tar.xz" \
     -C "$INST_DIR" \
     "./share/verilator" \
     "./share/man" \
     "./share/pkgconfig"
-echo "  Wrote: $RUNTIME_DIR/verilator.tar.bz2 ($(wc -c < "$RUNTIME_DIR/verilator.tar.bz2" | tr -d ' ') bytes)"
+echo "  Wrote: $RUNTIME_DIR/verilator.tar.xz ($(wc -c < "$RUNTIME_DIR/verilator.tar.xz" | tr -d ' ') bytes)"
 
 echo "==> Updating packages.json ..."
 python3 -c "
@@ -334,8 +334,8 @@ echo ""
 echo "Done."
 echo ""
 echo "Produced:"
-for b in $EXPECTED_BINS; do echo "  $BIN_DIR/$b.bz2"; done
-echo "  $RUNTIME_DIR/verilator.tar.bz2"
+for b in $EXPECTED_BINS; do echo "  $BIN_DIR/$b.xz"; done
+echo "  $RUNTIME_DIR/verilator.tar.xz"
 echo ""
 echo "Reminders:"
 echo "  - ./loadout completion bash > envs/bash/global/completions/loadout.bash"
@@ -343,6 +343,6 @@ echo "  - build/gen-content-manifest"
 echo "  - build/ADDING_BINARIES.md note is MANDATORY"
 echo ""
 echo "Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/ payload/el8.x86_64.glibc2p28/runtime/verilator.tar.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/ payload/el8.x86_64.glibc2p28/runtime/verilator.tar.xz \\"
 echo "          .strip-manifest .content-manifest payload/packages.json build/build-verilator.sh"
 echo "  git commit -m 'feat(payload): verilator ${VERSION} EL8 source build'"

@@ -8,7 +8,7 @@ Usage:
     ./import-nodejs ~/.nvm/versions/node/v26.2.0  # use already-installed nvm dir
 
 The output archive is placed at:
-    <repo>/payload/<platform>/runtime/node.tar.bz2
+    <repo>/payload/<platform>/runtime/node.tar.xz
 
 Platform auto-detection:
   arch: uname -m
@@ -528,7 +528,7 @@ def main(node_dir, tag, platform_override, dry_run, allow_downgrade):
     # Locate repo root (script lives at build/)
     script_dir = os.path.dirname(os.path.abspath(__file__))
     repo_dir = os.path.dirname(script_dir)
-    dest_archive = os.path.join(repo_dir, "payload", platform, "runtime", "node.tar.bz2")
+    dest_archive = os.path.join(repo_dir, "payload", platform, "runtime", "node.tar.xz")
     packages_json = os.path.join(repo_dir, "payload", "packages.json")
 
     print(f"archive      : {dest_archive}")
@@ -539,7 +539,7 @@ def main(node_dir, tag, platform_override, dry_run, allow_downgrade):
     # whatever this box happens to have rather than the newest release. On
     # 2026-08-16 that silently replaced the bundled 26.7.0 with a local 26.2.0.
     # build/update also checks for this, but only AFTER the importer has
-    # rewritten node.tar.bz2 and stamped packages.json, so its error arrived
+    # rewritten node.tar.xz and stamped packages.json, so its error arrived
     # with the tree already poisoned and the manifests re-pinned to the
     # downgrade. The check belongs here, at the first point where the version
     # is known and nothing has been written yet.
@@ -571,7 +571,7 @@ def main(node_dir, tag, platform_override, dry_run, allow_downgrade):
         os.makedirs(os.path.dirname(dest_archive), exist_ok=True)
         tmp_archive = dest_archive + ".tmp"
         try:
-            with tarfile.open(tmp_archive, "w:bz2") as tf:
+            with tarfile.open(tmp_archive, "w:xz") as tf:
                 # Add contents of bundle_dir with ./ prefix
                 for top in ("bin", "lib"):
                     top_path = os.path.join(bundle_dir, top)
@@ -593,7 +593,7 @@ def main(node_dir, tag, platform_override, dry_run, allow_downgrade):
     print()
     print("Next steps:")
     print("  ./build/strip-all-elf-binaries")
-    print(f"  git add payload/{platform}/runtime/node.tar.bz2 payload/packages.json .strip-manifest")
+    print(f"  git add payload/{platform}/runtime/node.tar.xz payload/packages.json .strip-manifest")
     print("  git commit")
 
 

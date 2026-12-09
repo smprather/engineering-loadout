@@ -56,7 +56,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 loadout_require_tag "$tag" "$0" "$RELEASES_URL" "v0.26.12"
-loadout_require_cmds git cargo patchelf readelf strip bzip2
+loadout_require_cmds git cargo patchelf readelf strip xz
 
 case "$tag" in
     v*) ;;

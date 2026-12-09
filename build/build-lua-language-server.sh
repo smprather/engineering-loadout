@@ -14,8 +14,8 @@
 # node, which is exactly how tree-sitter and bottom got rejected.
 #
 # PACKAGING SHAPE (two artifacts, and they must stay in sync):
-#   bin/lua-language-server.bz2       POSIX-sh wrapper
-#   runtime/lua-language-server.tar.bz2   ./share/lua-language-server/ tree
+#   bin/lua-language-server.xz       POSIX-sh wrapper
+#   runtime/lua-language-server.tar.xz   ./share/lua-language-server/ tree
 # The server is not a lone binary -- it needs main.lua, meta/, script/ and
 # locale/ beside it and resolves them relative to its own path, so the real ELF
 # lives inside the share tree and the wrapper execs it from there.
@@ -57,7 +57,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 loadout_require_tag "$tag" "$0" "$RELEASES_URL" "3.19.0"
-loadout_require_cmds curl tar bzip2 patchelf readelf
+loadout_require_cmds curl tar xz patchelf readelf
 
 case "$tag" in
     v*)
@@ -136,11 +136,11 @@ chmod 755 "$workdir/wrapper"
 
 echo "Packaging ..."
 mkdir -p "$PLATFORM_DIR/bin" "$PLATFORM_DIR/runtime"
-tar cjf "$PLATFORM_DIR/runtime/$PKG.tar.bz2" -C "$stage" ./share
-echo "  runtime/$PKG.tar.bz2"
-bzip2 -c "$workdir/wrapper" > "$PLATFORM_DIR/bin/$PKG.bz2"
-chmod 644 "$PLATFORM_DIR/bin/$PKG.bz2"
-echo "  bin/$PKG.bz2 (wrapper)"
+tar cJf "$PLATFORM_DIR/runtime/$PKG.tar.xz" -C "$stage" ./share
+echo "  runtime/$PKG.tar.xz"
+xz -6 -T1 -c "$workdir/wrapper" > "$PLATFORM_DIR/bin/$PKG.xz"
+chmod 644 "$PLATFORM_DIR/bin/$PKG.xz"
+echo "  bin/$PKG.xz (wrapper)"
 
 loadout_stamp_version "$PKG" "$tag"
 

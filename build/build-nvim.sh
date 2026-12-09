@@ -142,9 +142,9 @@ WORK="/tmp/nvim_work_${tag}"
 cp "$INSTALL_PREFIX/bin/nvim" "$WORK"
 strip "$WORK"
 "$PATCHELF" --set-rpath '$ORIGIN/../lib64:$ORIGIN/../lib' "$WORK"
-bzip2 -kf "$WORK"
-cp "${WORK}.bz2" "$BIN_DIR/nvim.bz2"
-rm -f "$WORK" "${WORK}.bz2"
+xz -6 -T1 -kf "$WORK"
+cp "${WORK}.xz" "$BIN_DIR/nvim.xz"
+rm -f "$WORK" "${WORK}.xz"
 
 echo "Packaging runtime..."
 RUNTIME_SRC="$INSTALL_PREFIX/share/nvim"
@@ -152,13 +152,13 @@ RUNTIME_SRC="$INSTALL_PREFIX/share/nvim"
     echo "ERROR: runtime/filetype.lua not found in $RUNTIME_SRC" >&2
     exit 1
 }
-tar -cjf /tmp/nvim_runtime_"${tag}".tar.bz2 -C "$RUNTIME_SRC" ./runtime
-cp /tmp/nvim_runtime_"${tag}".tar.bz2 "$RUNTIME_DIR/nvim.tar.bz2"
-rm -f /tmp/nvim_runtime_"${tag}".tar.bz2
+tar -cJf /tmp/nvim_runtime_"${tag}".tar.xz -C "$RUNTIME_SRC" ./runtime
+cp /tmp/nvim_runtime_"${tag}".tar.xz "$RUNTIME_DIR/nvim.tar.xz"
+rm -f /tmp/nvim_runtime_"${tag}".tar.xz
 
 echo ""
-echo "Installed: $BIN_DIR/nvim.bz2"
-echo "Runtime:   $RUNTIME_DIR/nvim.tar.bz2"
+echo "Installed: $BIN_DIR/nvim.xz"
+echo "Runtime:   $RUNTIME_DIR/nvim.tar.xz"
 echo ""
 
 # -- glibc check --------------------------------------------------------------
@@ -199,7 +199,7 @@ echo "Running strip-all-elf-binaries..."
 
 echo ""
 echo "Done. Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/nvim.bz2 \\"
-echo "          payload/el8.x86_64.glibc2p28/runtime/nvim.tar.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/nvim.xz \\"
+echo "          payload/el8.x86_64.glibc2p28/runtime/nvim.tar.xz \\"
 echo "          .strip-manifest payload/packages.json"
 echo "  git commit -m 'feat(payload): nvim ${ver} stable EL8 source build'"

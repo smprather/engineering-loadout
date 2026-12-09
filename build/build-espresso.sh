@@ -14,7 +14,7 @@
 # and will not move.
 #
 # Pure C, links libc ONLY (glibc floor GLIBC_2.7, far under EL8's 2.28), so there is
-# nothing to bundle and no patchelf/RPATH -- just build -> strip -> bzip2.
+# nothing to bundle and no patchelf/RPATH -- just build -> strip -> xz.
 #
 # Usage (run from any directory):
 #   /path/to/build-espresso.sh --tag v1.1.1
@@ -43,7 +43,7 @@ if [ -z "$tag" ]; then
 fi
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "missing required command: $1" >&2; exit 1; }; }
-need git; need make; need cc; need strip; need bzip2
+need git; need make; need cc; need strip; need xz
 
 SRCDIR="/tmp/espresso-${tag}"
 rm -rf "$SRCDIR"
@@ -72,13 +72,13 @@ echo "Max glibc symbol: $(readelf -V "$BIN" 2>/dev/null | grep -oE 'GLIBC_[0-9.]
 WORK="/tmp/espresso_work_${tag}"
 cp "$BIN" "$WORK"
 strip "$WORK"
-bzip2 -kf "$WORK"
-cp "${WORK}.bz2" "$BIN_DIR/espresso.bz2"
-rm -f "$WORK" "${WORK}.bz2"
-echo "Installed: $BIN_DIR/espresso.bz2"
+xz -6 -T1 -kf "$WORK"
+cp "${WORK}.xz" "$BIN_DIR/espresso.xz"
+rm -f "$WORK" "${WORK}.xz"
+echo "Installed: $BIN_DIR/espresso.xz"
 
 echo ""
 echo "Next:"
 echo "  $REPO/build/strip-all-elf-binaries && $REPO/build/gen-content-manifest"
 echo "  $REPO/loadout completion bash > $REPO/envs/bash/global/completions/loadout.bash"
-echo "  git add $BIN_DIR/espresso.bz2 $REPO/payload/packages.json"
+echo "  git add $BIN_DIR/espresso.xz $REPO/payload/packages.json"

@@ -194,15 +194,15 @@ case "$MAX_GLIBC" in
     *) echo "  WARNING: $MAX_GLIBC > GLIBC_2.28" >&2 ;;
 esac
 
-echo "==> Packaging (strip -> patchelf -> bzip2) ..."
+echo "==> Packaging (strip -> patchelf -> xz -6 -T1) ..."
 WORK_BIN="$WORK_DIR/flameshot"
 cp "$FLAMESHOT_BIN" "$WORK_BIN"
 strip "$WORK_BIN"
 patchelf --set-rpath '$ORIGIN/../lib64' "$WORK_BIN"
-bzip2 -kf "$WORK_BIN"
-cp "${WORK_BIN}.bz2" "$BIN_DIR/flameshot.bz2"
-chmod 644 "$BIN_DIR/flameshot.bz2"
-echo "  -> $BIN_DIR/flameshot.bz2"
+xz -6 -T1 -kf "$WORK_BIN"
+cp "${WORK_BIN}.xz" "$BIN_DIR/flameshot.xz"
+chmod 644 "$BIN_DIR/flameshot.xz"
+echo "  -> $BIN_DIR/flameshot.xz"
 
 echo "==> Updating packages.json ..."
 python3 -c "
@@ -222,5 +222,5 @@ echo "==> Running strip-all-elf-binaries ..."
 "$REPO/build/strip-all-elf-binaries"
 
 echo ""
-echo "Done. Produced: $BIN_DIR/flameshot.bz2 (flameshot ${VERSION}, Qt5, glibc ${MAX_GLIBC})"
+echo "Done. Produced: $BIN_DIR/flameshot.xz (flameshot ${VERSION}, Qt5, glibc ${MAX_GLIBC})"
 echo "Install: ./loadout install gui_libs flameshot"

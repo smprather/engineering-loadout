@@ -11,7 +11,7 @@
 #
 # Each tool gets its own configure flags because they genuinely differ; what is
 # shared is the packaging contract every loadout binary must satisfy:
-#   strip -> patchelf RPATH '$ORIGIN/../lib64:$ORIGIN/../lib' -> bzip2
+#   strip -> patchelf RPATH '$ORIGIN/../lib64:$ORIGIN/../lib' -> xz
 #   plus a hard check that the result needs nothing newer than EL8's glibc 2.28.
 #
 # Usage (run from any directory):
@@ -150,9 +150,9 @@ esac
 echo "    max glibc symbol: ${MAXG:-none}"
 echo "    NEEDED: $(objdump -p "$STAGE/out" | awk '/NEEDED/ {printf "%s ", $2}')"
 
-bzip2 -kf "$STAGE/out"
-cp "$STAGE/out.bz2" "$BIN_DIR/$TOOL.bz2"
-chmod 644 "$BIN_DIR/$TOOL.bz2"
+xz -6 -T1 -kf "$STAGE/out"
+cp "$STAGE/out.xz" "$BIN_DIR/$TOOL.xz"
+chmod 644 "$BIN_DIR/$TOOL.xz"
 if [ "$TOOL" = "yara" ]; then
     printf '%s\n' "$TAG" > "$BIN_DIR/version.txt"
 fi
@@ -252,11 +252,11 @@ if [ "$TOOL" = "nethogs" ]; then
     cp "$PCAP_LIB" "$PCAP_TMP/pcap-stripped"
     /usr/bin/strip "$PCAP_TMP/pcap-stripped"
     "$PATCHELF" --set-rpath '$ORIGIN' "$PCAP_TMP/pcap-stripped"
-    bzip2 -kf "$PCAP_TMP/pcap-stripped"
-    cp "$PCAP_TMP/pcap-stripped.bz2" "$LIB_DIR/$PCAP_SO.bz2"
-    chmod 644 "$LIB_DIR/$PCAP_SO.bz2"
+    xz -6 -T1 -kf "$PCAP_TMP/pcap-stripped"
+    cp "$PCAP_TMP/pcap-stripped.xz" "$LIB_DIR/$PCAP_SO.xz"
+    chmod 644 "$LIB_DIR/$PCAP_SO.xz"
     rm -rf "$PCAP_TMP"
-    echo "Staged: payload/el8.x86_64.glibc2p28/lib64/$PCAP_SO.bz2"
+    echo "Staged: payload/el8.x86_64.glibc2p28/lib64/$PCAP_SO.xz"
 fi
 
 python3 - "$REPO/payload/packages.json" "$TOOL" "${TAG#v}" <<'PYEOF'
@@ -271,4 +271,4 @@ open(path, "w").write(raw)
 print("    packages.json: %s -> %s" % (pkg, version))
 PYEOF
 
-echo "Staged: payload/el8.x86_64.glibc2p28/bin/$TOOL.bz2"
+echo "Staged: payload/el8.x86_64.glibc2p28/bin/$TOOL.xz"

@@ -28,7 +28,7 @@
 #     and is only importable through `backend-path`.
 # `setup.py bdist_wheel` sidesteps both, which is why it is the recipe below.
 #
-# USAGE (inside the EL8 build container -- it owns the bzip2/wheelhouse rules):
+# USAGE (inside the EL8 build container -- it owns the xz/wheelhouse rules):
 #   build/build-shell build/build-pyyaml.sh --version 6.0.3
 #   build/build-shell build/build-pyyaml.sh --version 6.0.3 --sdist /cache/PyYAML-6.0.3.tar.gz
 #

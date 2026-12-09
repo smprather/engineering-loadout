@@ -415,19 +415,19 @@ fi
 # -- package: bin launcher + runtime archive (gtkwave/expect layout) ---------
 echo "==> Packaging ..."
 cp "$STAGE/bin/xschem" "$WORK_DIR/xschem.launcher"
-bzip2 -kf "$WORK_DIR/xschem.launcher"
-cp "$WORK_DIR/xschem.launcher.bz2" "$BIN_DIR/xschem.bz2"
+xz -6 -T1 -kf "$WORK_DIR/xschem.launcher"
+cp "$WORK_DIR/xschem.launcher.xz" "$BIN_DIR/xschem.xz"
 
 # Runtime archive: private Tcl/Tk + real ELF + share tree. Prune the doc trees
 # already removed from the stage (defence in depth) and the .1 man page stays.
-tar cjf "$RUNTIME_DIR/xschem.tar.bz2" \
+tar cJf "$RUNTIME_DIR/xschem.tar.xz" \
     -C "$STAGE" \
     ./lib/xschem \
     ./share/xschem \
     ./share/doc/xschem \
     ./share/man
-echo "  Wrote $BIN_DIR/xschem.bz2"
-echo "  Wrote $RUNTIME_DIR/xschem.tar.bz2 ($(wc -c < "$RUNTIME_DIR/xschem.tar.bz2" | tr -d ' ') bytes)"
+echo "  Wrote $BIN_DIR/xschem.xz"
+echo "  Wrote $RUNTIME_DIR/xschem.tar.xz ($(wc -c < "$RUNTIME_DIR/xschem.tar.xz" | tr -d ' ') bytes)"
 
 # -- stamp the registry version ----------------------------------------------
 python3 -c "
@@ -460,8 +460,8 @@ done
 
 echo ""
 echo "Done. Produced:"
-echo "  $BIN_DIR/xschem.bz2"
-echo "  $RUNTIME_DIR/xschem.tar.bz2"
+echo "  $BIN_DIR/xschem.xz"
+echo "  $RUNTIME_DIR/xschem.tar.xz"
 echo ""
 echo "Reminders:"
 echo "  - ./build/strip-all-elf-binaries already ran; regen sizes+manifest if needed:"

@@ -2,9 +2,9 @@
 # Build Tk from source for el8.x86_64.glibc2p28.
 #
 # Produces:
-#   payload/el8.x86_64.glibc2p28/bin/wish.bz2
-#   payload/el8.x86_64.glibc2p28/lib64/libtcl9tk9.0.so.bz2
-#   payload/el8.x86_64.glibc2p28/runtime/tk.tar.bz2 (lib/tk9.0 script tree)
+#   payload/el8.x86_64.glibc2p28/bin/wish.xz
+#   payload/el8.x86_64.glibc2p28/lib64/libtcl9tk9.0.so.xz
+#   payload/el8.x86_64.glibc2p28/runtime/tk.tar.xz (lib/tk9.0 script tree)
 #
 # Tcl must already be built by build-tcl.sh so tclConfig.sh, tcl.h, and
 # libtcl9.0.so exist under /tmp/loadout-tcl-instdir-<version>.
@@ -26,7 +26,7 @@
 # the shipped file still has .symtab plus a zip EOCD. Nevertheless the
 # embedded zipfs copy does not mount on a deployed host, so Tk cannot find
 # tk.tcl ("Can't find a usable tk.tcl") -- hence the Tk script tree is also
-# packaged as runtime/tk.tar.bz2 and installed to <prefix>/lib/tk9.0, where
+# packaged as runtime/tk.tar.xz and installed to <prefix>/lib/tk9.0, where
 # Tk's own library search finds it. The zipfs proof below still guards the
 # embedded copy; the archive is what makes wish work on a deployed host.
 #
@@ -205,8 +205,8 @@ WORK_BIN="$WORK_DIR/wish"
 cp "$WISH_BIN" "$WORK_BIN"
 strip "$WORK_BIN"
 "$PATCHELF" --set-rpath '$ORIGIN/../lib64' "$WORK_BIN"
-bzip2 -kf "$WORK_BIN"
-cp "${WORK_BIN}.bz2" "$BIN_DIR/wish.bz2"
+xz -6 -T1 -kf "$WORK_BIN"
+cp "${WORK_BIN}.xz" "$BIN_DIR/wish.xz"
 
 echo "==> Packaging shared library ..."
 # NEVER patchelf/strip this library: Tk 9.x appends its script library as a
@@ -222,8 +222,8 @@ if readelf -d "$WORK_LIB" | grep -qE 'RPATH|RUNPATH'; then
     echo "ERROR: ${TKLIB_NAME} carries RPATH/RUNPATH -- zipfs offset would break" >&2
     exit 1
 fi
-bzip2 -kf "$WORK_LIB"
-cp "${WORK_LIB}.bz2" "$LIB_DIR/${TKLIB_NAME}.bz2"
+xz -6 -T1 -kf "$WORK_LIB"
+cp "${WORK_LIB}.xz" "$LIB_DIR/${TKLIB_NAME}.xz"
 
 echo "==> Packaging Tk script library ..."
 # The script tree is what deployed hosts actually load: the embedded zipfs
@@ -231,8 +231,8 @@ echo "==> Packaging Tk script library ..."
 # header; the .so itself is not stripped). Root the archive at lib/tk9.0 so
 # extracting it at the install root (<prefix>) lands exactly where Tk
 # searches: <prefix>/lib/tk9.0.
-(cd "$TK_INST_DIR" && tar cf - lib/tk9.0) | bzip2 -9 \
-    > "$REPO/payload/el8.x86_64.glibc2p28/runtime/tk.tar.bz2"
+(cd "$TK_INST_DIR" && tar cf - lib/tk9.0) | xz -6 -T1 \
+    > "$REPO/payload/el8.x86_64.glibc2p28/runtime/tk.tar.xz"
 
 echo "==> Updating packages.json ..."
 python3 -c "
@@ -269,6 +269,6 @@ echo ""
 echo "Done."
 echo ""
 echo "Produced:"
-echo "  $BIN_DIR/wish.bz2"
-echo "  $LIB_DIR/${TKLIB_NAME}.bz2"
-echo "  $REPO/payload/el8.x86_64.glibc2p28/runtime/tk.tar.bz2 (lib/tk9.0 script tree)"
+echo "  $BIN_DIR/wish.xz"
+echo "  $LIB_DIR/${TKLIB_NAME}.xz"
+echo "  $REPO/payload/el8.x86_64.glibc2p28/runtime/tk.tar.xz (lib/tk9.0 script tree)"

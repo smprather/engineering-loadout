@@ -11,8 +11,8 @@
 # here is what lets us drop the Qt5 dependency chain.
 #
 # TWO artifacts, and the second is the one that gets forgotten:
-#   bin/gnuplot.bz2                        the real ELF
-#   runtime/gnuplot.tar.bz2                ./libexec/gnuplot/6.0/gnuplot_x11
+#   bin/gnuplot.xz                        the real ELF
+#   runtime/gnuplot.tar.xz                ./libexec/gnuplot/6.0/gnuplot_x11
 #
 # gnuplot 6's `x11` terminal is NOT in-process -- gnuplot forks a separate helper
 # and pipes it a command stream, resolving it via $GNUPLOT_DRIVER_DIR, falling
@@ -68,7 +68,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 loadout_require_tag "$tag" "$0" "$RELEASES_URL" "6.0.5"
-loadout_require_cmds curl tar bzip2 patchelf readelf make gcc
+loadout_require_cmds curl tar xz patchelf readelf make gcc
 
 case "$tag" in
     v*) echo "ERROR: gnuplot versions have no leading v. Use --tag ${tag#v}" >&2; exit 2 ;;
@@ -183,8 +183,8 @@ cp "$helper" "$stage/libexec/gnuplot/$series/gnuplot_x11"
 strip "$stage/libexec/gnuplot/$series/gnuplot_x11" 2>/dev/null || true
 chmod 755 "$stage/libexec/gnuplot/$series/gnuplot_x11"
 mkdir -p "$PLATFORM_DIR/runtime"
-tar cjf "$PLATFORM_DIR/runtime/$PKG.tar.bz2" -C "$stage" ./libexec
-echo "  runtime/$PKG.tar.bz2 (libexec/gnuplot/$series/gnuplot_x11)"
+tar cJf "$PLATFORM_DIR/runtime/$PKG.tar.xz" -C "$stage" ./libexec
+echo "  runtime/$PKG.tar.xz (libexec/gnuplot/$series/gnuplot_x11)"
 
 loadout_stamp_version "$PKG" "$tag"
 

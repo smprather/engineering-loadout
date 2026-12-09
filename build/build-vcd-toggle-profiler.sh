@@ -54,7 +54,7 @@ need() {
 need git
 need /usr/bin/g++
 need tar
-need bzip2
+need xz
 
 workdir="$(mktemp -d "${TMPDIR:-/tmp}/vcd-toggle-profiler-build.XXXXXX")"
 trap 'rm -rf "$workdir"' EXIT
@@ -125,8 +125,8 @@ EOF
 chmod 755 "$stage/bin/vcd-toggle-profiler" "$stage/lib/vcd-toggle-profiler/vcd-toggle-profiler.bin"
 
 mkdir -p "$RUNTIME_DIR"
-tar -C "$stage" -cjf "$RUNTIME_DIR/vcd-toggle-profiler.tar.bz2" .
-echo "Wrote $RUNTIME_DIR/vcd-toggle-profiler.tar.bz2"
+tar -C "$stage" -cJf "$RUNTIME_DIR/vcd-toggle-profiler.tar.xz" .
+echo "Wrote $RUNTIME_DIR/vcd-toggle-profiler.tar.xz"
 
 python3 - "$REPO/payload/packages.json" "$version" <<'PY'
 import json

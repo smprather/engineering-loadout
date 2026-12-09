@@ -8,7 +8,7 @@
 # filesystem performance checker.
 #
 # Resulting non-glibc NEEDED libs (both bundled):
-#   libaio.so.1   -> lib64/libaio.so.1.bz2  (copied from EL8 libaio RPM, RPATH $ORIGIN)
+#   libaio.so.1   -> lib64/libaio.so.1.xz  (copied from EL8 libaio RPM, RPATH $ORIGIN)
 #   libz.so.1     -> already bundled in lib64/
 # Everything else (librt/libpthread/libm/libmvec/libdl/libc) is glibc 2.28 --
 # present on every EL8 target, never bundled.
@@ -69,13 +69,13 @@ cd "${workdir}/fio"
 make -j"$(nproc)"
 echo "Built: $(./fio --version)"
 
-# --- Package fio binary: strip -> patchelf -> bzip2 ---
+# --- Package fio binary: strip -> patchelf -> xz ---
 cp fio "${workdir}/fio_tmp"
 /usr/bin/strip "${workdir}/fio_tmp"
 "$PATCHELF" --set-rpath "$RPATH_BIN" "${workdir}/fio_tmp"
-rm -f "${workdir}/fio_tmp.bz2"; bzip2 -kf "${workdir}/fio_tmp"
-cp "${workdir}/fio_tmp.bz2" "${BIN_DIR}/fio.bz2"; chmod 644 "${BIN_DIR}/fio.bz2"
-echo "Installed: ${BIN_DIR}/fio.bz2"
+rm -f "${workdir}/fio_tmp.xz"; xz -6 -T1 -kf "${workdir}/fio_tmp"
+cp "${workdir}/fio_tmp.xz" "${BIN_DIR}/fio.xz"; chmod 644 "${BIN_DIR}/fio.xz"
+echo "Installed: ${BIN_DIR}/fio.xz"
 
 # --- Bundle libaio.so.1 (from EL8 libaio RPM) ---
 src_libaio=$(readlink -f /usr/lib64/libaio.so.1)
@@ -84,9 +84,9 @@ cp "$src_libaio" "${workdir}/libaio_tmp"
 /usr/bin/strip "${workdir}/libaio_tmp"
 "$PATCHELF" --set-soname libaio.so.1 "${workdir}/libaio_tmp"
 "$PATCHELF" --set-rpath '$ORIGIN' "${workdir}/libaio_tmp"
-rm -f "${workdir}/libaio_tmp.bz2"; bzip2 -kf "${workdir}/libaio_tmp"
-cp "${workdir}/libaio_tmp.bz2" "${LIB_DIR}/libaio.so.1.bz2"; chmod 644 "${LIB_DIR}/libaio.so.1.bz2"
-echo "Installed: ${LIB_DIR}/libaio.so.1.bz2"
+rm -f "${workdir}/libaio_tmp.xz"; xz -6 -T1 -kf "${workdir}/libaio_tmp"
+cp "${workdir}/libaio_tmp.xz" "${LIB_DIR}/libaio.so.1.xz"; chmod 644 "${LIB_DIR}/libaio.so.1.xz"
+echo "Installed: ${LIB_DIR}/libaio.so.1.xz"
 
 echo
 echo "Done. Now run: ./build/strip-all-elf-binaries  (skips both via RPATH guard)"

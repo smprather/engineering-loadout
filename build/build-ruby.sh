@@ -71,7 +71,7 @@ done
 loadout_require_tag "$tag" "$0" \
     "https://repo.almalinux.org/almalinux/8/AppStream/x86_64/os/Packages/ (dnf module info ruby:3.3)" \
     "3.3.10-7"
-loadout_require_cmds curl rpm2cpio cpio python3.15 tar bzip2
+loadout_require_cmds curl rpm2cpio cpio python3.15 tar xz
 
 version="${tag%%-*}"                 # 3.3.10-7 -> 3.3.10
 series="$(echo "$version" | cut -d. -f1,2)"   # -> 3.3
@@ -350,20 +350,20 @@ libruby_real=$(cd "$tree/usr/lib64" && ls libruby.so."$series".* 2> /dev/null | 
 cp "$tree/usr/lib64/$libruby_real" "$workdir/libruby.so.$series"
 "$LOADOUT_PATCHELF" --set-rpath '$ORIGIN' "$workdir/libruby.so.$series"
 strip "$workdir/libruby.so.$series" 2> /dev/null || true
-bzip2 -f "$workdir/libruby.so.$series"
-cp "$workdir/libruby.so.$series.bz2" "$LIB_DIR/libruby.so.$series.bz2"
-chmod 644 "$LIB_DIR/libruby.so.$series.bz2"
-echo "  lib64/libruby.so.$series.bz2"
+xz -6 -T1 -f "$workdir/libruby.so.$series"
+cp "$workdir/libruby.so.$series.xz" "$LIB_DIR/libruby.so.$series.xz"
+chmod 644 "$LIB_DIR/libruby.so.$series.xz"
+echo "  lib64/libruby.so.$series.xz"
 
 # bin wrappers + the real interpreter
 for b in ruby ruby.bin gem irb rdbg; do
     [ -f "$tree/usr/bin/$b" ] || continue
     cp "$tree/usr/bin/$b" "$workdir/$b"
-    bzip2 -f "$workdir/$b"
-    cp "$workdir/$b.bz2" "$LOADOUT_BIN_DIR/$b.bz2"
-    chmod 644 "$LOADOUT_BIN_DIR/$b.bz2"
+    xz -6 -T1 -f "$workdir/$b"
+    cp "$workdir/$b.xz" "$LOADOUT_BIN_DIR/$b.xz"
+    chmod 644 "$LOADOUT_BIN_DIR/$b.xz"
 done
-echo "  bin/{ruby,ruby.bin,gem,irb,rdbg}.bz2"
+echo "  bin/{ruby,ruby.bin,gem,irb,rdbg}.xz"
 
 # Everything else (stdlib, gems, rubygems, libexec scripts) rides in the runtime
 # archive. lib64/libruby* is excluded -- it ships as a lib64 artifact above.
@@ -374,8 +374,8 @@ rm -rf "${tree:?}/usr/share/doc" "${tree:?}/usr/share/man" "${tree:?}/usr/share/
 # Those escape the archive root, so safe_extract_tar rejects the whole tarball
 # (correctly). They are debug metadata with no runtime purpose -- drop them.
 rm -rf "${tree:?}/usr/lib/.build-id"
-tar cjf "$RUNTIME_DIR/ruby.tar.bz2" -C "$tree/usr" .
-echo "  runtime/ruby.tar.bz2 ($(du -h "$RUNTIME_DIR/ruby.tar.bz2" | cut -f1))"
+tar cJf "$RUNTIME_DIR/ruby.tar.xz" -C "$tree/usr" .
+echo "  runtime/ruby.tar.xz ($(du -h "$RUNTIME_DIR/ruby.tar.xz" | cut -f1))"
 
 loadout_stamp_version ruby "$version"
 

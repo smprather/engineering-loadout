@@ -2,22 +2,21 @@
 # Repack the portable-python payload archive with a REPAIRED libpython .dynsym.
 #
 # Runs INSIDE the loadout-build container: payload bytes must come from the EL8
-# userland (bzip2 1.0.6), not the CachyOS host (bzip2 1.0.8 does not round-trip
-# EL8 bytes -- see the Build Machine Mandate in AGENTS.md).
+# userland -- see the Build Machine Mandate in AGENTS.md.
 set -euo pipefail
 
-ARCHIVE=/repo/payload/el8.x86_64.glibc2p28/portable-python-3.15.0-el8-clang23.tar.bz2
+ARCHIVE=/repo/payload/el8.x86_64.glibc2p28/portable-python-3.15.0-el8-clang23.tar.xz
 NAME=portable-python-3.15.0-el8-clang23
 WORK=/cache/dynsym-repack
 
-echo "=== bzip2 version in this container ==="
-bzip2 --version 2>&1 | head -1
+echo "=== xz version in this container ==="
+xz --version 2>&1 | head -1
 
 echo
 echo "=== unpacking $ARCHIVE ==="
 rm -rf "$WORK"
 mkdir -p "$WORK"
-tar xjf "$ARCHIVE" -C "$WORK"
+tar xJf "$ARCHIVE" -C "$WORK"
 ls -d "$WORK/$NAME"
 
 LIB="$WORK/$NAME/local/lib/libpython3.15.so.1.0"
@@ -62,9 +61,9 @@ echo "  no __pycache__/*.pyc contamination"
 
 echo
 echo "=== repack (same layout: <name>/... at the archive root) ==="
-NEW=/cache/$NAME.tar.bz2
+NEW=/cache/$NAME.tar.xz
 rm -f "$NEW"
-tar cjf "$NEW" -C "$WORK" "$NAME"
+tar cJf "$NEW" -C "$WORK" "$NAME"
 ls -l "$NEW"
 
 echo
@@ -72,13 +71,13 @@ echo "=== verify the repacked archive round-trips and is CLEAN ==="
 VERIFY=/cache/dynsym-verify
 rm -rf "$VERIFY"
 mkdir -p "$VERIFY"
-tar xjf "$NEW" -C "$VERIFY"
+tar xJf "$NEW" -C "$VERIFY"
 python3 /repo/build/repair-libpython-dynsym --check "$VERIFY/$NAME/local/lib/libpython3.15.so.1.0"
 
 echo
 echo "=== compare the file LIST against the original (must be identical) ==="
-tar tjf "$ARCHIVE" | sed 's|/$||' | sort > /cache/list-old.txt
-tar tjf "$NEW" | sed 's|/$||' | sort > /cache/list-new.txt
+tar tJf "$ARCHIVE" | sed 's|/$||' | sort > /cache/list-old.txt
+tar tJf "$NEW" | sed 's|/$||' | sort > /cache/list-new.txt
 if diff -q /cache/list-old.txt /cache/list-new.txt > /dev/null; then
     echo "  identical member list ($(wc -l < /cache/list-old.txt) entries)"
 else
@@ -90,7 +89,7 @@ fi
 echo
 echo "=== verify only libpython3.15.so.1.0 changed inside ==="
 mkdir -p /cache/oldx && rm -rf /cache/oldx && mkdir -p /cache/oldx
-tar xjf "$ARCHIVE" -C /cache/oldx
+tar xJf "$ARCHIVE" -C /cache/oldx
 python3 - <<'PYEOF'
 import hashlib, os, sys
 

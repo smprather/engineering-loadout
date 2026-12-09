@@ -117,11 +117,11 @@ WORK="/tmp/nedit-ng_tmp_${tag}"
 cp build/nedit-ng "$WORK"
 strip "$WORK"
 ls -lh "$WORK"
-bzip2 -kf "$WORK"
-cp "${WORK}.bz2" "$BIN_DIR/nedit-ng.bz2"
+xz -6 -T1 -kf "$WORK"
+cp "${WORK}.xz" "$BIN_DIR/nedit-ng.xz"
 
 echo ""
-echo "Installed: $BIN_DIR/nedit-ng.bz2"
+echo "Installed: $BIN_DIR/nedit-ng.xz"
 
 # -- update packages.json ---------------------------------------------------------
 
@@ -145,5 +145,5 @@ echo "Running strip-all-elf-binaries..."
 
 echo ""
 echo "Done. Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/nedit-ng.bz2 .strip-manifest payload/packages.json"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/nedit-ng.xz .strip-manifest payload/packages.json"
 echo "  git commit -m 'feat(payload): nedit-ng ${tag} stable EL8 source build'"

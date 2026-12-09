@@ -19,7 +19,7 @@
 # use the underscore form. That asymmetry is GONE as of v0.1.1. The stem is read
 # out of Cargo.toml below rather than assumed, so a future rename is a loud build
 # failure instead of a payload nothing can run; when it moves, `bins` in
-# payload/packages.json moves with it and the old bin/<old-name>.bz2 must be
+# payload/packages.json moves with it and the old bin/<old-name>.xz must be
 # deleted (loadout_package_bin writes the new stem but does not remove the old,
 # and leaving both makes `doctor` report an unregistered payload).
 #
@@ -89,7 +89,7 @@ BIN_STEM=$(awk '/^\[\[bin\]\]/{f=1;next} f&&/^name[[:space:]]*=/{gsub(/[",]/,"")
 if [ "$BIN_STEM" != "$EXPECT_BIN" ]; then
     echo "ERROR: upstream declares the executable as '$BIN_STEM', expected '$EXPECT_BIN'." >&2
     echo "  Update EXPECT_BIN here AND the 'bins' entry for $PKG in" >&2
-    echo "  payload/packages.json, then delete the stale bin/<old-name>.bz2." >&2
+    echo "  payload/packages.json, then delete the stale bin/<old-name>.xz." >&2
     exit 1
 fi
 echo "  executable: $BIN_STEM"
@@ -137,7 +137,7 @@ if ! printf '%s\n' "$out" | grep -Eq 'Nodes:[[:space:]]+3 -> 2' \
     exit 1
 fi
 
-# Package: strip -> patchelf -> bzip2 (order is load-bearing; see AGENTS.md).
+# Package: strip -> patchelf -> xz (order is load-bearing; see AGENTS.md).
 loadout_package_bin "$BIN" "$BIN_STEM"
 
 ver="${tag#v}"

@@ -56,7 +56,7 @@
 # PREREQUISITES (all baked into build/Dockerfile): gcc/g++, make, m4,
 # X11/cairo/readline/zlib headers, tcl-devel/tk-devel (for the X11 build
 # closure only -- we link the payload's 9.0.3, never the system 8.6),
-# patchelf, bzip2, git, curl, Xvfb/xdpyinfo/xwininfo for the GUI smoke.
+# patchelf, xz, git, curl, Xvfb/xdpyinfo/xwininfo for the GUI smoke.
 #
 # Usage (run from any directory, inside the EL8 build container):
 #   build/build-shell build/build-magic.sh --tag 8.3.710
@@ -105,7 +105,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 loadout_require_tag "$tag" "$0" "$RELEASES_URL" "8.3.710"
-loadout_require_cmds git curl sha256sum tar bzip2 make gcc m4 strip readelf file
+loadout_require_cmds git curl sha256sum tar xz make gcc m4 strip readelf file
 [ -x "$PATCHELF" ] || { echo "ERROR: patchelf not found at $PATCHELF" >&2; exit 2; }
 
 MAGIC_SRC="$WORK_DIR/magic-src"
@@ -162,7 +162,7 @@ echo "==> Staging payload Tcl/Tk libraries for linking ..."
 rm -rf "$STAGE_LIB"
 mkdir -p "$STAGE_LIB"
 for l in libtcl9.0.so libtcl9tk9.0.so; do
-    bzip2 -dc "$PLATFORM_DIR/lib64/$l.bz2" > "$STAGE_LIB/$l"
+    xz -dc "$PLATFORM_DIR/lib64/$l.xz" > "$STAGE_LIB/$l"
 done
 
 echo "==> Configuring Tcl ${TCL_VERSION} (headers/config.sh only, no build) ..."
@@ -438,9 +438,9 @@ cp -a "$STAGE" "$VERIFY"
 # <prefix>/lib64 and the Tk script tree from the tk package in <prefix>/lib.
 mkdir -p "$VERIFY/lib64"
 for l in libtcl9.0.so libtcl9tk9.0.so; do
-    bzip2 -dc "$PLATFORM_DIR/lib64/$l.bz2" > "$VERIFY/lib64/$l"
+    xz -dc "$PLATFORM_DIR/lib64/$l.xz" > "$VERIFY/lib64/$l"
 done
-tar xjf "$PLATFORM_DIR/runtime/tk.tar.bz2" -C "$VERIFY"
+tar xJf "$PLATFORM_DIR/runtime/tk.tar.xz" -C "$VERIFY"
 
 restore_prefix() {
     [ -d "$MAGIC_INST.hidden" ] && mv "$MAGIC_INST.hidden" "$MAGIC_INST"
@@ -554,21 +554,21 @@ trap - EXIT
 # -- package ------------------------------------------------------------------
 echo "==> Packaging ..."
 mkdir -p "$RUNTIME_DIR"
-tar cjf "$RUNTIME_DIR/magic.tar.bz2" -C "$STAGE" ./bin ./lib/magic ./share/man
-echo "  Wrote $RUNTIME_DIR/magic.tar.bz2 ($(wc -c < "$RUNTIME_DIR/magic.tar.bz2" | tr -d ' ') bytes)"
+tar cJf "$RUNTIME_DIR/magic.tar.xz" -C "$STAGE" ./bin ./lib/magic ./share/man
+echo "  Wrote $RUNTIME_DIR/magic.tar.xz ($(wc -c < "$RUNTIME_DIR/magic.tar.xz" | tr -d ' ') bytes)"
 
-tar tjf "$RUNTIME_DIR/magic.tar.bz2" > "$WORK_DIR/archive-list.txt"
+tar tJf "$RUNTIME_DIR/magic.tar.xz" > "$WORK_DIR/archive-list.txt"
 for f in ./bin/magic ./bin/ext2spice ./bin/ext2sim \
          ./lib/magic/tcl/magic.tcl ./lib/magic/tcl/magicexec \
          ./lib/magic/tcl/magicdnull ./lib/magic/tcl/tclmagic.so \
          ./lib/magic/sys/.magicrc; do
     grep -qxF "$f" "$WORK_DIR/archive-list.txt" || {
-        echo "ERROR: $f missing from magic.tar.bz2" >&2
+        echo "ERROR: $f missing from magic.tar.xz" >&2
         exit 1
     }
 done
 if grep -q 'libtcl9tk9' "$WORK_DIR/archive-list.txt"; then
-    echo "ERROR: magic.tar.bz2 contains a copy of libtcl9tk9.0.so" >&2
+    echo "ERROR: magic.tar.xz contains a copy of libtcl9tk9.0.so" >&2
     exit 1
 fi
 
@@ -587,19 +587,19 @@ echo "==> Running strip-all-elf-binaries ..."
 # The payload chain may have repacked the archive: re-check its contents.
 # (List to a file first: under `set -o pipefail` a `grep -q` that exits on the
 # first match SIGPIPEs tar, and the pipeline would report a false failure.)
-tar tjf "$RUNTIME_DIR/magic.tar.bz2" > "$WORK_DIR/archive-list-after.txt"
+tar tJf "$RUNTIME_DIR/magic.tar.xz" > "$WORK_DIR/archive-list-after.txt"
 grep -qxF ./lib/magic/tcl/magic.tcl "$WORK_DIR/archive-list-after.txt" || {
-    echo "ERROR: magic.tar.bz2 lost its sentinel after the strip chain" >&2
+    echo "ERROR: magic.tar.xz lost its sentinel after the strip chain" >&2
     exit 1
 }
 if grep -q 'libtcl9tk9' "$WORK_DIR/archive-list-after.txt"; then
-    echo "ERROR: libtcl9tk9.0.so appeared in magic.tar.bz2" >&2
+    echo "ERROR: libtcl9tk9.0.so appeared in magic.tar.xz" >&2
     exit 1
 fi
 
 echo ""
 echo "Done. Produced:"
-echo "  $RUNTIME_DIR/magic.tar.bz2"
+echo "  $RUNTIME_DIR/magic.tar.xz"
 echo ""
 echo "Reminders:"
 echo "  - verify the payload maps: python3.15 build/gen-installed-sizes --check"

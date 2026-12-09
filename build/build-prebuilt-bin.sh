@@ -18,7 +18,7 @@
 # be dead on a stock farm node, which is exactly how tree-sitter, bottom and
 # fresh got rejected.
 #
-# Prerequisites: curl, tar, bzip2, strip, readelf, sha256sum, patchelf, timeout.
+# Prerequisites: curl, tar, xz, strip, readelf, sha256sum, patchelf, timeout.
 #
 # Usage (run from any directory):
 #   ./build/build-prebuilt-bin.sh --tool ty  --tag 0.0.70
@@ -72,7 +72,7 @@ case "$tool" in
 esac
 
 loadout_require_tag "$tag" "$0 --tool $tool" "$RELEASES_URL" "$EXAMPLE_TAG"
-loadout_require_cmds curl tar bzip2 strip readelf sha256sum timeout
+loadout_require_cmds curl tar xz strip readelf sha256sum timeout
 
 version=${tag#v}
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/build-prebuilt-${tool}-XXXXXX")
@@ -289,7 +289,7 @@ esac
 echo "==> Packaging ..."
 # loadout_package_bin always runs patchelf --set-rpath, which ABORTS on a
 # statically linked binary ("cannot find section '.dynamic'"). mlr is a static
-# Go binary, so it needs strip -> bzip2 with no patchelf at all -- and it needs
+# Go binary, so it needs strip -> xz with no patchelf at all -- and it needs
 # no RPATH either, since it loads nothing.
 #
 # spice-netlist-ls is static-pie musl AND ships TWO binaries in one archive
@@ -300,15 +300,15 @@ if [ -z "$NEEDED" ]; then
         src_bin=$1
         out_stem=$2
         work_bin="$WORK/.pkg-${out_stem}"
-        rm -f "$work_bin" "${work_bin}.bz2"
+        rm -f "$work_bin" "${work_bin}.xz"
         cp "$src_bin" "$work_bin"
         strip "$work_bin" 2>/dev/null || true
-        bzip2 -kf "$work_bin"
+        xz -6 -T1 -kf "$work_bin"
         mkdir -p "$LOADOUT_BIN_DIR"
-        cp "${work_bin}.bz2" "$LOADOUT_BIN_DIR/${out_stem}.bz2"
-        chmod 644 "$LOADOUT_BIN_DIR/${out_stem}.bz2"
-        rm -f "$work_bin" "${work_bin}.bz2"
-        echo "Packaged: $LOADOUT_BIN_DIR/${out_stem}.bz2 (static; no patchelf)"
+        cp "${work_bin}.xz" "$LOADOUT_BIN_DIR/${out_stem}.xz"
+        chmod 644 "$LOADOUT_BIN_DIR/${out_stem}.xz"
+        rm -f "$work_bin" "${work_bin}.xz"
+        echo "Packaged: $LOADOUT_BIN_DIR/${out_stem}.xz (static; no patchelf)"
     }
     _pkg_static_bin "$BIN" "$(basename "$BIN")"
     [ -z "$BIN2" ] || _pkg_static_bin "$BIN2" "$(basename "$BIN2")"

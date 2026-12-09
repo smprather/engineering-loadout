@@ -73,4 +73,4 @@ echo "Running strip-all-elf-binaries ..."
 loadout_report_max_glibc "$BIN"
 
 echo ""
-echo "Installed: $BIN_DIR/models.bz2"
+echo "Installed: $BIN_DIR/models.xz"

@@ -11,7 +11,7 @@
 # Runtime library requirements (all satisfied by system EL8 or existing bundles):
 #   libreadline.so.7    -- EL8 system package (readline-7.0, always installed)
 #   libncurses.so.6     -- EL8 system package (always installed)
-#   libfftw3.so.3       -- bundled (payload/lib64/libfftw3.so.3.bz2) from octave
+#   libfftw3.so.3       -- bundled (payload/lib64/libfftw3.so.3.xz) from octave
 #   libfftw3_threads    -- bundled (same as above)
 #   libc.so.6 / libm    -- glibc, always present
 #
@@ -213,15 +213,15 @@ WORK_BIN="$WORK_DIR/ngspice.bin"
 cp "$NGSPICE_BIN" "$WORK_BIN"
 strip "$WORK_BIN"
 "$PATCHELF" --set-rpath '$ORIGIN/../lib64' "$WORK_BIN"
-bzip2 -kf "$WORK_BIN"
-cp "${WORK_BIN}.bz2" "$BIN_DIR/ngspice.bin.bz2"
-bzip2 -c "$REPO/build/ngspice/ngspice" > "$BIN_DIR/ngspice.bz2"
+xz -6 -T1 -kf "$WORK_BIN"
+cp "${WORK_BIN}.xz" "$BIN_DIR/ngspice.bin.xz"
+xz -6 -T1 -c "$REPO/build/ngspice/ngspice" > "$BIN_DIR/ngspice.xz"
 
 echo "==> Packaging ngspice runtime (scripts + codemodels) ..."
-tar cjf "$RUNTIME_DIR/ngspice.tar.bz2" \
+tar cJf "$RUNTIME_DIR/ngspice.tar.xz" \
     -C "$INST_DIR" \
     "./share/ngspice" "./lib/ngspice"
-echo "  Wrote: $RUNTIME_DIR/ngspice.tar.bz2 ($(wc -c < "$RUNTIME_DIR/ngspice.tar.bz2" | tr -d ' ') bytes)"
+echo "  Wrote: $RUNTIME_DIR/ngspice.tar.xz ($(wc -c < "$RUNTIME_DIR/ngspice.tar.xz" | tr -d ' ') bytes)"
 
 echo "==> Updating packages.json ..."
 python3 -c "
@@ -247,13 +247,13 @@ echo ""
 echo "Done."
 echo ""
 echo "Produced:"
-echo "  $BIN_DIR/ngspice.bz2 (wrapper)"
-echo "  $BIN_DIR/ngspice.bin.bz2"
-echo "  $RUNTIME_DIR/ngspice.tar.bz2"
+echo "  $BIN_DIR/ngspice.xz (wrapper)"
+echo "  $BIN_DIR/ngspice.bin.xz"
+echo "  $RUNTIME_DIR/ngspice.tar.xz"
 echo ""
 echo "Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/ngspice.bz2 \\"
-echo "          payload/el8.x86_64.glibc2p28/bin/ngspice.bin.bz2 \\"
-echo "          payload/el8.x86_64.glibc2p28/runtime/ngspice.tar.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/ngspice.xz \\"
+echo "          payload/el8.x86_64.glibc2p28/bin/ngspice.bin.xz \\"
+echo "          payload/el8.x86_64.glibc2p28/runtime/ngspice.tar.xz \\"
 echo "          .strip-manifest payload/packages.json build/ngspice/ngspice"
 echo "  git commit -m 'feat(payload): ngspice ${VERSION} EL8 source build'"

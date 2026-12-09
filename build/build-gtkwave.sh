@@ -279,7 +279,7 @@ for f in "$INST_DIR"/bin/*; do
         case "$so" in
             linux-vdso*|ld-linux*) continue ;;
         esac
-        if [ -f "$PLATFORM_DIR/lib64/${so}.bz2" ] || [ -f "$PLATFORM_DIR/lib64/${so}" ]; then
+        if [ -f "$PLATFORM_DIR/lib64/${so}.xz" ] || [ -f "$PLATFORM_DIR/lib64/${so}" ]; then
             continue
         fi
         case "$so" in
@@ -380,13 +380,13 @@ for b in $EXPECTED_BINS; do
         *" $b "*)
             cp "$PKG_DIR/$b.launcher" "$PKG_DIR/$b"
             chmod 755 "$PKG_DIR/$b"
-            bzip2 -kf "$PKG_DIR/$b" "$PKG_DIR/$b.bin"
-            cp "$PKG_DIR/$b.bz2" "$BIN_DIR/$b.bz2"
-            cp "$PKG_DIR/$b.bin.bz2" "$BIN_DIR/$b.bin.bz2"
+            xz -6 -T1 -kf "$PKG_DIR/$b" "$PKG_DIR/$b.bin"
+            cp "$PKG_DIR/$b.xz" "$BIN_DIR/$b.xz"
+            cp "$PKG_DIR/$b.bin.xz" "$BIN_DIR/$b.bin.xz"
             ;;
         *)
-            bzip2 -kf "$PKG_DIR/$b.bin"
-            cp "$PKG_DIR/$b.bin.bz2" "$BIN_DIR/$b.bz2"
+            xz -6 -T1 -kf "$PKG_DIR/$b.bin"
+            cp "$PKG_DIR/$b.bin.xz" "$BIN_DIR/$b.xz"
             ;;
     esac
 done
@@ -399,14 +399,14 @@ echo "==> Packaging gtkwave runtime (examples, man pages, desktop/mime/icons) ..
 # The examples are kept because tests/prebuilt-binaries converts des.fst as
 # its functional probe.
 rm -f "$INST_DIR/share/gtkwave-gtk3/gtkwave.odt"
-tar cjf "$RUNTIME_DIR/gtkwave.tar.bz2" \
+tar cJf "$RUNTIME_DIR/gtkwave.tar.xz" \
     -C "$INST_DIR" \
     "./share/gtkwave-gtk3" \
     "./share/man" \
     "./share/mime" \
     "./share/icons" \
     "./share/applications"
-echo "  Wrote: $RUNTIME_DIR/gtkwave.tar.bz2 ($(wc -c < "$RUNTIME_DIR/gtkwave.tar.bz2" | tr -d ' ') bytes)"
+echo "  Wrote: $RUNTIME_DIR/gtkwave.tar.xz ($(wc -c < "$RUNTIME_DIR/gtkwave.tar.xz" | tr -d ' ') bytes)"
 
 echo "==> Updating packages.json ..."
 python3 -c "
@@ -432,15 +432,15 @@ echo ""
 echo "Done."
 echo ""
 echo "Produced:"
-for b in $EXPECTED_BINS; do echo "  $BIN_DIR/$b.bz2"; done
-for b in $GUI_WRAPPED; do echo "  $BIN_DIR/$b.bin.bz2"; done
-echo "  $RUNTIME_DIR/gtkwave.tar.bz2"
+for b in $EXPECTED_BINS; do echo "  $BIN_DIR/$b.xz"; done
+for b in $GUI_WRAPPED; do echo "  $BIN_DIR/$b.bin.xz"; done
+echo "  $RUNTIME_DIR/gtkwave.tar.xz"
 echo ""
 echo "Reminders:"
 echo "  - ./loadout completion bash > envs/bash/global/completions/loadout.bash"
 echo "  - build/ADDING_BINARIES.md note is MANDATORY"
 echo ""
 echo "Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/ payload/el8.x86_64.glibc2p28/runtime/gtkwave.tar.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/ payload/el8.x86_64.glibc2p28/runtime/gtkwave.tar.xz \\"
 echo "          .strip-manifest payload/packages.json build/build-gtkwave.sh"
 echo "  git commit -m 'feat(payload): gtkwave ${VERSION} EL8 GTK3 source build'"

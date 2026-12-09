@@ -3,7 +3,7 @@
 # el8.x86_64.glibc2p28.
 #
 # Produces:
-#   payload/el8.x86_64.glibc2p28/runtime/netlistsvg.tar.bz2
+#   payload/el8.x86_64.glibc2p28/runtime/netlistsvg.tar.xz
 #     bin/netlistsvg
 #       sh wrapper -> bundled node + lib/node_modules/netlistsvg/bin/netlistsvg.js
 #     bin/netlistsvg-dumplayout
@@ -64,9 +64,9 @@ need curl
 need tar
 need openssl
 
-BZIP2="$(command -v bzip2 || true)"
-[ -x "$HOME/.local/bin/bzip2" ] && BZIP2="$HOME/.local/bin/bzip2"
-[ -n "$BZIP2" ] || { echo "ERROR: bzip2 not found" >&2; exit 1; }
+XZ="$(command -v xz || true)"
+[ -x "$HOME/.local/bin/xz" ] && XZ="$HOME/.local/bin/xz"
+[ -n "$XZ" ] || { echo "ERROR: xz not found" >&2; exit 1; }
 
 WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/build-netlistsvg-XXXXXX")
 trap 'rm -rf "$WORK_DIR"' EXIT INT TERM
@@ -203,12 +203,12 @@ echo "  AND-gate fixture renders SVG: OK"
 rm -f "$STAGE/bin/node"
 [ -L "$STAGE/bin/node" ] && { echo "ERROR: failed to remove stage node symlink" >&2; exit 1; }
 
-echo "==> Packaging (tar.bz2) ..."
-rm -f "$RUNTIME_DIR/netlistsvg.tar.bz2"
-tar cjf "$RUNTIME_DIR/netlistsvg.tar.bz2" -C "$STAGE" bin lib 2>/dev/null \
-    || tar -cf - -C "$STAGE" bin lib | "$BZIP2" >"$RUNTIME_DIR/netlistsvg.tar.bz2"
-chmod 644 "$RUNTIME_DIR/netlistsvg.tar.bz2"
-echo "  staged: $RUNTIME_DIR/netlistsvg.tar.bz2 ($(du -h "$RUNTIME_DIR/netlistsvg.tar.bz2" | cut -f1))"
+echo "==> Packaging (tar.xz) ..."
+rm -f "$RUNTIME_DIR/netlistsvg.tar.xz"
+tar cJf "$RUNTIME_DIR/netlistsvg.tar.xz" -C "$STAGE" bin lib 2>/dev/null \
+    || tar -cf - -C "$STAGE" bin lib | "$XZ" -6 -T1 >"$RUNTIME_DIR/netlistsvg.tar.xz"
+chmod 644 "$RUNTIME_DIR/netlistsvg.tar.xz"
+echo "  staged: $RUNTIME_DIR/netlistsvg.tar.xz ($(du -h "$RUNTIME_DIR/netlistsvg.tar.xz" | cut -f1))"
 
 echo ""
 echo "Done."

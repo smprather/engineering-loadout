@@ -2,8 +2,8 @@
 # Build Tcl from source for el8.x86_64.glibc2p28.
 #
 # Produces:
-#   payload/el8.x86_64.glibc2p28/bin/tclsh.bz2
-#   payload/el8.x86_64.glibc2p28/lib64/libtcl9.0.so.bz2   (or libtcl8.X.so.bz2)
+#   payload/el8.x86_64.glibc2p28/bin/tclsh.xz
+#   payload/el8.x86_64.glibc2p28/lib64/libtcl9.0.so.xz   (or libtcl8.X.so.xz)
 #
 # NOTE: Tcl 9.x embeds its standard library (init.tcl etc.) inside libtcl9.0.so via
 # zipfs -- there is NO separate runtime archive to deploy.  The binary + shared lib
@@ -153,8 +153,8 @@ WORK_BIN="$WORK_DIR/tclsh"
 cp "$TCLSH_BIN" "$WORK_BIN"
 strip "$WORK_BIN"
 "$PATCHELF" --set-rpath '$ORIGIN/../lib64' "$WORK_BIN"
-bzip2 -kf "$WORK_BIN"
-cp "${WORK_BIN}.bz2" "$BIN_DIR/tclsh.bz2"
+xz -6 -T1 -kf "$WORK_BIN"
+cp "${WORK_BIN}.xz" "$BIN_DIR/tclsh.xz"
 
 echo "==> Packaging shared library ..."
 WORK_LIB="$WORK_DIR/${TCLLIB_NAME}"
@@ -165,12 +165,12 @@ cp "$TCLLIB" "$WORK_LIB"
 # tclsh unable to find init.tcl at runtime ("Cannot find a usable
 # init.tcl in the following directories: ..."). patchelf alone
 # preserves the trailing zip data, so just patchelf for RPATH and
-# bzip2. strip-all-elf-binaries already skips patchelf'd payloads
-# (RPATH set), so the bundled .bz2 will not be re-stripped on
+# xz. strip-all-elf-binaries already skips patchelf'd payloads
+# (RPATH set), so the bundled .xz will not be re-stripped on
 # subsequent repo-wide strip passes.
 "$PATCHELF" --set-rpath '$ORIGIN' "$WORK_LIB"
-bzip2 -kf "$WORK_LIB"
-cp "${WORK_LIB}.bz2" "$LIB_DIR/${TCLLIB_NAME}.bz2"
+xz -6 -T1 -kf "$WORK_LIB"
+cp "${WORK_LIB}.xz" "$LIB_DIR/${TCLLIB_NAME}.xz"
 
 echo "==> Updating packages.json ..."
 python3 -c "
@@ -212,8 +212,8 @@ echo ""
 echo "Done."
 echo ""
 echo "Produced:"
-echo "  $BIN_DIR/tclsh.bz2"
-echo "  $LIB_DIR/${TCLLIB_NAME}.bz2"
+echo "  $BIN_DIR/tclsh.xz"
+echo "  $LIB_DIR/${TCLLIB_NAME}.xz"
 echo "  (No runtime archive -- Tcl 9.x stdlib is embedded in ${TCLLIB_NAME} via zipfs)"
 echo ""
 echo "Install dir left at: $INST_DIR"
@@ -243,7 +243,7 @@ trap - EXIT
 rm -rf "$WORK_DIR"
 echo ""
 echo "Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/tclsh.bz2 \\"
-echo "          payload/el8.x86_64.glibc2p28/lib64/${TCLLIB_NAME}.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/tclsh.xz \\"
+echo "          payload/el8.x86_64.glibc2p28/lib64/${TCLLIB_NAME}.xz \\"
 echo "          .strip-manifest payload/packages.json"
 echo "  git commit -m 'feat(payload): tcl ${VERSION} EL8 source build'"

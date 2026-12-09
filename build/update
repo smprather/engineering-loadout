@@ -85,7 +85,7 @@ AUTOMATED = {
     },
     "taplo-schemas": {
         "git_paths": ["payload/", ".strip-manifest", ".content-manifest"],
-        "desc": "Offline JSON Schema catalog for taplo (payload/<platform>/runtime/taplo-schemas.tar.bz2)",
+        "desc": "Offline JSON Schema catalog for taplo (payload/<platform>/runtime/taplo-schemas.tar.xz)",
     },
     "env-nvim": {
         "git_paths": ["envs/nvim/vendor/plugins/", ".strip-manifest"],
@@ -108,9 +108,9 @@ AUTOMATED = {
 # Build-script: requires EL8 build machine.  script lives in BUILD/.
 BUILD_SCRIPTS = {
     "bitwuzla": {"script": "build-bitwuzla.sh"},
-    "fish": {"script": "build-fish.sh", "runtime": "fish.tar.bz2"},
-    "gnuplot": {"script": "build-gnuplot.sh", "runtime": "gnuplot.tar.bz2"},
-    "gvim": {"script": "build-gvim.sh", "runtime": "vim92.tar.bz2"},
+    "fish": {"script": "build-fish.sh", "runtime": "fish.tar.xz"},
+    "gnuplot": {"script": "build-gnuplot.sh", "runtime": "gnuplot.tar.xz"},
+    "gvim": {"script": "build-gvim.sh", "runtime": "vim92.tar.xz"},
     "htop": {"script": "build-simple-c.sh", "tool": "htop"},
     "jq": {"script": "build-jq.sh"},
     # klayout/verilator/tree-sitter/yosys were missing entirely: _classify
@@ -122,13 +122,13 @@ BUILD_SCRIPTS = {
     "lua-language-server": {"script": "build-lua-language-server.sh"},
     "micro": {"script": "build-micro.sh"},
     "models": {"script": "build-models.sh"},
-    "modules": {"script": "build-modules.sh", "runtime": "modules.tar.bz2"},
+    "modules": {"script": "build-modules.sh", "runtime": "modules.tar.xz"},
     "ncdu": {"script": "build-ncdu.sh"},
     "nethogs": {"script": "build-simple-c.sh", "tool": "nethogs"},
     "nedit-ng": {"script": "build-nedit-ng.sh"},
-    "nvim": {"script": "build-nvim.sh", "runtime": "nvim.tar.bz2"},
+    "nvim": {"script": "build-nvim.sh", "runtime": "nvim.tar.xz"},
     "nvim-qt": {"script": "build-nvim-qt.sh"},
-    "octave": {"script": "build-octave.sh", "runtime": "octave.tar.bz2"},
+    "octave": {"script": "build-octave.sh", "runtime": "octave.tar.xz"},
     "rsync": {"script": "build-simple-c.sh", "tool": "rsync"},
     "spice-subckt-rc-reduce": {"script": "build-spice-subckt-rc-reduce.sh"},
     "st": {"script": "build-st.sh"},
@@ -137,18 +137,18 @@ BUILD_SCRIPTS = {
     "tree-sitter": {"script": "build-tree-sitter.sh"},
     "typescript-language-server": {
         "script": "build-typescript-language-server.sh",
-        "runtime": "typescript-language-server.tar.bz2",
+        "runtime": "typescript-language-server.tar.xz",
     },
     "urxvt": {"script": "build-urxvt.sh"},
-    "vcd-toggle-profiler": {"script": "build-vcd-toggle-profiler.sh", "runtime": "vcd-toggle-profiler.tar.bz2"},
+    "vcd-toggle-profiler": {"script": "build-vcd-toggle-profiler.sh", "runtime": "vcd-toggle-profiler.tar.xz"},
     "verilator": {"script": "build-verilator.sh"},
-    "vim": {"script": "build-gvim.sh", "runtime": "vim92.tar.bz2"},
+    "vim": {"script": "build-gvim.sh", "runtime": "vim92.tar.xz"},
     "xsel": {"script": "build-simple-c.sh", "tool": "xsel"},
     "xclip": {"script": "build-simple-c.sh", "tool": "xclip"},
     # xschem builds its own private Tcl/Tk 8.6 runtime alongside the binary
     # (the payload's tcl/tk are 9.0 and EL8's are AppStream-only), so the
     # script wraps both the tool build and that runtime.
-    "xschem": {"script": "build-xschem.sh", "runtime": "xschem.tar.bz2"},
+    "xschem": {"script": "build-xschem.sh", "runtime": "xschem.tar.xz"},
     "xterm": {"script": "build-xterm.sh"},
     "yank": {"script": "build-simple-c.sh", "tool": "yank"},
     "yara": {"script": "build-simple-c.sh", "tool": "yara"},
@@ -984,7 +984,7 @@ def _check_no_downgrade(name, before, allow_downgrade, dry_run):
 
     Bare `./build/update` bundles whatever a package's importer finds locally when it
     is given no target. `import-nodejs` with no --tag runs `nvm install --lts`,
-    so a class C sweep run straight from docs/RELEASE.md rewrote node.tar.bz2
+    so a class C sweep run straight from docs/RELEASE.md rewrote node.tar.xz
     from the build box's own v26.2.0 and stamped packages.json 26.5.0 -> 26.2.0
     -- a three-minor-version downgrade, in a commit described as an update, with
     nothing to object to it. Compare what the registry says before and after and
@@ -1070,35 +1070,35 @@ def _source_archive_path(name):
 
 
 def _write_source_archive(name, clone, dest):
-    """Write the clone's committed tree to `dest` as a .tar.bz2 source payload.
+    """Write the clone's committed tree to `dest` as a .tar.xz source payload.
 
     `git archive HEAD` emits exactly the files the wheels were built from --
     including vendor/cargo, whose hundreds of files the negations at the end of
-    the upstream .gitignore keep trackable -- and .tar.bz2 is what the generic
+    the upstream .gitignore keep trackable -- and .tar.xz is what the generic
     runtime-archive installer can chunk, rejoin and extract. The declared
     sentinel is checked INSIDE the archive: an archive that cannot produce the
     file the installer verifies is a broken payload, and shipping it (or a
     silent empty export) would only surface after the user tries to rebuild.
     """
     entry = PACKAGES.get(name) or {}
-    if not dest.endswith(".tar.bz2"):
-        print(f"ERROR: {name}: 'archive' must name a .tar.bz2 file ({os.path.relpath(dest, REPO)})")
+    if not dest.endswith(".tar.xz"):
+        print(f"ERROR: {name}: 'archive' must name a .tar.xz file ({os.path.relpath(dest, REPO)})")
         return False
     sentinel = entry.get("sentinel", "")
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     tmp = dest + ".tmp"
     print(f"Archiving source tree -> {os.path.relpath(dest, REPO)} ...")
     try:
-        # Stream git archive straight through bzip2: the tree is ~85 MB raw and
+        # Stream git archive straight through xz: the tree is ~85 MB raw and
         # ~12 MB compressed, so it never has to sit in memory whole.
         rc = subprocess.call(
-            ["sh", "-c", 'git archive --format=tar HEAD | bzip2 -9 > "$1"', "sh", tmp],
+            ["sh", "-c", 'git archive --format=tar HEAD | xz -6 -T1 > "$1"', "sh", tmp],
             cwd=clone,
         )
         if rc != 0:
             print(f"ERROR: git archive failed for {name} (rc={rc})")
             return False
-        with tarfile.open(tmp, "r:bz2") as tf:
+        with tarfile.open(tmp, "r:xz") as tf:
             names = tf.getnames()
         if sentinel and sentinel not in names:
             print(f"ERROR: {name}: source archive lacks the declared sentinel '{sentinel}'")
@@ -1247,7 +1247,7 @@ def _run_rolling(name, dry_run=False, force=False):
             print(f"$ uv build --wheel --out-dir <tmp> {target}")
         print(f"$ (prune old <dist>-*.whl, copy new wheel into {os.path.relpath(wheels_dir, REPO)})")
         if source_archive:
-            print(f"$ git -C <tmp> archive --format=tar HEAD | bzip2 -9 > {os.path.relpath(source_archive, REPO)}")
+            print(f"$ git -C <tmp> archive --format=tar HEAD | xz -6 -T1 > {os.path.relpath(source_archive, REPO)}")
         print(f"$ (stamp packages.json version for {name})")
         _run_payload_manifests(dry_run=True)
         return True
@@ -1450,8 +1450,8 @@ def _show_download(name):
     print("  1. Download EL8/x86_64 binary from GitHub releases")
     print(f"     objdump -T {name} | awk '/GLIBC/{{print $5}}' | sort -Vr | head -1")
     print(f"     patchelf --set-rpath '$ORIGIN/../lib64:$ORIGIN/../lib' {name}")
-    print(f"     bzip2 -k {name}")
-    print(f"  2. cp {name}.bz2 payload/el8.x86_64.glibc2p28/bin/")
+    print(f"     xz -6 -T1 -k {name}")
+    print(f"  2. cp {name}.xz payload/el8.x86_64.glibc2p28/bin/")
     print("  3. ./build/strip-all-elf-binaries")
     print("  4. build/gen-installed-sizes")
     print("  5. build/gen-content-manifest")

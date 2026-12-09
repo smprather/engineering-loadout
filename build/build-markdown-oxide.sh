@@ -71,7 +71,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 loadout_require_tag "$tag" "$0" "$RELEASES_URL" "v0.25.12"
-loadout_require_cmds curl bzip2 strip readelf python3
+loadout_require_cmds curl xz strip readelf python3
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/build-markdown-oxide-XXXXXX")
 trap 'rm -rf "$WORK"' EXIT INT TERM

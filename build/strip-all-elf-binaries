@@ -1,4 +1,7 @@
 #!/usr/bin/env python3.15
+# Strip-tool note: gcc-toolset-14's `strip` is PREFERRED when installed -- EL8's
+# base binutils 2.30 cannot parse newer ELF sections (.relr.dyn, hit on yazi).
+# `--strip PATH` (or $STRIP) still overrides the choice.
 
 import hashlib
 import lzma
@@ -55,6 +58,18 @@ def eprint(*args):
 
 def command_exists(name):
     return shutil.which(name) is not None
+
+
+# EL8's base binutils is 2.30: its strip cannot parse sections newer toolchains
+# emit (`.relr.dyn` on yazi was the first hit). gcc-toolset-14's binutils can,
+# and the toolset is baked into the build image, so prefer it when present.
+GCC_TOOLSET_STRIP = "/opt/rh/gcc-toolset-14/root/usr/bin/strip"
+
+
+def default_strip():
+    if os.access(GCC_TOOLSET_STRIP, os.X_OK):
+        return GCC_TOOLSET_STRIP
+    return os.environ.get("STRIP", "strip")
 
 
 def repo_rel(repo_dir, path):
@@ -559,8 +574,8 @@ def process_tar(repo_dir, manifest, strip_bin, tar_path, tmp_dir, dry_run, stats
 @click.option(
     "--strip",
     "strip_bin",
-    default=lambda: os.environ.get("STRIP", "strip"),
-    show_default="strip (or $STRIP)",
+    default=default_strip,
+    show_default="gcc-toolset-14 strip if installed, else $STRIP or strip",
     help="Path to the strip executable.",
 )
 @click.option("--no-manifest", "no_manifest", is_flag=True, help="Ignore manifest and strip unconditionally.")

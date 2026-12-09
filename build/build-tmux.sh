@@ -108,7 +108,7 @@ echo ""
 echo "Build complete: $("$INSTALL_PREFIX/bin/tmux" -V)"
 echo ""
 
-# Package the binary + stamp the registry version (strip -> patchelf -> bzip2;
+# Package the binary + stamp the registry version (strip -> patchelf -> xz;
 # order matters -- stripping after patchelf corrupts .dynstr placement).
 loadout_package_bin "$INSTALL_PREFIX/bin/tmux" tmux
 ver="$tag"
@@ -123,9 +123,9 @@ echo "Running strip-all-elf-binaries..."
 loadout_report_max_glibc "$INSTALL_PREFIX/bin/tmux"
 
 echo ""
-echo "Installed: $BIN_DIR/tmux.bz2"
+echo "Installed: $BIN_DIR/tmux.xz"
 echo ""
 echo "Next steps:"
 echo "  $REPO/build/verify-binaries tmux"
-echo "  git add $BIN_DIR/tmux.bz2 $TOOLS_JSON $REPO/.strip-manifest"
+echo "  git add $BIN_DIR/tmux.xz $TOOLS_JSON $REPO/.strip-manifest"
 echo "  git commit -m 'feat(tmux): bump tmux to ${ver} stable EL8 source build'"

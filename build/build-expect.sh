@@ -7,9 +7,9 @@
 # dependency on the system Tcl installation.
 #
 # Produces:
-#   payload/el8.x86_64.glibc2p28/bin/expect.bz2  (POSIX-sh wrapper)
-#   payload/el8.x86_64.glibc2p28/lib64/libtcl8.6.so.bz2
-#   payload/el8.x86_64.glibc2p28/runtime/expect.tar.bz2
+#   payload/el8.x86_64.glibc2p28/bin/expect.xz  (POSIX-sh wrapper)
+#   payload/el8.x86_64.glibc2p28/lib64/libtcl8.6.so.xz
+#   payload/el8.x86_64.glibc2p28/runtime/expect.tar.xz
 #     lib/expect/bin/expect.bin        (real ELF)
 #     lib/expect/lib/{tcl8.6,tcl8}     (Tcl 8.6 script library; init.tcl found
 #       via Tcl's <exedir>/../lib/tcl8.6 fallback -- the compiled path is this
@@ -91,7 +91,7 @@ need() {
 need gcc
 need make
 need curl
-need bzip2
+need xz
 
 # -- Tcl 8.6 ------------------------------------------------------------------
 
@@ -220,8 +220,8 @@ echo ""
 # runtime archive step below). No TCL_LIBRARY export -- expect spawns child
 # processes for a living and portable-python bundles a different Tcl
 # patchlevel, so environment leakage would break other Tcl programs.
-bzip2 -c "$REPO/build/expect/expect" > "$BIN_DIR/expect.bz2"
-echo "Installed: $BIN_DIR/expect.bz2 (wrapper)"
+xz -6 -T1 -c "$REPO/build/expect/expect" > "$BIN_DIR/expect.xz"
+echo "Installed: $BIN_DIR/expect.xz (wrapper)"
 
 # -- package libtcl8.6.so -----------------------------------------------------
 
@@ -232,10 +232,10 @@ cp "$TCL_LIB" "$LIBWORK"
 chmod u+w "$LIBWORK"
 strip "$LIBWORK"
 "$PATCHELF" --set-rpath '$ORIGIN' "$LIBWORK"
-bzip2 -kf "$LIBWORK"
-cp "${LIBWORK}.bz2" "$LIB_DIR/libtcl8.6.so.bz2"
-rm -f "$LIBWORK" "${LIBWORK}.bz2"
-echo "Installed: $LIB_DIR/libtcl8.6.so.bz2"
+xz -6 -T1 -kf "$LIBWORK"
+cp "${LIBWORK}.xz" "$LIB_DIR/libtcl8.6.so.xz"
+rm -f "$LIBWORK" "${LIBWORK}.xz"
+echo "Installed: $LIB_DIR/libtcl8.6.so.xz"
 
 # -- package the private expect runtime (ELF + Tcl 8.6 script library) ---------
 
@@ -265,8 +265,8 @@ strip "$STAGE/lib/expect/bin/expect.bin"
     "$STAGE/lib/expect/bin/expect.bin"
 cp -a "$TCL_INSTALL/lib/tcl8.6" "$STAGE/lib/expect/lib/tcl8.6"
 cp -a "$TCL_INSTALL/lib/tcl8" "$STAGE/lib/expect/lib/tcl8"
-tar cjf "$RUNTIME_DIR/expect.tar.bz2" -C "$STAGE" ./lib
-echo "Installed: $RUNTIME_DIR/expect.tar.bz2"
+tar cJf "$RUNTIME_DIR/expect.tar.xz" -C "$STAGE" ./lib
+echo "Installed: $RUNTIME_DIR/expect.tar.xz"
 
 # -- verify the staged layout without build-box masking ------------------------
 
@@ -274,10 +274,10 @@ echo "Installed: $RUNTIME_DIR/expect.tar.bz2"
 # would satisfy Tcl_Init even if the archive were broken. Hide it during the
 # staged run so the <exedir>/../lib/tcl8.6 fallback is what gets exercised.
 mkdir -p "$STAGE/bin" "$STAGE/lib64"
-bunzip2 -c "$BIN_DIR/expect.bz2" > "$STAGE/bin/expect"
+xz -dc "$BIN_DIR/expect.xz" > "$STAGE/bin/expect"
 chmod 755 "$STAGE/bin/expect"
-bunzip2 -c "$LIB_DIR/libtcl8.6.so.bz2" > "$STAGE/lib64/libtcl8.6.so"
-bunzip2 -c "$LIB_DIR/libexpect5.45.4.so.bz2" > "$STAGE/lib64/libexpect5.45.4.so"
+xz -dc "$LIB_DIR/libtcl8.6.so.xz" > "$STAGE/lib64/libtcl8.6.so"
+xz -dc "$LIB_DIR/libexpect5.45.4.so.xz" > "$STAGE/lib64/libexpect5.45.4.so"
 mv "$TCL_INSTALL" "${TCL_INSTALL}.verify-hidden"
 VERIFY_STATUS=0
 VERIFY_OUT=$(cd /tmp && env -i PATH=/usr/bin:/bin HOME=/tmp \
@@ -327,7 +327,7 @@ esac
 echo ""
 echo "Next steps:"
 echo "  $REPO/build/verify-binaries expect"
-echo "  git add $BIN_DIR/expect.bz2 $LIB_DIR/libtcl8.6.so.bz2 \\"
-echo "          $RUNTIME_DIR/expect.tar.bz2 $REPO/build/expect/expect \\"
+echo "  git add $BIN_DIR/expect.xz $LIB_DIR/libtcl8.6.so.xz \\"
+echo "          $RUNTIME_DIR/expect.tar.xz $REPO/build/expect/expect \\"
 echo "          $TOOLS_JSON $REPO/.strip-manifest"
 echo "  git commit -m 'feat(expect): add expect ${tag} + libtcl8.6.so EL8 source build'"

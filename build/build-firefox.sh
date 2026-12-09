@@ -14,7 +14,7 @@
 #   3. Stage:
 #        STAGE/lib/firefox/   <- copy of /usr/lib64/firefox/
 #        STAGE/bin/firefox    <- thin wrapper exec'ing firefox-bin
-#   4. tar+bzip into payload/<plat>/runtime/firefox.tar.bz2 and let
+#   4. tar+xz into payload/<plat>/runtime/firefox.tar.xz and let
 #      strip-all-elf-binaries auto-chunk it into .part-NNN shards
 #      (firefox is ~329 MB uncompressed / ~110 MB compressed -- well
 #      above the 40 MiB chunking threshold).
@@ -123,7 +123,7 @@ need() {
 }
 
 need tar
-need bzip2
+need xz
 PATCHELF="$HOME/.local/bin/patchelf"
 command -v "$PATCHELF" >/dev/null 2>&1 || PATCHELF="$(command -v patchelf || true)"
 [ -n "$PATCHELF" ] || { echo "ERROR: patchelf not found" >&2; exit 1; }
@@ -275,10 +275,10 @@ for nsslib in $NSS_LIBS; do
     # Offline/non-EL8 path: libffi.so.6 + libjpeg.so.62 do not exist on the
     # host -- fall back to the loadout payload copies (EL8 bytes, repo-proven).
     if { [ -z "$src" ] || [ ! -f "$src" ]; } \
-       && [ -f "$REPO/payload/el8.x86_64.glibc2p28/lib64/$nsslib.bz2" ]; then
+       && [ -f "$REPO/payload/el8.x86_64.glibc2p28/lib64/$nsslib.xz" ]; then
         src=""
         echo "  $nsslib: staging from payload copy (host lacks the EL8 soname)"
-        bunzip2 -c "$REPO/payload/el8.x86_64.glibc2p28/lib64/$nsslib.bz2" \
+        xz -dc "$REPO/payload/el8.x86_64.glibc2p28/lib64/$nsslib.xz" \
             > "$STAGE/lib/firefox/$nsslib"
     else
         [ -n "$src" ] && [ -f "$src" ] || {
@@ -522,12 +522,12 @@ python3 "$REPO/build/firefox/check-decode.py" "$STAGE/lib/firefox" "$FF_VERIFY" 
 
 echo "==> Packaging ..."
 mkdir -p "$RUNTIME_DIR"
-ARCHIVE="$RUNTIME_DIR/firefox.tar.bz2"
+ARCHIVE="$RUNTIME_DIR/firefox.tar.xz"
 # Wipe any stale chunked output from a prior build so strip-all-elf-binaries
 # does not mistake yesterday's chunks for the current archive (manifest-hit
 # is keyed by chunk0's sha -- stale chunks block reprocessing).
 rm -f "$ARCHIVE" "$ARCHIVE".part-*
-tar cjf "$ARCHIVE" -C "$STAGE" .
+tar cJf "$ARCHIVE" -C "$STAGE" .
 echo "  Wrote: $ARCHIVE ($(wc -c < "$ARCHIVE" | tr -d ' ') bytes)"
 
 # Update packages.json version
@@ -556,6 +556,6 @@ echo ""
 echo "Done."
 echo ""
 echo "Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/runtime/firefox.tar.bz2* \\"
+echo "  git add payload/el8.x86_64.glibc2p28/runtime/firefox.tar.xz* \\"
 echo "          .strip-manifest payload/packages.json"
 echo "  git commit -m 'feat(payload): firefox ${TAG} shanghai bundle'"

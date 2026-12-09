@@ -6,8 +6,8 @@
 # release profile has no -march/target-cpu=native, so the artifact is portable
 # across farm CPUs. Output is a bin-package pair (like gvim):
 #
-#   payload/<platform>/bin/surfer.bz2       POSIX-sh wrapper (Mesa/GLVND env)
-#   payload/<platform>/bin/surfer.bin.bz2   real stripped ELF, RPATH $ORIGIN/../lib64
+#   payload/<platform>/bin/surfer.xz       POSIX-sh wrapper (Mesa/GLVND env)
+#   payload/<platform>/bin/surfer.bin.xz   real stripped ELF, RPATH $ORIGIN/../lib64
 #
 # Runtime libs come from gui_libs (X11/Wayland/xkbcommon) + mesa3d_libs (Mesa
 # vendor EGL/GBM/DRI). GLVND dispatchers (libGL.so.1) stay host-provided.
@@ -56,7 +56,7 @@ need git
 need cargo
 need patchelf
 need strip
-need bzip2
+need xz
 
 # Modern C toolchain: f128's __float128 shim wants quadmath; glibc floor stays
 # at the system 2.28 regardless of gcc version.
@@ -129,17 +129,17 @@ WRAP
 chmod +x "$stage/surfer"
 
 mkdir -p "$BIN_DIR"
-bzip2 -kf "$stage/surfer.bin"
-bzip2 -kf "$stage/surfer"
-cp "$stage/surfer.bin.bz2" "$BIN_DIR/surfer.bin.bz2"
-cp "$stage/surfer.bz2"     "$BIN_DIR/surfer.bz2"
-chmod 644 "$BIN_DIR/surfer.bin.bz2" "$BIN_DIR/surfer.bz2"
+xz -6 -T1 -kf "$stage/surfer.bin"
+xz -6 -T1 -kf "$stage/surfer"
+cp "$stage/surfer.bin.xz" "$BIN_DIR/surfer.bin.xz"
+cp "$stage/surfer.xz"     "$BIN_DIR/surfer.xz"
+chmod 644 "$BIN_DIR/surfer.bin.xz" "$BIN_DIR/surfer.xz"
 
 echo "Staged:"
-echo "  $BIN_DIR/surfer.bz2       (wrapper)"
-echo "  $BIN_DIR/surfer.bin.bz2   (ELF $floor)"
+echo "  $BIN_DIR/surfer.xz       (wrapper)"
+echo "  $BIN_DIR/surfer.bin.xz   (ELF $floor)"
 echo
 echo "Next:"
 echo "  ./build/strip-all-elf-binaries"
 echo "  ./loadout completion bash > envs/bash/global/completions/loadout.bash"
-echo "  git add payload/$PLATFORM/bin/surfer.bz2 payload/$PLATFORM/bin/surfer.bin.bz2 .strip-manifest"
+echo "  git add payload/$PLATFORM/bin/surfer.xz payload/$PLATFORM/bin/surfer.bin.xz .strip-manifest"

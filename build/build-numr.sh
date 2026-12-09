@@ -111,15 +111,15 @@ echo ""
 echo "Build complete: $("$BIN" --version 2>&1 | head -1)"
 echo ""
 
-# Package the binary: strip -> patchelf RPATH -> bzip2
+# Package the binary: strip -> patchelf RPATH -> xz
 WORK="/tmp/numr_work_${tag}"
 cp "$BIN" "$WORK"
 strip "$WORK"
 "$PATCHELF" --set-rpath '$ORIGIN/../lib64:$ORIGIN/../lib' "$WORK"
-bzip2 -kf "$WORK"
-cp "${WORK}.bz2" "$BIN_DIR/numr.bz2"
-chmod 644 "$BIN_DIR/numr.bz2"
-rm -f "$WORK" "${WORK}.bz2"
+xz -6 -T1 -kf "$WORK"
+cp "${WORK}.xz" "$BIN_DIR/numr.xz"
+chmod 644 "$BIN_DIR/numr.xz"
+rm -f "$WORK" "${WORK}.xz"
 
 # Update packages.json version (strip any leading v from the tag)
 ver="${tag#v}"
@@ -156,10 +156,10 @@ echo "NEEDED shared libs (must all be glibc / already-bundled):"
 readelf -d "$BIN" 2>/dev/null | grep NEEDED || true
 
 echo ""
-echo "Installed: $BIN_DIR/numr.bz2"
+echo "Installed: $BIN_DIR/numr.xz"
 echo ""
 echo "Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/numr.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/numr.xz \\"
 echo "          .strip-manifest payload/packages.json \\"
 echo "          build/build-numr.sh \\"
 echo "          build/farm-versions build/ADDING_BINARIES.md"

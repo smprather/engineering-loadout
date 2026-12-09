@@ -22,7 +22,7 @@
 #      the extracted tree*, never against the host root -- readlink -f on an
 #      absolute symlink would silently fall back to /usr/lib64 and ship the
 #      build-box copy again).
-#   3. strip -> patchelf RPATH '$ORIGIN/../lib64' -> bzip2, per the repo ELF
+#   3. strip -> patchelf RPATH '$ORIGIN/../lib64' -> xz, per the repo ELF
 #      rule, and ship it as Xephyr.bin behind a POSIX-sh wrapper.
 #   4. Bundle the six NEEDED sonames that no existing loadout package owns.
 #
@@ -171,7 +171,7 @@ need() {
 
 need rpm2cpio
 need cpio
-need bzip2
+need xz
 need objdump
 
 PATCHELF="$HOME/.local/bin/patchelf"
@@ -428,14 +428,14 @@ fi
 # --- install into payload ---------------------------------------------------
 mkdir -p "$BIN_DIR" "$LIB_DIR"
 for f in Xephyr Xephyr.bin; do
-    bzip2 -kf "$STAGE/bin/$f"
-    cp "$STAGE/bin/$f.bz2" "$BIN_DIR/$f.bz2"
-    chmod 644 "$BIN_DIR/$f.bz2"
+    xz -6 -T1 -kf "$STAGE/bin/$f"
+    cp "$STAGE/bin/$f.xz" "$BIN_DIR/$f.xz"
+    chmod 644 "$BIN_DIR/$f.xz"
 done
 for soname in $BUNDLE_LIBS; do
-    bzip2 -kf "$STAGE/lib64/$soname"
-    cp "$STAGE/lib64/$soname.bz2" "$LIB_DIR/$soname.bz2"
-    chmod 644 "$LIB_DIR/$soname.bz2"
+    xz -6 -T1 -kf "$STAGE/lib64/$soname"
+    cp "$STAGE/lib64/$soname.xz" "$LIB_DIR/$soname.xz"
+    chmod 644 "$LIB_DIR/$soname.xz"
 done
 
 # --- provenance -------------------------------------------------------------
@@ -471,10 +471,10 @@ PROV="$WRAP_DIR/PROVENANCE"
 
 echo "Staged:"
 for f in Xephyr Xephyr.bin; do
-    echo "  payload/$PLATFORM/bin/$f.bz2"
+    echo "  payload/$PLATFORM/bin/$f.xz"
 done
 for soname in $BUNDLE_LIBS; do
-    echo "  payload/$PLATFORM/lib64/$soname.bz2"
+    echo "  payload/$PLATFORM/lib64/$soname.xz"
 done
 echo ""
 echo "Provenance: $PROV"

@@ -7,7 +7,7 @@
 # stack (libxfce4util, libxfce4ui, xfconf) as well. EPEL8 already carries the
 # 1.0.4 build against EL8's GTK3/VTE, so the repack is both smaller and closer
 # to what an EL8 host expects. Same technique as mate-terminal / Xephyr /
-# firefox: strip -> patchelf -> bzip2, RPATH pre-baked in the repo, installer
+# firefox: strip -> patchelf -> xz, RPATH pre-baked in the repo, installer
 # stays pure decompress + chmod.
 #
 # Build process:
@@ -22,7 +22,7 @@
 #      usr/lib64/<soname> (resolving symlinks *within the extracted tree*,
 #      never against the host root).
 #   3. strip -> patchelf (binary: '$ORIGIN/../lib64:$ORIGIN/../lib'; libs:
-#      '$ORIGIN' so they find each other flat in lib64/) -> bzip2.
+#      '$ORIGIN' so they find each other flat in lib64/) -> xz.
 #   4. Ship bin/xfce4-terminal (prefix-deriving POSIX-sh wrapper) +
 #      bin/xfce4-terminal.bin (the real ELF).
 #
@@ -181,7 +181,7 @@ case "$tag" in
         ;;
 esac
 
-loadout_require_cmds dnf rpm2cpio cpio bzip2 objdump readelf strip
+loadout_require_cmds dnf rpm2cpio cpio xz objdump readelf strip
 if [ "$source_mode" -eq 1 ]; then
     loadout_require_cmds gcc make pkg-config patch sha256sum
     [ -f "$SOURCE_SRC/configure" ] || {
@@ -479,9 +479,9 @@ cp "$STAGE/bin/$PKG_NAME" "$STAGE/bin/$PKG_NAME.bin" "$STAGE_PREFIX/bin/"
 # the run resolves the GTK3/VTE closure from loadout payload -- never from the
 # container's /usr/lib64 (that is the build-box-masking trap).
 cp "$STAGE"/lib64/* "$STAGE_PREFIX/lib64/"
-for f in "$LIB_DIR"/*.bz2; do
-    s=$(basename "$f" .bz2)
-    [ -e "$STAGE_PREFIX/lib64/$s" ] || bunzip2 -c "$f" > "$STAGE_PREFIX/lib64/$s"
+for f in "$LIB_DIR"/*.xz; do
+    s=$(basename "$f" .xz)
+    [ -e "$STAGE_PREFIX/lib64/$s" ] || xz -dc "$f" > "$STAGE_PREFIX/lib64/$s"
 done
 
 # No shipped byte may carry the build-tree path. The wrapper derives its prefix
@@ -567,14 +567,14 @@ XVFB_PID=""
 # --- install into payload ---------------------------------------------------
 mkdir -p "$BIN_DIR" "$LIB_DIR"
 for f in "$PKG_NAME" "$PKG_NAME.bin"; do
-    bzip2 -kf "$STAGE/bin/$f"
-    cp "$STAGE/bin/$f.bz2" "$BIN_DIR/$f.bz2"
-    chmod 644 "$BIN_DIR/$f.bz2"
+    xz -6 -T1 -kf "$STAGE/bin/$f"
+    cp "$STAGE/bin/$f.xz" "$BIN_DIR/$f.xz"
+    chmod 644 "$BIN_DIR/$f.xz"
 done
 for soname in $BUNDLE_LIBS $OUR_LIBS; do
-    bzip2 -kf "$STAGE/lib64/$soname"
-    cp "$STAGE/lib64/$soname.bz2" "$LIB_DIR/$soname.bz2"
-    chmod 644 "$LIB_DIR/$soname.bz2"
+    xz -6 -T1 -kf "$STAGE/lib64/$soname"
+    cp "$STAGE/lib64/$soname.xz" "$LIB_DIR/$soname.xz"
+    chmod 644 "$LIB_DIR/$soname.xz"
 done
 
 # --- provenance -------------------------------------------------------------
@@ -626,10 +626,10 @@ PROV="$PROV_DIR/PROVENANCE"
 echo ""
 echo "Staged:"
 for f in "$PKG_NAME" "$PKG_NAME.bin"; do
-    echo "  payload/$PLATFORM/bin/$f.bz2"
+    echo "  payload/$PLATFORM/bin/$f.xz"
 done
 for soname in $BUNDLE_LIBS $OUR_LIBS; do
-    echo "  payload/$PLATFORM/lib64/$soname.bz2"
+    echo "  payload/$PLATFORM/lib64/$soname.xz"
 done
 echo ""
 echo "Provenance: $PROV"

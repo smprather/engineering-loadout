@@ -23,7 +23,7 @@
 #
 # Prerequisites on the build machine (EL8):
 #   gcc gcc-c++ make ninja-build meson(>= 0.64) python3 pkg-config \
-#   curl tar bzip2 patchelf  (all present in the loadout-build image)
+#   curl tar xz patchelf  (all present in the loadout-build image)
 #   Base gcc 8.5.0 is SUFFICIENT -- no gcc-toolset needed (verified 2026-09-12:
 #   C++17 codebase, GLIBC_2.14 / GLIBCXX_3.4.22 out).
 #
@@ -62,7 +62,7 @@ done
 loadout_require_tag "$tag" "$0" "$RELEASES_URL" "0.9.1"
 # Base gcc (8.5) is enough; gcc-toolset-14 would raise the GLIBCXX floor for no
 # benefit. Do NOT source the toolset here.
-loadout_require_cmds curl tar make pkg-config python3 bzip2 strip readelf patchelf
+loadout_require_cmds curl tar make pkg-config python3 xz strip readelf patchelf
 command -v ninja > /dev/null 2>&1 || { echo "missing required command: ninja" >&2; exit 1; }
 command -v meson > /dev/null 2>&1 || { echo "missing required command: meson (>= 0.64)" >&2; exit 1; }
 
@@ -301,7 +301,7 @@ echo "  unsat: (x & 0xff)=0 and x=0xff -> unsat"
 echo "  --lang present (sby smtbmc bitwuzla engine flags match)"
 
 # ---------------------------------------------------------------------------
-# Step 8: package. Plain ELF -> strip -> patchelf -> bzip2. RPATH stays the
+# Step 8: package. Plain ELF -> strip -> patchelf -> xz. RPATH stays the
 # repo default even though nothing bundled resolves through it: the same
 # system-only closure also means the RPATH is harmless, and consistency with
 # every other bin/ payload keeps strip-all-elf-binaries' patched-skip logic

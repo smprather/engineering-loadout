@@ -127,7 +127,7 @@ if ./ssh-keygen -Y 2>&1 | grep -qi 'unknown option'; then
 fi
 echo "ssh-keygen -Y sign: available"
 
-# Package each binary (strip -> patchelf RPATH -> bzip2 -> payload bin dir) and
+# Package each binary (strip -> patchelf RPATH -> xz -> payload bin dir) and
 # report its glibc floor. The real ssh binary is namespaced as ssh10.bin; the
 # public ssh10 entry point is a shell wrapper generated below.
 loadout_package_bin "$SRCDIR/ssh" "ssh10.bin"
@@ -172,12 +172,12 @@ fi
 
 exec "$real" -F "$cfg" "$@"
 EOF
-bzip2 -f "$_ssh10_wrapper"
+xz -6 -T1 -f "$_ssh10_wrapper"
 mkdir -p "$LOADOUT_BIN_DIR"
-cp "${_ssh10_wrapper}.bz2" "$LOADOUT_BIN_DIR/ssh10.bz2"
-chmod 644 "$LOADOUT_BIN_DIR/ssh10.bz2"
-rm -f "${_ssh10_wrapper}.bz2"
-rm -f "$LOADOUT_BIN_DIR/ssh.bz2" "$LOADOUT_BIN_DIR/scp.bz2" "$LOADOUT_BIN_DIR/sftp.bz2"
+cp "${_ssh10_wrapper}.xz" "$LOADOUT_BIN_DIR/ssh10.xz"
+chmod 644 "$LOADOUT_BIN_DIR/ssh10.xz"
+rm -f "${_ssh10_wrapper}.xz"
+rm -f "$LOADOUT_BIN_DIR/ssh.xz" "$LOADOUT_BIN_DIR/scp.xz" "$LOADOUT_BIN_DIR/sftp.xz"
 
 loadout_stamp_version openssh "$ver"
 
@@ -187,10 +187,10 @@ echo "Running strip-all-elf-binaries..."
 
 echo ""
 echo "Installed OpenSSH ${ver} client suite into $LOADOUT_BIN_DIR:"
-for b in ssh10 ssh10.bin $INSTALL_BINS; do echo "  $b.bz2"; done
+for b in ssh10 ssh10.bin $INSTALL_BINS; do echo "  $b.xz"; done
 echo ""
 echo "Commit with:"
-echo "  git add payload/$LOADOUT_PLATFORM/bin/{ssh10,ssh10.bin,$(echo "$INSTALL_BINS" | tr ' ' ',')}.bz2 \\"
+echo "  git add payload/$LOADOUT_PLATFORM/bin/{ssh10,ssh10.bin,$(echo "$INSTALL_BINS" | tr ' ' ',')}.xz \\"
 echo "          .strip-manifest .content-manifest payload/packages.json \\"
 echo "          envs/bash/global/completions/loadout.bash build/build-openssh.sh"
 echo "  git commit -m 'feat(payload): OpenSSH ${ver} client suite (EL8 source build)'"

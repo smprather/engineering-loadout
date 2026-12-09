@@ -116,9 +116,9 @@ WRAPPER
 chmod 755 "$STAGING/lib/loadout-git/bin/git"
 
 mkdir -p "$RUNTIME_DIR"
-( cd "$STAGING" && tar -cjf "$RUNTIME_DIR/git.tar.bz2" ./lib )
+( cd "$STAGING" && tar -cJf "$RUNTIME_DIR/git.tar.xz" ./lib )
 rm -rf "$STAGING"
 
-echo "Installed: $RUNTIME_DIR/git.tar.bz2 ($(du -h "$RUNTIME_DIR/git.tar.bz2" | cut -f1))"
+echo "Installed: $RUNTIME_DIR/git.tar.xz ($(du -h "$RUNTIME_DIR/git.tar.xz" | cut -f1))"
 echo ""
 echo "Next: ./build/strip-all-elf-binaries && build/gen-content-manifest, then commit."

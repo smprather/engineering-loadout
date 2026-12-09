@@ -67,7 +67,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 loadout_require_tag "$tag" "$0" "$RELEASES_URL" "0.10.0"
-loadout_require_cmds curl gzip bzip2 strip readelf sha256sum tar python3
+loadout_require_cmds curl gzip xz strip readelf sha256sum tar python3
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/build-taplo-XXXXXX")
 trap 'rm -rf "$WORK"' EXIT INT TERM
@@ -151,7 +151,7 @@ echo "  OK -- rejected"
 # URLs, which taplo rejects outright.
 # ---------------------------------------------------------------------------
 SCHEMA_ARCHIVE=""
-for d in "$REPO"/payload/*/runtime/taplo-schemas.tar.bz2; do
+for d in "$REPO"/payload/*/runtime/taplo-schemas.tar.xz; do
     [ -f "$d" ] && SCHEMA_ARCHIVE=$d
 done
 
@@ -166,7 +166,7 @@ else
     cp "$BIN" "$PREFIX/bin/taplo.bin"
     cp "$REPO/build/taplo/taplo" "$PREFIX/bin/taplo"
     chmod +x "$PREFIX/bin/taplo" "$PREFIX/bin/taplo.bin"
-    tar xjf "$SCHEMA_ARCHIVE" -C "$PREFIX"
+    tar xJf "$SCHEMA_ARCHIVE" -C "$PREFIX"
     CATALOG="$PREFIX/share/taplo/schemas/catalog.json"
     [ -f "$CATALOG" ] || { echo "ERROR: $SCHEMA_ARCHIVE did not yield $CATALOG" >&2; exit 1; }
     python3 - "$CATALOG" "$PREFIX" <<'PYEOF'
@@ -230,21 +230,21 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# Packaging. Static binary: strip + bzip2, no patchelf (it aborts on a binary
+# Packaging. Static binary: strip + xz, no patchelf (it aborts on a binary
 # with no .dynamic section) and no RPATH to set, since it loads nothing.
 # ---------------------------------------------------------------------------
 echo "==> Packaging ..."
 cp "$BIN" "$WORK/pkg-taplo"
 strip "$WORK/pkg-taplo" 2> /dev/null || true
-bzip2 -kf "$WORK/pkg-taplo"
+xz -6 -T1 -kf "$WORK/pkg-taplo"
 mkdir -p "$LOADOUT_BIN_DIR"
-cp "$WORK/pkg-taplo.bz2" "$LOADOUT_BIN_DIR/taplo.bin.bz2"
-chmod 644 "$LOADOUT_BIN_DIR/taplo.bin.bz2"
-echo "Packaged: $LOADOUT_BIN_DIR/taplo.bin.bz2 (static; no patchelf)"
+cp "$WORK/pkg-taplo.xz" "$LOADOUT_BIN_DIR/taplo.bin.xz"
+chmod 644 "$LOADOUT_BIN_DIR/taplo.bin.xz"
+echo "Packaged: $LOADOUT_BIN_DIR/taplo.bin.xz (static; no patchelf)"
 
-bzip2 -c "$REPO/build/taplo/taplo" > "$LOADOUT_BIN_DIR/taplo.bz2"
-chmod 644 "$LOADOUT_BIN_DIR/taplo.bz2"
-echo "Packaged: $LOADOUT_BIN_DIR/taplo.bz2 (POSIX-sh wrapper)"
+xz -6 -T1 -c "$REPO/build/taplo/taplo" > "$LOADOUT_BIN_DIR/taplo.xz"
+chmod 644 "$LOADOUT_BIN_DIR/taplo.xz"
+echo "Packaged: $LOADOUT_BIN_DIR/taplo.xz (POSIX-sh wrapper)"
 
 echo "==> Regenerating shell completions ..."
 "$BIN" completions bash > "$REPO/envs/bash/global/completions/taplo.bash"

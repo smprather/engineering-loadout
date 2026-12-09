@@ -13,7 +13,7 @@
 #   1. Downloads micro-VERSION-linux64.tar.gz from GitHub
 #   2. Extracts the micro binary
 #   3. Strips debug symbols
-#   4. bzip2-compresses and installs to payload/el8.x86_64.glibc2p28/bin/
+#   4. xz-compresses and installs to payload/el8.x86_64.glibc2p28/bin/
 
 set -eu
 
@@ -74,11 +74,11 @@ echo "Stripping ..."
 strip "$BIN"
 
 echo "Compressing ..."
-bzip2 -k "$BIN"
-cp "${BIN}.bz2" "$BIN_DIR/micro.bz2"
+xz -6 -T1 -k "$BIN"
+cp "${BIN}.xz" "$BIN_DIR/micro.xz"
 
 echo ""
-echo "Installed: $BIN_DIR/micro.bz2"
+echo "Installed: $BIN_DIR/micro.xz"
 echo "Version:   $(file "$BIN" | head -1)"
 
 # -- update packages.json ---------------------------------------------------------
@@ -103,5 +103,5 @@ echo "Running strip-all-elf-binaries..."
 
 echo ""
 echo "Done. Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/micro.bz2 .strip-manifest payload/packages.json"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/micro.xz .strip-manifest payload/packages.json"
 echo "  git commit -m 'feat(payload): micro ${ver} from stable release'"

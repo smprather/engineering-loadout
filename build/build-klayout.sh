@@ -260,8 +260,8 @@ RB_LIB="$RB_TREE/usr/lib64/libruby.so.3.3.10"
 # The SONAME must match the libruby the loadout actually ships, or KLayout will
 # record a DT_NEEDED nothing satisfies at run time.
 RB_SONAME=$(readelf -d "$RB_LIB" | sed -n 's/.*SONAME.*\[\(.*\)\].*/\1/p')
-[ -f "$LIB64_DIR/${RB_SONAME}.bz2" ] || {
-    echo "ERROR: linking against SONAME $RB_SONAME but $LIB64_DIR/${RB_SONAME}.bz2" >&2
+[ -f "$LIB64_DIR/${RB_SONAME}.xz" ] || {
+    echo "ERROR: linking against SONAME $RB_SONAME but $LIB64_DIR/${RB_SONAME}.xz" >&2
     echo "is not in the payload. Rebuild the ruby package first (build/build-ruby.sh)." >&2
     exit 1
 }
@@ -545,9 +545,9 @@ cp "$(readlink -f "$SYS_XMLPATTERNS")" "$XP"
 strip "$XP" 2>/dev/null || true
 # shellcheck disable=SC2016
 "$PATCHELF" --set-rpath '$ORIGIN' "$XP"
-bzip2 -kf "$XP"
-cp "$XP.bz2" "$LIB64_DIR/libQt5XmlPatterns.so.5.bz2"
-echo "  Wrote: $LIB64_DIR/libQt5XmlPatterns.so.5.bz2"
+xz -6 -T1 -kf "$XP"
+cp "$XP.xz" "$LIB64_DIR/libQt5XmlPatterns.so.5.xz"
+echo "  Wrote: $LIB64_DIR/libQt5XmlPatterns.so.5.xz"
 
 echo "==> Checking shared library closure of the staged tree ..."
 # Walk EVERY ELF, not just bin/klayout: a closure check that looked at one
@@ -571,7 +571,7 @@ for f in $(find "$STAGE/lib/klayout" -type f ! -type l -name '*.so*'; \
         if [ -n "$(find "$STAGE/lib/klayout" -name "$so" -print -quit)" ]; then
             continue
         fi
-        if [ -f "$LIB64_DIR/${so}.bz2" ] || [ -f "$LIB64_DIR/${so}" ]; then
+        if [ -f "$LIB64_DIR/${so}.xz" ] || [ -f "$LIB64_DIR/${so}" ]; then
             continue
         fi
         case "$so" in
@@ -724,11 +724,11 @@ echo "$KL_VER" | grep -qF "$VERSION" || {
 }
 
 echo "==> Packaging klayout runtime ..."
-rm -f "$RUNTIME_DIR/klayout.tar.bz2" "$RUNTIME_DIR"/klayout.tar.bz2.part-*
-tar cjf "$RUNTIME_DIR/klayout.tar.bz2" -C "$STAGE" \
+rm -f "$RUNTIME_DIR/klayout.tar.xz" "$RUNTIME_DIR"/klayout.tar.xz.part-*
+tar cJf "$RUNTIME_DIR/klayout.tar.xz" -C "$STAGE" \
     --owner=0 --group=0 --numeric-owner \
     ./bin ./lib
-echo "  Wrote: $RUNTIME_DIR/klayout.tar.bz2 ($(wc -c < "$RUNTIME_DIR/klayout.tar.bz2" | tr -d ' ') bytes)"
+echo "  Wrote: $RUNTIME_DIR/klayout.tar.xz ($(wc -c < "$RUNTIME_DIR/klayout.tar.xz" | tr -d ' ') bytes)"
 echo "  (strip-all-elf-binaries will chunk it into .part-NNN shards)"
 
 echo "==> Updating packages.json ..."
@@ -756,8 +756,8 @@ echo ""
 echo "Done."
 echo ""
 echo "Produced:"
-echo "  $RUNTIME_DIR/klayout.tar.bz2 (chunked)"
-echo "  $LIB64_DIR/libQt5XmlPatterns.so.5.bz2"
+echo "  $RUNTIME_DIR/klayout.tar.xz (chunked)"
+echo "  $LIB64_DIR/libQt5XmlPatterns.so.5.xz"
 echo ""
 echo "Reminders:"
 echo "  - ./loadout completion bash > envs/bash/global/completions/loadout.bash"
@@ -765,8 +765,8 @@ echo "  - build/gen-content-manifest"
 echo "  - build/ADDING_BINARIES.md note is MANDATORY"
 echo ""
 echo "Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/runtime/klayout.tar.bz2* \\"
-echo "          payload/el8.x86_64.glibc2p28/lib64/libQt5XmlPatterns.so.5.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/runtime/klayout.tar.xz* \\"
+echo "          payload/el8.x86_64.glibc2p28/lib64/libQt5XmlPatterns.so.5.xz \\"
 echo "          .strip-manifest .content-manifest payload/packages.json \\"
 echo "          build/build-klayout.sh build/klayout/klayout assurance/downloads.log"
 echo "  git commit -m 'feat(payload): klayout ${VERSION} EL8 source build'"

@@ -3,7 +3,7 @@
 # support disabled.
 #
 # Produces:
-#   payload/el8.x86_64.glibc2p28/lib64/libevent_core-2.1.so.6.bz2
+#   payload/el8.x86_64.glibc2p28/lib64/libevent_core-2.1.so.6.xz
 #
 # WHY THIS SCRIPT EXISTS. The bundled libevent_core-2.1.so.6 was never built
 # by a script in this repo -- it was lifted straight from EL8's system
@@ -85,7 +85,7 @@ if [ "$tag" != "$EXPECTED_TAG" ]; then
     echo "         against." >&2
 fi
 loadout_enable_gcc_toolset
-loadout_require_cmds autoconf automake libtool gcc make pkg-config git bzip2 strip readelf
+loadout_require_cmds autoconf automake libtool gcc make pkg-config git xz strip readelf
 
 SRCDIR="/tmp/libevent-src-${tag}"
 INSTALL_PREFIX="/tmp/libevent-install-${tag}"
@@ -158,7 +158,7 @@ TMUX_BIN="$LOADOUT_BIN_DIR/tmux"
 TMUX_TMP=""
 if [ ! -f "$TMUX_BIN" ]; then
     TMUX_TMP="$TMUX_BIN.tmp"
-    bzip2 -dk -c "${TMUX_BIN}.bz2" > "$TMUX_TMP" 2>/dev/null && TMUX_BIN="$TMUX_TMP"
+    xz -dk -c "${TMUX_BIN}.xz" > "$TMUX_TMP" 2>/dev/null && TMUX_BIN="$TMUX_TMP"
 fi
 if [ -f "$TMUX_BIN" ]; then
     echo "==> Checking tmux's undefined symbols against this build's exports ..."
@@ -183,18 +183,18 @@ else
 fi
 
 echo "==> Staging ..."
-bzip2 -kf "$WORK_SO"
+xz -6 -T1 -kf "$WORK_SO"
 mkdir -p "$LIB_DIR"
-cp "${WORK_SO}.bz2" "$LIB_DIR/${SONAME}.bz2"
-chmod 644 "$LIB_DIR/${SONAME}.bz2"
+cp "${WORK_SO}.xz" "$LIB_DIR/${SONAME}.xz"
+chmod 644 "$LIB_DIR/${SONAME}.xz"
 
 echo ""
-echo "Staged: payload/$LOADOUT_PLATFORM/lib64/${SONAME}.bz2  ($(du -h "$LIB_DIR/${SONAME}.bz2" | cut -f1))"
+echo "Staged: payload/$LOADOUT_PLATFORM/lib64/${SONAME}.xz  ($(du -h "$LIB_DIR/${SONAME}.xz" | cut -f1))"
 echo ""
 echo "Next:"
 echo "  $REPO/build/verify-binaries tmux"
 echo "  ./build/strip-all-elf-binaries"
 echo "  python3.15 build/gen-content-manifest"
-echo "  git add $LIB_DIR/${SONAME}.bz2 .strip-manifest .content-manifest \\"
+echo "  git add $LIB_DIR/${SONAME}.xz .strip-manifest .content-manifest \\"
 echo "          $REPO/build/build-libevent-core.sh"
 echo "  git commit -m 'fix(tmux): rebuild bundled libevent_core without OpenSSL'"

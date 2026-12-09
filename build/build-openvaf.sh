@@ -187,7 +187,7 @@ loadout_report_max_glibc "$BIN"
 
 echo ""
 echo "Done. Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/openvaf.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/openvaf.xz \\"
 echo "          .strip-manifest payload/packages.json \\"
 echo "          build/build-openvaf.sh build/ADDING_BINARIES.md"
 echo "  git commit -m 'feat(payload): openvaf ${version} Verilog-A compiler'"

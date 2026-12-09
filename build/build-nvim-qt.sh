@@ -13,15 +13,15 @@
 # Prerequisites on the build machine (EL8 / AlmaLinux 8):
 #   sudo dnf install epel-release
 #   sudo dnf config-manager --set-enabled powertools
-#   sudo dnf install cmake git gcc gcc-c++ patchelf bzip2 \
+#   sudo dnf install cmake git gcc gcc-c++ patchelf xz \
 #                    qt5-qtbase-devel qt5-qtsvg-devel
 #
 # Usage (run from any directory -- script clones neovim-qt automatically):
 #   /path/to/build-nvim-qt.sh --tag 0.2.19
 #   /path/to/build-nvim-qt.sh --tag 0.2.19 --clean   # wipe build/ first
 #
-# After a successful build the script strips, patchelfs, bzip2s, and installs:
-#   payload/el8.x86_64.glibc2p28/bin/nvim-qt.bz2
+# After a successful build the script strips, patchelfs, xzs, and installs:
+#   payload/el8.x86_64.glibc2p28/bin/nvim-qt.xz
 
 set -eu
 
@@ -127,12 +127,12 @@ echo "After strip: $(ls -lh "$WORK" | awk '{print $5}')"
 "$PATCHELF_BIN" --set-rpath '$ORIGIN/../lib64:$ORIGIN/../lib' "$WORK"
 echo "RPATH set."
 
-bzip2_size() { bzip2 -k "$1" && ls -lh "${1}.bz2" | awk '{print $5}'; }
-echo "Compressed:  $(bzip2_size "$WORK")"
+xz_size() { xz -6 -T1 -k "$1" && ls -lh "${1}.xz" | awk '{print $5}'; }
+echo "Compressed:  $(xz_size "$WORK")"
 
-cp "${WORK}.bz2" "$BIN_DIR/nvim-qt.bz2"
+cp "${WORK}.xz" "$BIN_DIR/nvim-qt.xz"
 echo ""
-echo "Installed: $BIN_DIR/nvim-qt.bz2"
+echo "Installed: $BIN_DIR/nvim-qt.xz"
 
 # -- update packages.json version ---------------------------------------------
 
@@ -156,5 +156,5 @@ echo "Running strip-all-elf-binaries..."
 
 echo ""
 echo "Done. Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/nvim-qt.bz2 .strip-manifest payload/packages.json"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/nvim-qt.xz .strip-manifest payload/packages.json"
 echo "  git commit -m 'feat(payload): nvim-qt ${tag} EL8 build'"

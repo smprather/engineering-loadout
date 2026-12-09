@@ -7,7 +7,7 @@
 # WHERE THE STANDARD LIBRARY LIVES (changed in fish 4.8):
 #   fish <= 4.7 installed its standard library (functions/, completions/,
 #   prompts/, themes/, tools/) into <prefix>/share/fish, and this script packaged
-#   that tree into fish.tar.bz2.
+#   that tree into fish.tar.xz.
 #
 #   fish 4.8 EMBEDS the standard library in the binary. Upstream deleted the
 #   install(DIRECTORY share/...) rules from cmake/Install.cmake, so `ninja install`
@@ -151,8 +151,8 @@ echo ""
 # Package the binary as bin/fish.bin, behind the POSIX-sh wrapper at bin/fish.
 #
 # The split is load-bearing and was silently lost once: an earlier tag bump wrote
-# the raw ELF straight to bin/fish.bz2, which dropped the wrapper and left
-# bin/fish.bin.bz2 frozen at whatever version last built it (4.7.1, shipped for
+# the raw ELF straight to bin/fish.xz, which dropped the wrapper and left
+# bin/fish.bin.xz frozen at whatever version last built it (4.7.1, shipped for
 # months afterwards). Nothing caught it -- probing `fish --version` returns the
 # new version either way, because bin/fish was then the binary itself. What is
 # lost without the wrapper is relocation: fish falls back to its build-time
@@ -162,26 +162,26 @@ WORK="/tmp/fish_work_${tag}"
 cp "$INSTALL_PREFIX/bin/fish" "$WORK"
 strip "$WORK"
 "$PATCHELF" --set-rpath '$ORIGIN/../lib64:$ORIGIN/../lib' "$WORK"
-bzip2 -kf "$WORK"
-cp "${WORK}.bz2" "$BIN_DIR/fish.bin.bz2"
-rm -f "$WORK" "${WORK}.bz2"
+xz -6 -T1 -kf "$WORK"
+cp "${WORK}.xz" "$BIN_DIR/fish.bin.xz"
+rm -f "$WORK" "${WORK}.xz"
 
 WRAPPER="$REPO/build/fish/fish"
 [ -f "$WRAPPER" ] || { echo "ERROR: missing wrapper $WRAPPER" >&2; exit 1; }
 WWORK="/tmp/fish_wrapper_${tag}"
 cp "$WRAPPER" "$WWORK"
 chmod 755 "$WWORK"
-bzip2 -kf "$WWORK"
-cp "${WWORK}.bz2" "$BIN_DIR/fish.bz2"
-rm -f "$WWORK" "${WWORK}.bz2"
+xz -6 -T1 -kf "$WWORK"
+cp "${WWORK}.xz" "$BIN_DIR/fish.xz"
+rm -f "$WWORK" "${WWORK}.xz"
 
 # Guard the regression above: bin/fish must be the script, bin/fish.bin the ELF.
-if bzip2 -dc "$BIN_DIR/fish.bz2" | head -c 4 | grep -q ELF; then
-    echo "ERROR: $BIN_DIR/fish.bz2 is an ELF; it must be the sh wrapper." >&2
+if xz -dc "$BIN_DIR/fish.xz" | head -c 4 | grep -q ELF; then
+    echo "ERROR: $BIN_DIR/fish.xz is an ELF; it must be the sh wrapper." >&2
     exit 1
 fi
-if ! bzip2 -dc "$BIN_DIR/fish.bin.bz2" | head -c 4 | grep -q ELF; then
-    echo "ERROR: $BIN_DIR/fish.bin.bz2 is not an ELF." >&2
+if ! xz -dc "$BIN_DIR/fish.bin.xz" | head -c 4 | grep -q ELF; then
+    echo "ERROR: $BIN_DIR/fish.bin.xz is not an ELF." >&2
     exit 1
 fi
 
@@ -192,14 +192,14 @@ fi
 echo "Packaging runtime..."
 echo "  share/fish contents: $(find "$INSTALL_PREFIX/share/fish" -mindepth 1 -maxdepth 1 -printf '%f ' 2>/dev/null)"
 echo "  ($(find "$INSTALL_PREFIX/share/fish" -type f 2>/dev/null | wc -l) files; 0 is expected on fish >= 4.8 -- see the header)"
-tar -cjf /tmp/fish_runtime_"${tag}".tar.bz2 \
+tar -cJf /tmp/fish_runtime_"${tag}".tar.xz \
     -C "$INSTALL_PREFIX" \
     --exclude='./share/fish/man' \
     --exclude='./share/doc' \
     --exclude='./share/locale' \
     ./share/fish
-cp /tmp/fish_runtime_"${tag}".tar.bz2 "$RUNTIME_DIR/fish.tar.bz2"
-rm -f /tmp/fish_runtime_"${tag}".tar.bz2
+cp /tmp/fish_runtime_"${tag}".tar.xz "$RUNTIME_DIR/fish.tar.xz"
+rm -f /tmp/fish_runtime_"${tag}".tar.xz
 
 # Update packages.json version
 ver="${tag}"
@@ -232,13 +232,13 @@ case "$MAX_GLIBC" in
 esac
 
 echo ""
-echo "Installed: $BIN_DIR/fish.bz2"
-echo "Runtime:   $RUNTIME_DIR/fish.tar.bz2"
+echo "Installed: $BIN_DIR/fish.xz"
+echo "Runtime:   $RUNTIME_DIR/fish.tar.xz"
 echo ""
 echo "Then add installer logic in install (search for 'fish_runtime' or 'meld_runtime' for pattern)."
 echo ""
 echo "Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/fish.bz2 \\"
-echo "          payload/el8.x86_64.glibc2p28/runtime/fish.tar.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/fish.xz \\"
+echo "          payload/el8.x86_64.glibc2p28/runtime/fish.tar.xz \\"
 echo "          .strip-manifest payload/packages.json"
 echo "  git commit -m 'feat(payload): fish ${ver} stable EL8 source build'"

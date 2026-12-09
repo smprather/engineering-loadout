@@ -33,10 +33,10 @@
 # is exactly how the previous binary came to be mislabelled.
 #
 # ── WHAT GETS PACKAGED ───────────────────────────────────────────────────────
-#   bin/hx.bz2            POSIX-sh wrapper (build/helix/hx) that exports
+#   bin/hx.xz            POSIX-sh wrapper (build/helix/hx) that exports
 #                         HELIX_RUNTIME derived from its own installed path
-#   bin/hx.bin.bz2        the real ELF, RPATH $ORIGIN/../lib64:$ORIGIN/../lib
-#   runtime/helix.tar.bz2 ./runtime/{grammars/*.so,queries,themes,tutor}
+#   bin/hx.bin.xz        the real ELF, RPATH $ORIGIN/../lib64:$ORIGIN/../lib
+#   runtime/helix.tar.xz ./runtime/{grammars/*.so,queries,themes,tutor}
 #
 # `runtime/grammars/sources/` is EXCLUDED and must stay excluded: it is the
 # fetched git checkout of every grammar, 2.2 GB against ~200 MB of built .so.
@@ -109,7 +109,7 @@ if [ -z "$source_dir" ] && [ -z "$rev" ]; then
     exit 2
 fi
 
-loadout_require_cmds git cargo readelf strip bzip2 tar python3 cc
+loadout_require_cmds git cargo readelf strip xz tar python3 cc
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/build-helix-XXXXXX")
 trap 'rm -rf "$WORK"' EXIT INT TERM
@@ -267,14 +267,14 @@ strip "$STAGE"/runtime/grammars/*.so 2> /dev/null || true
 
 RUNTIME_DIR="$REPO/payload/$LOADOUT_PLATFORM/runtime"
 mkdir -p "$RUNTIME_DIR"
-( cd "$STAGE" && tar -cf - ./runtime ) | bzip2 -9 > "$RUNTIME_DIR/helix.tar.bz2"
-echo "Packaged: $RUNTIME_DIR/helix.tar.bz2 ($(du -h "$RUNTIME_DIR/helix.tar.bz2" | cut -f1))"
+( cd "$STAGE" && tar -cf - ./runtime ) | xz -6 -T1 > "$RUNTIME_DIR/helix.tar.xz"
+echo "Packaged: $RUNTIME_DIR/helix.tar.xz ($(du -h "$RUNTIME_DIR/helix.tar.xz" | cut -f1))"
 
 echo "==> Packaging binary and wrapper ..."
 loadout_package_bin "$BIN" "$PKG.bin"
-bzip2 -c "$REPO/build/helix/hx" > "$LOADOUT_BIN_DIR/hx.bz2"
-chmod 644 "$LOADOUT_BIN_DIR/hx.bz2"
-echo "Packaged: $LOADOUT_BIN_DIR/hx.bz2"
+xz -6 -T1 -c "$REPO/build/helix/hx" > "$LOADOUT_BIN_DIR/hx.xz"
+chmod 644 "$LOADOUT_BIN_DIR/hx.xz"
+echo "Packaged: $LOADOUT_BIN_DIR/hx.xz"
 
 loadout_stamp_version "$PKG" "$DESCRIBE"
 

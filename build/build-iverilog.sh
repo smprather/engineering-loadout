@@ -80,7 +80,7 @@ done
 
 loadout_require_tag "$tag" "$0" "$RELEASES_URL" "v13_0"
 loadout_enable_gcc_toolset
-loadout_require_cmds curl tar make gcc g++ autoconf gperf bison flex bzip2 strip readelf
+loadout_require_cmds curl tar make gcc g++ autoconf gperf bison flex xz strip readelf
 
 # v13_0 -> 13.0 for the registry version field.
 version=$(printf '%s' "${tag#v}" | tr '_' '.')
@@ -283,18 +283,18 @@ echo "==> Packaging ..."
 # Linux does not honour a shebang pointing at another script.
 loadout_package_bin "$INST/bin/iverilog" "iverilog.bin"
 loadout_package_bin "$INST/bin/vvp" "vvp"
-bzip2 -c "$REPO/build/iverilog/iverilog" > "$LOADOUT_BIN_DIR/iverilog.bz2"
-chmod 644 "$LOADOUT_BIN_DIR/iverilog.bz2"
-echo "Packaged: $LOADOUT_BIN_DIR/iverilog.bz2 (wrapper)"
-# iverilog-vpi is a script, not an ELF: bzip2 it directly rather than going
+xz -6 -T1 -c "$REPO/build/iverilog/iverilog" > "$LOADOUT_BIN_DIR/iverilog.xz"
+chmod 644 "$LOADOUT_BIN_DIR/iverilog.xz"
+echo "Packaged: $LOADOUT_BIN_DIR/iverilog.xz (wrapper)"
+# iverilog-vpi is a script, not an ELF: xz it directly rather than going
 # through loadout_package_bin (which strips and patchelfs).
-bzip2 -c "$INST/bin/iverilog-vpi" > "$LOADOUT_BIN_DIR/iverilog-vpi.bz2"
-chmod 644 "$LOADOUT_BIN_DIR/iverilog-vpi.bz2"
-echo "Packaged: $LOADOUT_BIN_DIR/iverilog-vpi.bz2"
+xz -6 -T1 -c "$INST/bin/iverilog-vpi" > "$LOADOUT_BIN_DIR/iverilog-vpi.xz"
+chmod 644 "$LOADOUT_BIN_DIR/iverilog-vpi.xz"
+echo "Packaged: $LOADOUT_BIN_DIR/iverilog-vpi.xz"
 
 mkdir -p "$RUNTIME_DIR"
-tar cjf "$RUNTIME_DIR/iverilog.tar.bz2" -C "$INST" ./lib/ivl ./include ./share
-echo "Packaged: $RUNTIME_DIR/iverilog.tar.bz2 ($(du -h "$RUNTIME_DIR/iverilog.tar.bz2" | cut -f1))"
+tar cJf "$RUNTIME_DIR/iverilog.tar.xz" -C "$INST" ./lib/ivl ./include ./share
+echo "Packaged: $RUNTIME_DIR/iverilog.tar.xz ($(du -h "$RUNTIME_DIR/iverilog.tar.xz" | cut -f1))"
 
 loadout_stamp_version "$PKG" "$version"
 

@@ -2,8 +2,8 @@
 # Build sqlite (sqlite3 CLI + libsqlite3) from source for el8.x86_64.glibc2p28.
 #
 # Produces:
-#   payload/el8.x86_64.glibc2p28/bin/sqlite3.bz2
-#   payload/el8.x86_64.glibc2p28/lib64/libsqlite3.so.0.bz2
+#   payload/el8.x86_64.glibc2p28/bin/sqlite3.xz
+#   payload/el8.x86_64.glibc2p28/lib64/libsqlite3.so.0.xz
 #
 # WHY THIS EXISTS. EL8 ships sqlite 3.26 from 2018. Bundling the current
 # upstream release gives every user a modern offline SQLite CLI without root.
@@ -108,9 +108,9 @@ PATCHELF="$HOME/.local/bin/patchelf"
 [ -x "$PATCHELF" ] || PATCHELF="$(command -v patchelf || true)"
 [ -n "$PATCHELF" ] || { echo "ERROR: patchelf not found" >&2; exit 1; }
 
-BZIP2="$(command -v bzip2 || true)"
-[ -x "$HOME/.local/bin/bzip2" ] && BZIP2="$HOME/.local/bin/bzip2"
-[ -n "$BZIP2" ] || { echo "ERROR: bzip2 not found" >&2; exit 1; }
+XZ="$(command -v xz || true)"
+[ -x "$HOME/.local/bin/xz" ] && XZ="$HOME/.local/bin/xz"
+[ -n "$XZ" ] || { echo "ERROR: xz not found" >&2; exit 1; }
 
 WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/build-sqlite-XXXXXX")
 INST_DIR="/tmp/loadout-sqlite-instdir-${TAG}"
@@ -282,7 +282,7 @@ esac
 # libsqlite3.so.0 is shipped by THIS script, hence pre-seeded into the list.
 # ---------------------------------------------------------------------------
 echo "==> Checking NEEDED closure ..."
-ALLOW_BUNDLED=$(cd "$LIB_DIR" && for f in *.bz2; do echo "${f%.bz2}"; done | sort -u)
+ALLOW_BUNDLED=$(cd "$LIB_DIR" && for f in *.xz; do echo "${f%.xz}"; done | sort -u)
 ALLOW_BUNDLED="$ALLOW_BUNDLED libsqlite3.so.0"
 NEVER_BUNDLE="libc.so.6 libm.so.6 libpthread.so.0 libdl.so.2 librt.so.1 libstdc++.so.6 libgcc_s.so.1"
 
@@ -322,7 +322,7 @@ case "${MAX_GLIBC:-GLIBC_2.0}" in
 esac
 
 # ---------------------------------------------------------------------------
-# Package: strip -> patchelf RPATH -> bzip2. Order is load-bearing: NEVER
+# Package: strip -> patchelf RPATH -> xz. Order is load-bearing: NEVER
 # strip after patchelf (see AGENTS.md).
 #   bin/sqlite3            RPATH $ORIGIN/../lib64  (repo standard for bin/)
 #   lib64/libsqlite3.so.0  RPATH $ORIGIN           (repo standard for libs)
@@ -332,40 +332,40 @@ esac
 # compiles against this copy today; add it if an offline source build ever
 # needs it.
 # ---------------------------------------------------------------------------
-echo "==> Packaging (strip -> patchelf -> bzip2) ..."
+echo "==> Packaging (strip -> patchelf -> xz -6 -T1) ..."
 
 WORK_ART="$WORK_DIR/sqlite3"
 cp "$SQLITE3_BIN" "$WORK_ART"
 strip "$WORK_ART"
 # shellcheck disable=SC2016  # $ORIGIN is an ld.so token, not a shell var
 "$PATCHELF" --set-rpath '$ORIGIN/../lib64' "$WORK_ART"
-"$BZIP2" -kf "$WORK_ART"
-cp "${WORK_ART}.bz2" "$BIN_DIR/sqlite3.bz2"
-chmod 644 "$BIN_DIR/sqlite3.bz2"
-echo "  staged: $BIN_DIR/sqlite3.bz2 ($(du -h "$BIN_DIR/sqlite3.bz2" | cut -f1))"
+"$XZ" -6 -T1 -kf "$WORK_ART"
+cp "${WORK_ART}.xz" "$BIN_DIR/sqlite3.xz"
+chmod 644 "$BIN_DIR/sqlite3.xz"
+echo "  staged: $BIN_DIR/sqlite3.xz ($(du -h "$BIN_DIR/sqlite3.xz" | cut -f1))"
 
 WORK_LIB="$WORK_DIR/libsqlite3.so.0"
 cp "$SONAME_REAL" "$WORK_LIB"
 strip "$WORK_LIB"
 "$PATCHELF" --set-rpath '$ORIGIN' "$WORK_LIB"
-"$BZIP2" -kf "$WORK_LIB"
-cp "${WORK_LIB}.bz2" "$LIB_DIR/libsqlite3.so.0.bz2"
-chmod 644 "$LIB_DIR/libsqlite3.so.0.bz2"
-echo "  staged: $LIB_DIR/libsqlite3.so.0.bz2 ($(du -h "$LIB_DIR/libsqlite3.so.0.bz2" | cut -f1))"
+"$XZ" -6 -T1 -kf "$WORK_LIB"
+cp "${WORK_LIB}.xz" "$LIB_DIR/libsqlite3.so.0.xz"
+chmod 644 "$LIB_DIR/libsqlite3.so.0.xz"
+echo "  staged: $LIB_DIR/libsqlite3.so.0.xz ($(du -h "$LIB_DIR/libsqlite3.so.0.xz" | cut -f1))"
 
 echo ""
 echo "Done."
 echo ""
 echo "Produced:"
-echo "  $BIN_DIR/sqlite3.bz2"
-echo "  $LIB_DIR/libsqlite3.so.0.bz2"
+echo "  $BIN_DIR/sqlite3.xz"
+echo "  $LIB_DIR/libsqlite3.so.0.xz"
 echo ""
 echo "Next:"
 echo "  ./build/strip-all-elf-binaries"
 echo "  python3.15 build/gen-installed-sizes"
 echo "  python3.15 build/gen-content-manifest"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/sqlite3.bz2 \\"
-echo "          payload/el8.x86_64.glibc2p28/lib64/libsqlite3.so.0.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/sqlite3.xz \\"
+echo "          payload/el8.x86_64.glibc2p28/lib64/libsqlite3.so.0.xz \\"
 echo "          .strip-manifest .content-manifest payload/packages.json \\"
 echo "          payload/installed-sizes.json build/build-sqlite.sh \\"
 echo "          build/farm-versions envs/bash/global/completions/loadout.bash \\"

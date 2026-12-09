@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-verify-binaries -- compare bundled .bz2 binaries against official upstream releases.
+verify-binaries -- compare bundled .xz binaries against official upstream releases.
 
 Downloads each tool's official release binary, applies our bundling transformation
 (strip -> patchelf RPATH for dynamic ELFs), and compares SHA-256 against the
@@ -20,10 +20,10 @@ Options:
   -v/--verbose  Print each download/extract/strip step.
 """
 
-import bz2
 import gzip
 import hashlib
 import json
+import lzma
 import os
 import re
 import shutil
@@ -231,7 +231,7 @@ def _extract(archive, want, destdir, verbose):
     if verbose:
         print(f"    extract '{want}' from {os.path.basename(archive)}", flush=True)
 
-    # Try tar first (handles .tar.gz .tar.bz2 .tbz .tar.xz .tgz by magic)
+    # Try tar first (any compressed tar is detected by magic)
     if tarfile.is_tarfile(archive):
         with tarfile.open(archive, "r:*") as tf:
             hit = None
@@ -304,11 +304,11 @@ def _needed_libs(path):
 
 
 def _bundled_bytes(stem):
-    """Decompress bundled .bz2 and return raw bytes, or None if not found."""
-    bz2_path = os.path.join(_BIN_DIR, stem + ".bz2")
-    if not os.path.exists(bz2_path):
+    """Decompress bundled .xz and return raw bytes, or None if not found."""
+    archive_path = os.path.join(_BIN_DIR, stem + ".xz")
+    if not os.path.exists(archive_path):
         return None
-    with bz2.open(bz2_path, "rb") as f:
+    with lzma.open(archive_path, "rb") as f:
         return f.read()
 
 
@@ -369,7 +369,7 @@ def _verify_one(name, entry, version, tmpdir, verbose):
         # Try the tool name as stem too (e.g. miller->mlr)
         bundled_data = _bundled_bytes(name)
     if bundled_data is None:
-        return "ERROR", f"bundled .bz2 not found for '{want}' or '{name}'"
+        return "ERROR", f"bundled .xz not found for '{want}' or '{name}'"
 
     bundled_hash = _sha256_bytes(bundled_data)
 
@@ -411,11 +411,11 @@ def _verify_one(name, entry, version, tmpdir, verbose):
 @click.option("--keep", is_flag=True, help="Keep temp directory after exit.")
 @click.option("-v", "--verbose", is_flag=True, help="Show download/extract/strip steps.")
 def main(tools, keep, verbose):
-    """Verify bundled .bz2 binaries against upstream releases.
+    """Verify bundled .xz binaries against upstream releases.
 
     For each named tool (or all registered when none given), downloads the
     upstream release archive, extracts the relevant binary, strips it, and
-    compares the hash + NEEDED libraries against the bundled .bz2 payload.
+    compares the hash + NEEDED libraries against the bundled .xz payload.
     """
     registry = _load_tools_json()
     sel_tools = list(tools) if tools else sorted(registry.keys())

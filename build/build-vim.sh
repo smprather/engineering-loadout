@@ -49,7 +49,7 @@ VERSION="${TAG#v}"
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "missing required command: $1" >&2; exit 1; }; }
 need make
-need bzip2
+need xz
 need tar
 
 PATCHELF="$HOME/.local/bin/patchelf"
@@ -121,7 +121,7 @@ cp -a "$SRC/runtime" "$STAGE/rt/runtime"
 find "$STAGE/rt/runtime" -type d -name testdir -prune -exec rm -rf {} + 2>/dev/null || true
 [ -f "$STAGE/rt/runtime/filetype.vim" ] || { echo "ERROR: runtime/filetype.vim missing" >&2; exit 1; }
 [ -f "$STAGE/rt/runtime/spell/en.utf-8.spl" ] || { echo "ERROR: runtime/spell/en.utf-8.spl missing" >&2; exit 1; }
-tar cjf "$STAGE/vim92.tar.bz2" -C "$STAGE/rt" ./runtime
+tar cJf "$STAGE/vim92.tar.xz" -C "$STAGE/rt" ./runtime
 
 # --- 3. gvim (GTK3) ----------------------------------------------------------
 # EL8 back-port: vim 9.2.0901's PostScript printing path calls
@@ -181,12 +181,12 @@ fi
 # --- install into payload (all three together, only once everything built) ---
 mkdir -p "$BIN_DIR" "$RT_DIR"
 for f in vim.bin gvim.bin; do
-    bzip2 -kf "$STAGE/$f"
-    cp "$STAGE/$f.bz2" "$BIN_DIR/$f.bz2"
-    chmod 644 "$BIN_DIR/$f.bz2"
+    xz -6 -T1 -kf "$STAGE/$f"
+    cp "$STAGE/$f.xz" "$BIN_DIR/$f.xz"
+    chmod 644 "$BIN_DIR/$f.xz"
 done
-cp "$STAGE/vim92.tar.bz2" "$RT_DIR/vim92.tar.bz2"
-chmod 644 "$RT_DIR/vim92.tar.bz2"
+cp "$STAGE/vim92.tar.xz" "$RT_DIR/vim92.tar.xz"
+chmod 644 "$RT_DIR/vim92.tar.xz"
 
 # --- stamp the registry ------------------------------------------------------
 python3.15 - "$REPO/payload/packages.json" "$VERSION" <<'PYEOF'
@@ -204,9 +204,9 @@ PYEOF
 
 echo ""
 echo "Staged:"
-echo "  payload/$PLATFORM/bin/vim.bin.bz2"
-echo "  payload/$PLATFORM/bin/gvim.bin.bz2"
-echo "  payload/$PLATFORM/runtime/vim92.tar.bz2"
+echo "  payload/$PLATFORM/bin/vim.bin.xz"
+echo "  payload/$PLATFORM/bin/gvim.bin.xz"
+echo "  payload/$PLATFORM/runtime/vim92.tar.xz"
 echo ""
 echo "Next:"
 echo "  ./build/strip-all-elf-binaries"

@@ -3,7 +3,7 @@
 # memcheck/cachegrind/callgrind bundle.
 #
 # Produces:
-#   payload/el8.x86_64.glibc2p28/runtime/valgrind.tar.bz2   extracting to:
+#   payload/el8.x86_64.glibc2p28/runtime/valgrind.tar.xz   extracting to:
 #     bin/valgrind                      thin wrapper exporting VALGRIND_LIB
 #     lib/valgrind/memcheck-amd64-linux (etc; real tool binaries)
 #     lib/valgrind/*.xml                register description files
@@ -24,7 +24,7 @@
 #
 # Build prereqs on this box (EL8 build machine, gcc-toolset-14 at
 # /opt/rh/gcc-toolset-14/enable):
-#   gcc make curl bzip2 awk
+#   gcc make curl xz awk
 #
 # Usage (from repo root):
 #   ./build/build-valgrind.sh --tag 3.27.1
@@ -284,9 +284,9 @@ EOF
 chmod 755 "$STAGE/bin/valgrind"
 
 # Tar it up.
-VALGRIND_TAR="$PLATFORM_DIR/runtime/valgrind.tar.bz2"
+VALGRIND_TAR="$PLATFORM_DIR/runtime/valgrind.tar.xz"
 rm -f "$VALGRIND_TAR"
-tar -C "$STAGE" -cjf "$VALGRIND_TAR" .
+tar -C "$STAGE" -cJf "$VALGRIND_TAR" .
 chmod 644 "$VALGRIND_TAR"
 echo "  staged: $VALGRIND_TAR ($(du -h "$VALGRIND_TAR" | cut -f1))"
 
@@ -297,7 +297,7 @@ echo "Next:"
 echo "  ./build/strip-all-elf-binaries"
 echo "  python3.15 build/gen-installed-sizes"
 echo "  python3.15 build/gen-content-manifest"
-echo "  git add payload/el8.x86_64.glibc2p28/runtime/valgrind.tar.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/runtime/valgrind.tar.xz \\"
 echo "          payload/packages.json .strip-manifest .content-manifest \\"
 echo "          payload/installed-sizes.json build/ADDING_BINARIES.md \\"
 echo "          README.md AGENTS.md"

@@ -75,7 +75,7 @@ need gcc
 need make
 need pkg-config
 need curl
-need bzip2
+need xz
 
 SRCDIR="/tmp/xterm-src-${tag}"
 INSTALL_PREFIX="/tmp/xterm-install-${tag}"
@@ -115,7 +115,7 @@ echo ""
 echo "Build complete: $("$INSTALL_PREFIX/bin/xterm" -v 2>&1 | head -1)"
 echo ""
 
-# Strip, patchelf RUNPATH, bzip2, install.
+# Strip, patchelf RUNPATH, xz, install.
 for bin in xterm resize; do
     SRC="$INSTALL_PREFIX/bin/$bin"
     [ -f "$SRC" ] || { echo "missing $SRC; skipping"; continue; }
@@ -123,10 +123,10 @@ for bin in xterm resize; do
     cp "$SRC" "$WORK"
     strip "$WORK"
     "$PATCHELF" --set-rpath '$ORIGIN/../lib64:$ORIGIN/../lib' "$WORK"
-    bzip2 -kf "$WORK"
-    cp "${WORK}.bz2" "$BIN_DIR/${bin}.bz2"
-    rm -f "$WORK" "${WORK}.bz2"
-    echo "Installed: $BIN_DIR/${bin}.bz2"
+    xz -6 -T1 -kf "$WORK"
+    cp "${WORK}.xz" "$BIN_DIR/${bin}.xz"
+    rm -f "$WORK" "${WORK}.xz"
+    echo "Installed: $BIN_DIR/${bin}.xz"
 done
 
 # Update packages.json version
@@ -164,5 +164,5 @@ esac
 echo ""
 echo "Next steps:"
 echo "  $REPO/build/verify-binaries xterm"
-echo "  git add $BIN_DIR/xterm.bz2 $BIN_DIR/resize.bz2 $TOOLS_JSON $REPO/.strip-manifest"
+echo "  git add $BIN_DIR/xterm.xz $BIN_DIR/resize.xz $TOOLS_JSON $REPO/.strip-manifest"
 echo "  git commit -m 'feat(xterm): bump xterm to ${tag} stable EL8 source build'"

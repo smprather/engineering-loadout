@@ -8,7 +8,7 @@
 #
 # Prerequisites on the build machine (EL8):
 #   source /opt/rh/gcc-toolset-14/enable
-#   dnf install -y gcc-toolset-14-gcc-c++ cmake flex bzip2 readline-devel \
+#   dnf install -y gcc-toolset-14-gcc-c++ cmake flex xz readline-devel \
 #                  tcl-devel libffi-devel zlib-devel
 #   # bison >= 3.6 is REQUIRED at build time (EL8 ships 3.0.4); this script
 #   # builds bison 3.8.2 itself -- see step 5.
@@ -42,7 +42,7 @@ done
 
 loadout_require_tag "$tag" "$0" "$RELEASES_URL" "v0.71"
 loadout_enable_gcc_toolset
-loadout_require_cmds curl tar cmake make gcc g++ flex bzip2 strip readelf python3
+loadout_require_cmds curl tar cmake make gcc g++ flex xz strip readelf python3
 
 version=${tag#v}  # v0.71 -> 0.71
 
@@ -557,12 +557,12 @@ echo "  staged lib/yosys-pyosys: $(du -sh "$PYOSYS_PKG" | cut -f1) (libyosys.so 
 mv "$INST/bin/yosys" "$INST/bin/yosys.bin"
 install -m 755 "$REPO/build/yosys/yosys-wrapper" "$INST/bin/yosys"
 
-bzip2 -c "$REPO/build/yosys/yosys-wrapper" > "$LOADOUT_BIN_DIR/yosys.bz2"
-chmod 644 "$LOADOUT_BIN_DIR/yosys.bz2"
-echo "  packaged bin/yosys.bz2 (wrapper script)"
+xz -6 -T1 -c "$REPO/build/yosys/yosys-wrapper" > "$LOADOUT_BIN_DIR/yosys.xz"
+chmod 644 "$LOADOUT_BIN_DIR/yosys.xz"
+echo "  packaged bin/yosys.xz (wrapper script)"
 
 # The real binary ships as yosys.bin. loadout_package_bin does strip -> patchelf
-# -> bzip2; strip is a no-op here (step 11 already stripped it).
+# -> xz; strip is a no-op here (step 11 already stripped it).
 loadout_package_bin "$INST/bin/yosys.bin" "yosys.bin"
 
 # ---------------------------------------------------------------------------
@@ -607,10 +607,10 @@ ln -sfn "$PYOSYS_PKG/click" "$STAGE/lib/yosys-pyosys/click"
 # portable-python, for the -y path. Optional in the sense that it is skipped
 # only if no payload archive exists at all -- but then the -y check would be
 # vacuous, so treat a missing archive as an error.
-PP_TAR=$(ls "$REPO"/payload/*/portable-python-*.tar.bz2 2> /dev/null | head -1)
+PP_TAR=$(ls "$REPO"/payload/*/portable-python-*.tar.xz 2> /dev/null | head -1)
 [ -n "$PP_TAR" ] || { echo "ERROR: no portable-python archive for the -y smoke." >&2; exit 1; }
 mkdir -p "$WORK/pp"
-tar xjf "$PP_TAR" -C "$WORK/pp" --strip-components=1
+tar xJf "$PP_TAR" -C "$WORK/pp" --strip-components=1
 ( cd "$WORK/pp" && ./install.sh --prefix "$STAGE" --force --no-test ) > "$WORK/pp-install.log" 2>&1 || {
     echo "ERROR: portable-python install into the smoke stage failed; tail:" >&2
     tail -20 "$WORK/pp-install.log" >&2
@@ -714,24 +714,24 @@ esac
 # ---------------------------------------------------------------------------
 # Step 14: package.
 #
-# ELF binaries go through loadout_package_bin (strip -> patchelf -> bzip2).
+# ELF binaries go through loadout_package_bin (strip -> patchelf -> xz).
 # Shell scripts (yosys-config, and any of yosys-smtbmc/yosys-witness that are
 # scripts) must NOT go through loadout_package_bin -- it strips and
-# patchelfs, which corrupts a script. bzip2 them straight through.
+# patchelfs, which corrupts a script. xz them straight through.
 # ---------------------------------------------------------------------------
 echo "==> Packaging ..."
 mkdir -p "$LOADOUT_BIN_DIR"
-# `yosys` is the wrapper (already packaged above, straight bzip2). Only the real
+# `yosys` is the wrapper (already packaged above, straight xz). Only the real
 # ELF binaries go through loadout_package_bin -- it strips and patchelfs, which
 # would destroy the wrapper.
 for b in yosys-abc yosys-filterlib; do
     loadout_package_bin "$INST/bin/$b" "$b"
 done
 
-# yosys-config is a script -- bzip2 directly.
-bzip2 -c "$INST/bin/yosys-config" > "$LOADOUT_BIN_DIR/yosys-config.bz2"
-chmod 644 "$LOADOUT_BIN_DIR/yosys-config.bz2"
-echo "Packaged: $LOADOUT_BIN_DIR/yosys-config.bz2 (script)"
+# yosys-config is a script -- xz directly.
+xz -6 -T1 -c "$INST/bin/yosys-config" > "$LOADOUT_BIN_DIR/yosys-config.xz"
+chmod 644 "$LOADOUT_BIN_DIR/yosys-config.xz"
+echo "Packaged: $LOADOUT_BIN_DIR/yosys-config.xz (script)"
 
 # yosys-witness is deliberately NOT packaged. It is a Python script that does
 # `import click` at module scope, and click is not on a stock EL8 system
@@ -747,9 +747,9 @@ for s in yosys-smtbmc; do
     f="$INST/bin/$s"
     [ -f "$f" ] || continue
     if [ "$(head -c2 "$f" 2>/dev/null)" = "#!" ]; then
-        bzip2 -c "$f" > "$LOADOUT_BIN_DIR/${s}.bz2"
-        chmod 644 "$LOADOUT_BIN_DIR/${s}.bz2"
-        echo "Packaged: $LOADOUT_BIN_DIR/${s}.bz2 (script)"
+        xz -6 -T1 -c "$f" > "$LOADOUT_BIN_DIR/${s}.xz"
+        chmod 644 "$LOADOUT_BIN_DIR/${s}.xz"
+        echo "Packaged: $LOADOUT_BIN_DIR/${s}.xz (script)"
     else
         loadout_package_bin "$f" "$s"
     fi
@@ -786,9 +786,9 @@ rm -rf "$PYOSYS_PKG/pyosys/__pycache__" "$PYOSYS_PKG/click/__pycache__"
 tar rf "$WORK/yosys.tar" \
     --transform 's|^\./|./lib/yosys-pyosys/|' \
     -C "$PYOSYS_PKG" ./pyosys ./click
-bzip2 -c "$WORK/yosys.tar" > "$RUNTIME_DIR/yosys.tar.bz2"
+xz -6 -T1 -c "$WORK/yosys.tar" > "$RUNTIME_DIR/yosys.tar.xz"
 rm -f "$WORK/yosys.tar"
-echo "Packaged: $RUNTIME_DIR/yosys.tar.bz2 ($(du -h "$RUNTIME_DIR/yosys.tar.bz2" | cut -f1))"
+echo "Packaged: $RUNTIME_DIR/yosys.tar.xz ($(du -h "$RUNTIME_DIR/yosys.tar.xz" | cut -f1))"
 
 # Step 16: stamp version in packages.json.
 loadout_stamp_version "$PKG" "$version"

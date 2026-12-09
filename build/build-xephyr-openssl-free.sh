@@ -4,7 +4,7 @@
 # from OpenSSL to libgcrypt, so the bundled binary drops libcrypto.so.1.1
 # entirely.
 #
-# Produces: payload/el8.x86_64.glibc2p28/bin/Xephyr.bin.bz2
+# Produces: payload/el8.x86_64.glibc2p28/bin/Xephyr.bin.xz
 #
 # WHY THIS SCRIPT EXISTS. build/build-xephyr.sh shanghais the upstream EL8
 # AppStream RPM binary verbatim -- fast, faithful, and exactly right for a
@@ -218,7 +218,7 @@ echo "  $REPO/build/verify-binaries xephyr"
 echo "  ./build/strip-all-elf-binaries"
 echo "  python3.15 build/gen-content-manifest"
 echo "  python3.15 build/gen-installed-sizes"
-echo "  git add $REPO/payload/el8.x86_64.glibc2p28/bin/Xephyr.bin.bz2 \\"
+echo "  git add $REPO/payload/el8.x86_64.glibc2p28/bin/Xephyr.bin.xz \\"
 echo "          .strip-manifest .content-manifest payload/installed-sizes.json \\"
 echo "          $REPO/build/build-xephyr-openssl-free.sh"
 echo "  git commit -m 'fix(xephyr): rebuild from source with libgcrypt SHA1, drop OpenSSL 1.1'"

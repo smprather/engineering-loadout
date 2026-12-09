@@ -90,7 +90,7 @@ need make
 need cmake
 need pkg-config
 need curl
-need bzip2
+need xz
 
 # --- libptytty: small required dep, not in EL8 repos. Build first into a
 # staging prefix; copy libptytty.so.0 into the repo as a bundled lib so the
@@ -161,22 +161,22 @@ for bin in urxvt urxvtc urxvtd; do
     cp "$SRC" "$WORK"
     strip "$WORK"
     "$PATCHELF" --set-rpath '$ORIGIN/../lib64:$ORIGIN/../lib' "$WORK"
-    bzip2 -kf "$WORK"
-    cp "${WORK}.bz2" "$BIN_DIR/$bin.bz2"
-    rm -f "$WORK" "${WORK}.bz2"
-    echo "Installed: $BIN_DIR/$bin.bz2"
+    xz -6 -T1 -kf "$WORK"
+    cp "${WORK}.xz" "$BIN_DIR/$bin.xz"
+    rm -f "$WORK" "${WORK}.xz"
+    echo "Installed: $BIN_DIR/$bin.xz"
 done
 
 # libptytty.so.0 -- patchelf RPATH $ORIGIN (finds siblings in ~/.local/lib64/),
-# strip, bzip2, drop into the repo's lib64 dir.
+# strip, xz, drop into the repo's lib64 dir.
 LIBPTYTTY_WORK="/tmp/libptytty_work_${LIBPTYTTY_VERSION}"
 cp "$LIBPTYTTY_PREFIX/lib64/libptytty.so.0" "$LIBPTYTTY_WORK"
 strip "$LIBPTYTTY_WORK"
 "$PATCHELF" --set-rpath '$ORIGIN' "$LIBPTYTTY_WORK"
-bzip2 -kf "$LIBPTYTTY_WORK"
-cp "${LIBPTYTTY_WORK}.bz2" "$LIB_DIR/libptytty.so.0.bz2"
-rm -f "$LIBPTYTTY_WORK" "${LIBPTYTTY_WORK}.bz2"
-echo "Installed: $LIB_DIR/libptytty.so.0.bz2"
+xz -6 -T1 -kf "$LIBPTYTTY_WORK"
+cp "${LIBPTYTTY_WORK}.xz" "$LIB_DIR/libptytty.so.0.xz"
+rm -f "$LIBPTYTTY_WORK" "${LIBPTYTTY_WORK}.xz"
+echo "Installed: $LIB_DIR/libptytty.so.0.xz"
 
 # Update packages.json version (single regex matches all three urxvt* entries)
 ver="${tag}"
@@ -214,5 +214,5 @@ esac
 echo ""
 echo "Next steps:"
 echo "  $REPO/build/verify-binaries urxvt"
-echo "  git add $BIN_DIR/urxvt*.bz2 $TOOLS_JSON $REPO/.strip-manifest"
+echo "  git add $BIN_DIR/urxvt*.xz $TOOLS_JSON $REPO/.strip-manifest"
 echo "  git commit -m 'feat(urxvt): bump urxvt to ${ver} stable EL8 source build'"

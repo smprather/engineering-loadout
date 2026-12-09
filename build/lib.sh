@@ -15,8 +15,10 @@
 #       Exit 1 naming the first missing command.
 #   loadout_package_bin SRC_BIN DEST_STEM [RPATH]
 #       strip -> patchelf --set-rpath (default '$ORIGIN/../lib64:$ORIGIN/../lib')
-#       -> bzip2 -> $REPO/payload/<platform>/bin/DEST_STEM.bz2 (mode 644).
+#       -> xz -6 -T1 -> $REPO/payload/<platform>/bin/DEST_STEM.xz (mode 644).
 #       Order is load-bearing: NEVER strip after patchelf (see AGENTS.md).
+#       The xz preset is pinned (-6 single-threaded) so the bytes match
+#       Python's lzma preset 6 in build/strip-all-elf-binaries.
 #   loadout_stamp_version PKG VERSION
 #       Surgically update the package's "version" in payload/packages.json.
 #   loadout_report_max_glibc BIN
@@ -81,12 +83,12 @@ loadout_package_bin() {
     cp "$_lp_src" "$_lp_work"
     strip "$_lp_work"
     "$LOADOUT_PATCHELF" --set-rpath "$_lp_rpath" "$_lp_work"
-    bzip2 -f "$_lp_work"
+    xz -6 -T1 -f "$_lp_work"
     mkdir -p "$LOADOUT_BIN_DIR"
-    cp "${_lp_work}.bz2" "$LOADOUT_BIN_DIR/${_lp_stem}.bz2"
-    chmod 644 "$LOADOUT_BIN_DIR/${_lp_stem}.bz2"
-    rm -f "${_lp_work}.bz2"
-    echo "Packaged: $LOADOUT_BIN_DIR/${_lp_stem}.bz2"
+    cp "${_lp_work}.xz" "$LOADOUT_BIN_DIR/${_lp_stem}.xz"
+    chmod 644 "$LOADOUT_BIN_DIR/${_lp_stem}.xz"
+    rm -f "${_lp_work}.xz"
+    echo "Packaged: $LOADOUT_BIN_DIR/${_lp_stem}.xz"
 }
 
 loadout_stamp_version() {

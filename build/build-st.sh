@@ -107,7 +107,7 @@ need make
 need pkg-config
 need patch
 need curl
-need bzip2
+need xz
 need tic
 need tar
 
@@ -268,23 +268,23 @@ echo ""
 echo "Build complete: $(./st -v 2>&1 | head -1 || echo "st $tag built ($(stat -c%s st) bytes)")"
 echo ""
 
-# Strip -> patchelf -> bzip2 (order critical: stripping after patchelf corrupts
+# Strip -> patchelf -> xz (order critical: stripping after patchelf corrupts
 # .dynstr placement; see project_elf_bundling memory).
 WORK="/tmp/st_work_${tag}"
 cp st "$WORK"
 strip "$WORK"
 "$PATCHELF" --set-rpath '$ORIGIN/../lib64:$ORIGIN/../lib' "$WORK"
-bzip2 -kf "$WORK"
-cp "${WORK}.bz2" "$BIN_DIR/st.bin.bz2"
-rm -f "$WORK" "${WORK}.bz2"
-echo "Installed: $BIN_DIR/st.bin.bz2"
+xz -6 -T1 -kf "$WORK"
+cp "${WORK}.xz" "$BIN_DIR/st.bin.xz"
+rm -f "$WORK" "${WORK}.xz"
+echo "Installed: $BIN_DIR/st.bin.xz"
 
 # bin/st is a POSIX-sh wrapper that names the ST_XRESOURCES layer chain and
 # execs the real ELF at bin/st.bin; st-reload signals SIGUSR1 to running
-# instances. Plain scripts -- no strip, no patchelf, just bzip2.
+# instances. Plain scripts -- no strip, no patchelf, just xz.
 for helper in st st-reload; do
-    bzip2 -kfc "$REPO/build/st/$helper" > "$BIN_DIR/${helper}.bz2"
-    echo "Installed: $BIN_DIR/${helper}.bz2"
+    xz -6 -T1 -kfc "$REPO/build/st/$helper" > "$BIN_DIR/${helper}.xz"
+    echo "Installed: $BIN_DIR/${helper}.xz"
 done
 
 # Build the st-runtime archive: compile st.info into terminfo entries (one
@@ -303,9 +303,9 @@ STAGING="/tmp/st_runtime_staging_${tag}"
 rm -rf "$STAGING"
 mkdir -p "$STAGING/share/terminfo/s"
 cp "$TI_DIR"/s/st* "$STAGING/share/terminfo/s/"
-( cd "$STAGING" && tar -cjf "$RUNTIME_DIR/st.tar.bz2" ./share )
+( cd "$STAGING" && tar -cJf "$RUNTIME_DIR/st.tar.xz" ./share )
 rm -rf "$TI_DIR" "$STAGING"
-echo "Installed: $RUNTIME_DIR/st.tar.bz2 ($(stat -c%s "$RUNTIME_DIR/st.tar.bz2") bytes)"
+echo "Installed: $RUNTIME_DIR/st.tar.xz ($(stat -c%s "$RUNTIME_DIR/st.tar.xz") bytes)"
 
 # packages.json version bump
 ver="${tag}"
@@ -343,5 +343,5 @@ esac
 echo ""
 echo "Next steps:"
 echo "  $REPO/build/verify-binaries st"
-echo "  git add $BIN_DIR/st.bz2 $TOOLS_JSON $REPO/.strip-manifest"
+echo "  git add $BIN_DIR/st.xz $TOOLS_JSON $REPO/.strip-manifest"
 echo "  git commit -m 'feat(st): bump suckless st to ${ver} stable EL8 source build (undercurl + UNDERCURL_CURLY)'"

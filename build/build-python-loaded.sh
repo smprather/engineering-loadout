@@ -34,10 +34,10 @@ case "${1:-}" in
     *) echo "usage: $0 [--print-plan]" >&2; exit 2 ;;
 esac
 
-PORTABLE_PYTHON=$(ls "$PLATFORM_DIR"/portable-python-*.tar.bz2 2>/dev/null | head -1 || true)
-UV_BZ2="$PLATFORM_DIR/bin/uv.bz2"
-UV_BIN_BZ2="$PLATFORM_DIR/bin/uv.bin.bz2"
-for f in "$PORTABLE_PYTHON" "$UV_BZ2" "$UV_BIN_BZ2" "$REQ_IN" "$SDIST_ALLOW" "$CLI_ALLOW" "$CONSTRAINTS"; do
+PORTABLE_PYTHON=$(ls "$PLATFORM_DIR"/portable-python-*.tar.xz 2>/dev/null | head -1 || true)
+UV_XZ="$PLATFORM_DIR/bin/uv.xz"
+UV_BIN_XZ="$PLATFORM_DIR/bin/uv.bin.xz"
+for f in "$PORTABLE_PYTHON" "$UV_XZ" "$UV_BIN_XZ" "$REQ_IN" "$SDIST_ALLOW" "$CLI_ALLOW" "$CONSTRAINTS"; do
     [ -f "$f" ] || { echo "ERROR: missing required input: $f" >&2; exit 1; }
 done
 
@@ -48,7 +48,7 @@ trap 'echo "python-loaded build FAILED at line $LINENO" >&2' ERR
 
 echo "== toolchain"
 dnf -y -q install epel-release >/dev/null 2>&1 || true
-dnf -y -q install bzip2 tar gzip which file make \
+dnf -y -q install xz tar gzip which file make \
     gcc-toolset-14 gcc-toolset-14-gcc-c++ \
     openldap-devel cyrus-sasl-devel openssl-devel zlib-devel libffi-devel \
     patchelf >/dev/null
@@ -63,14 +63,14 @@ export CFLAGS="-Wno-incompatible-pointer-types -Wno-implicit-function-declaratio
 
 echo "== portable python"
 mkdir -p /work/ppy /work/prefix /work/bin /work/prebuilt /work/dl /work/final /work/be
-tar -xjf /work/portable-python.tar.bz2 -C /work/ppy
+tar -xJf /work/portable-python.tar.xz -C /work/ppy
 PPY_ROOT=$(find /work/ppy -maxdepth 1 -mindepth 1 -type d | head -1)
 sh "$PPY_ROOT/install.sh" --prefix /work/prefix --force --no-test >/dev/null
 /work/prefix/bin/python3 -V
 
 echo "== uv"
-bunzip2 -c /work/uv.bz2 > /work/bin/uv
-bunzip2 -c /work/uv.bin.bz2 > /work/bin/uv.bin
+xz -dc /work/uv.xz > /work/bin/uv
+xz -dc /work/uv.bin.xz > /work/bin/uv.bin
 chmod +x /work/bin/uv /work/bin/uv.bin
 /work/bin/uv --version
 
@@ -384,9 +384,9 @@ START=$(date +%s)
 
 docker run --rm \
     -e LOADOUT_LOCK_DATE="$LOCK_DATE" \
-    -v "$PORTABLE_PYTHON:/work/portable-python.tar.bz2:ro" \
-    -v "$UV_BZ2:/work/uv.bz2:ro" \
-    -v "$UV_BIN_BZ2:/work/uv.bin.bz2:ro" \
+    -v "$PORTABLE_PYTHON:/work/portable-python.tar.xz:ro" \
+    -v "$UV_XZ:/work/uv.xz:ro" \
+    -v "$UV_BIN_XZ:/work/uv.bin.xz:ro" \
     -v "$REQ_IN:/work/requirements.in:ro" \
     -v "$SDIST_ALLOW:/work/sdist-allowlist.txt:ro" \
     -v "$CLI_ALLOW:/work/cli-allowlist.txt:ro" \

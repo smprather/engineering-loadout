@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 repatch-binaries: pre-bake RPATH=$ORIGIN/../lib64:$ORIGIN/../lib into every ELF
-binary stored as .bz2 in payload/<platform>/bin/.
+binary stored as .xz in payload/<platform>/bin/.
 
 Run once when migrating from post-install patchelf to pre-patched bundles.
 After this script completes, run ./build/strip-all-elf-binaries to update .strip-manifest
@@ -11,7 +11,7 @@ Usage:
     build/repatch-binaries [--dry-run]
 """
 
-import bz2
+import lzma
 import os
 import shutil
 import subprocess
@@ -41,11 +41,11 @@ def find_patchelf(repo_dir):
     for platform in (
         os.listdir(os.path.join(repo_dir, "payload")) if os.path.isdir(os.path.join(repo_dir, "payload")) else []
     ):
-        bz2_path = os.path.join(repo_dir, "payload", platform, "bin", "patchelf.bz2")
-        if os.path.isfile(bz2_path):
+        archive_path = os.path.join(repo_dir, "payload", platform, "bin", "patchelf.xz")
+        if os.path.isfile(archive_path):
             tmp = tempfile.NamedTemporaryFile(delete=False, prefix="patchelf_", suffix="")
             tmp.close()
-            with bz2.open(bz2_path, "rb") as fin, open(tmp.name, "wb") as fout:
+            with lzma.open(archive_path, "rb") as fin, open(tmp.name, "wb") as fout:
                 shutil.copyfileobj(fin, fout)
             os.chmod(tmp.name, 0o755)
             print(f"Decompressed bundled patchelf to {tmp.name}")
@@ -69,28 +69,28 @@ def get_rpath(path, patchelf):
     return proc.stdout.decode("utf-8", "replace").strip()
 
 
-def repatch_bz2(bz2_path, patchelf, dry_run):
+def repatch_archive(archive_path, patchelf, dry_run):
     tmp_elf = None
-    tmp_bz2 = None
+    tmp_archive = None
     try:
         fd, tmp_elf = tempfile.mkstemp(suffix=".elf")
         os.close(fd)
 
-        with bz2.open(bz2_path, "rb") as fin, open(tmp_elf, "wb") as fout:
+        with lzma.open(archive_path, "rb") as fin, open(tmp_elf, "wb") as fout:
             shutil.copyfileobj(fin, fout)
         os.chmod(tmp_elf, 0o755)
 
         if not is_dynamic_elf(tmp_elf, patchelf):
-            print(f"  skip non-dynamic-ELF: {bz2_path}")
+            print(f"  skip non-dynamic-ELF: {archive_path}")
             return "skip"
 
         current = get_rpath(tmp_elf, patchelf)
         if current == RPATH:
-            print(f"  already patched: {bz2_path}")
+            print(f"  already patched: {archive_path}")
             return "skip"
 
         if dry_run:
-            print("  [dry-run] would patch: {} (current rpath: {!r})".format(bz2_path, current or "(none)"))
+            print("  [dry-run] would patch: {} (current rpath: {!r})".format(archive_path, current or "(none)"))
             return "would-patch"
 
         # Strip before patchelf: strip after patchelf can leave .dynstr outside
@@ -102,24 +102,28 @@ def repatch_bz2(bz2_path, patchelf, dry_run):
             capture_output=True,
         )
         if proc.returncode != 0:
-            print("  ERROR: patchelf failed on {}: {}".format(bz2_path, proc.stderr.decode("utf-8", "replace").strip()))
+            print(
+                "  ERROR: patchelf failed on {}: {}".format(
+                    archive_path, proc.stderr.decode("utf-8", "replace").strip()
+                )
+            )
             return "error"
 
-        fd, tmp_bz2 = tempfile.mkstemp(suffix=".bz2", dir=os.path.dirname(bz2_path))
+        fd, tmp_archive = tempfile.mkstemp(suffix=".xz", dir=os.path.dirname(archive_path))
         os.close(fd)
-        with open(tmp_elf, "rb") as fin, bz2.open(tmp_bz2, "wb", compresslevel=9) as fout:
+        with open(tmp_elf, "rb") as fin, lzma.open(tmp_archive, "wb", preset=6) as fout:
             shutil.copyfileobj(fin, fout)
 
-        os.rename(tmp_bz2, bz2_path)
-        tmp_bz2 = None
-        print("  patched: {} (was: {!r})".format(bz2_path, current or "(none)"))
+        os.rename(tmp_archive, archive_path)
+        tmp_archive = None
+        print("  patched: {} (was: {!r})".format(archive_path, current or "(none)"))
         return "patched"
 
     finally:
         if tmp_elf and os.path.exists(tmp_elf):
             os.unlink(tmp_elf)
-        if tmp_bz2 and os.path.exists(tmp_bz2):
-            os.unlink(tmp_bz2)
+        if tmp_archive and os.path.exists(tmp_archive):
+            os.unlink(tmp_archive)
 
 
 @click.command(
@@ -129,7 +133,7 @@ def repatch_bz2(bz2_path, patchelf, dry_run):
 @click.option("--dry-run", "dry_run", is_flag=True, help="Show what would change without modifying files.")
 def main(dry_run):
     """Pre-bake RPATH=$ORIGIN/../lib64:$ORIGIN/../lib into every ELF binary
-    stored as .bz2 in payload/<platform>/bin/.
+    stored as .xz in payload/<platform>/bin/.
 
     Run once when migrating from post-install patchelf to pre-patched bundles.
     After this script completes, run ./build/strip-all-elf-binaries to update
@@ -153,9 +157,9 @@ def main(dry_run):
             continue
         print(f"\nPlatform: {platform}")
         for fname in sorted(os.listdir(bin_dir)):
-            if not fname.endswith(".bz2"):
+            if not fname.endswith(".xz"):
                 continue
-            result = repatch_bz2(os.path.join(bin_dir, fname), patchelf, dry_run)
+            result = repatch_archive(os.path.join(bin_dir, fname), patchelf, dry_run)
             counts[result] = counts.get(result, 0) + 1
 
     total_changed = counts["patched"] + counts["would-patch"]

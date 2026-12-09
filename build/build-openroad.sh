@@ -147,7 +147,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 loadout_require_tag "$tag" "$0" "$RELEASES_URL" "26Q3"
-loadout_require_cmds git cmake curl bzip2 strip readelf tar autoreconf nm objdump
+loadout_require_cmds git cmake curl xz strip readelf tar autoreconf nm objdump
 
 [ -r /opt/rh/gcc-toolset-14/enable ] || {
     echo "ERROR: gcc-toolset-14 not found. OpenROAD needs C++20; EL8's gcc 8.5 cannot build it." >&2
@@ -373,13 +373,13 @@ build_openroad() {
     #
     # This is why the binary's NEEDED list carries libpython3.15.so.1.0 and
     # portable-python is a hard `depends` of this package.
-    PP_TAR=$(ls "$REPO"/payload/*/portable-python-*.tar.bz2 2> /dev/null | head -1)
+    PP_TAR=$(ls "$REPO"/payload/*/portable-python-*.tar.xz 2> /dev/null | head -1)
     [ -n "$PP_TAR" ] || { echo "ERROR: no portable-python archive in payload/." >&2; exit 1; }
     PY_SRC="$WORK/py-src"
     PY_PREFIX="$WORK/py-prefix"
     rm -rf "$PY_SRC" "$PY_PREFIX"
     mkdir -p "$PY_SRC" "$PY_PREFIX"
-    tar xjf "$PP_TAR" -C "$PY_SRC"
+    tar xJf "$PP_TAR" -C "$PY_SRC"
     PP_ROOT=$(find "$PY_SRC" -maxdepth 1 -mindepth 1 -type d | head -1)
     [ -n "$PP_ROOT" ] || { echo "ERROR: portable-python archive has no top-level dir." >&2; exit 1; }
     ( cd "$PP_ROOT" && ./install.sh --prefix "$PY_PREFIX" --force --no-test ) > "$WORK/pp.log" 2>&1 || {
@@ -607,14 +607,14 @@ for so in $SOLVER_LIBS; do
     strip "$WORK/$so" 2> /dev/null || true
     # shellcheck disable=SC2016  # $ORIGIN is an ld.so token, not a shell var
     "$LOADOUT_PATCHELF" --set-rpath '$ORIGIN' "$WORK/$so"
-    bzip2 -f "$WORK/$so"
-    cp "$WORK/$so.bz2" "$LIB_DIR/$so.bz2"
-    chmod 644 "$LIB_DIR/$so.bz2"
+    xz -6 -T1 -f "$WORK/$so"
+    cp "$WORK/$so.xz" "$LIB_DIR/$so.xz"
+    chmod 644 "$LIB_DIR/$so.xz"
     echo "  packaged $so"
 done
 
 echo "==> Functional smoke against the PACKAGED artifacts ..."
-# Deliberately runs AFTER packaging, on the payload .bz2 files, in a staged tree
+# Deliberately runs AFTER packaging, on the payload .xz files, in a staged tree
 # shaped like a real install. An earlier version of this script smoked the
 # build-tree binary instead and passed -- while the packaged one died in the
 # clean container, because the build tree's RUNPATH pointed straight at
@@ -622,10 +622,10 @@ echo "==> Functional smoke against the PACKAGED artifacts ..."
 # you ship is the whole point; see header note 3.
 SMOKE="$WORK/smoke"
 mkdir -p "$SMOKE/bin" "$SMOKE/lib64"
-bzip2 -dc "$LOADOUT_BIN_DIR/openroad.bz2" > "$SMOKE/bin/openroad"
+xz -dc "$LOADOUT_BIN_DIR/openroad.xz" > "$SMOKE/bin/openroad"
 chmod +x "$SMOKE/bin/openroad"
 for so in $SOLVER_LIBS; do
-    bzip2 -dc "$LIB_DIR/$so.bz2" > "$SMOKE/lib64/$so"
+    xz -dc "$LIB_DIR/$so.xz" > "$SMOKE/lib64/$so"
 done
 # portable-python supplies BOTH libtcl8.6.so (with its 8.6.17 script tree) and
 # libpython3.15.so.1.0; a real install has it as a hard depend. Extract it from
@@ -633,13 +633,13 @@ done
 # $HOME/.local: the container build has no $HOME/.local at all, and a smoke that
 # depends on the box it runs on is exactly the masking class this script keeps
 # getting bitten by.
-PP_TAR=$(ls "$REPO"/payload/*/portable-python-*.tar.bz2 2> /dev/null | head -1)
+PP_TAR=$(ls "$REPO"/payload/*/portable-python-*.tar.xz 2> /dev/null | head -1)
 [ -n "$PP_TAR" ] || {
     echo "ERROR: no portable-python payload archive to build the smoke tree from." >&2
     exit 1
 }
 mkdir -p "$WORK/pp"
-tar xjf "$PP_TAR" -C "$WORK/pp" --strip-components=1
+tar xJf "$PP_TAR" -C "$WORK/pp" --strip-components=1
 ( cd "$WORK/pp" && ./install.sh --prefix "$SMOKE/pp" --force --no-test ) > "$WORK/pp-install.log" 2>&1 || {
     echo "ERROR: portable-python install into the smoke tree failed; tail:" >&2
     tail -20 "$WORK/pp-install.log" >&2
@@ -708,17 +708,17 @@ if [ -n "$closure_bad" ]; then
     for m in $closure_bad; do echo "         $m" >&2; done
     echo "       The build box satisfied these from its own /usr/lib64; a farm" >&2
     echo "       node will not. Add them to this package's registry \`libs\` list" >&2
-    echo "       (payload/<platform>/lib64/<name>.bz2 must exist too)." >&2
+    echo "       (payload/<platform>/lib64/<name>.xz must exist too)." >&2
     exit 1
 fi
 echo "  closure OK -- every non-host soname is bundled or declared"
 
 # The SHARED_WITH_PAYLOAD libs are not packaged here, so verify their payload
-# files actually exist -- declaring a lib whose .bz2 is absent would install a
+# files actually exist -- declaring a lib whose .xz is absent would install a
 # package that cannot load.
 for so in $SHARED_WITH_PAYLOAD; do
-    [ -f "$LIB_DIR/$so.bz2" ] || {
-        echo "ERROR: $so is declared but $LIB_DIR/$so.bz2 does not exist." >&2
+    [ -f "$LIB_DIR/$so.xz" ] || {
+        echo "ERROR: $so is declared but $LIB_DIR/$so.xz does not exist." >&2
         echo "       openroad NEEDs it; the install would be unloadable." >&2
         exit 1
     }

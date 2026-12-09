@@ -3,18 +3,18 @@
 
 Mirrors build/verify-binaries' bundling transformation exactly:
 download release asset -> extract binary -> strip -> patchelf RPATH
-'$ORIGIN/../lib64:$ORIGIN/../lib' (dynamic ELFs only) -> bzip2 into
+'$ORIGIN/../lib64:$ORIGIN/../lib' (dynamic ELFs only) -> xz into
 payload bin/ -> stamp packages.json version.
 
 Usage: update-prebuilt.py tool=version [tool=version ...]
        update-prebuilt.py --launchers-only   (rewrite build/*-launcher.sh into
-                                             payload bin/*.bz2, no download)
+                                             payload bin/*.xz, no download)
 """
 
-import bz2
 import datetime
 import hashlib
 import json
+import lzma
 import os
 import shutil
 import stat
@@ -36,7 +36,7 @@ PATCHELF = os.environ.get("LOADOUT_PATCHELF") or shutil.which("patchelf") or os.
 # URL templates copied from build/verify-binaries TOOLS (keep in sync).
 #
 # Entries are (url_template, binary_name_in_archive[, archive_kind]).  The
-# script strips, RPATH-patches dynamic ELFs and bzip2s into payload/bin/, so a
+# script strips, RPATH-patches dynamic ELFs and xzs into payload/bin/, so a
 # tool only belongs here when its upstream asset is an x86_64 Linux binary
 # whose archive needs no extra processing.  {ver} is substituted verbatim: a
 # tag format with a leading v must spell it in the template, and the version
@@ -257,14 +257,14 @@ def stamp(reg_path, tool, ver):
 
 
 def write_launchers(tool):
-    """Rewrite one tool's launcher bz2s from build/<launcher>."""
+    """Rewrite one tool's launcher archives from build/<launcher>."""
     for installed, launcher in LAUNCHERS.get(tool, ()):
         src = os.path.join(REPO, "build", launcher)
         with open(src, "rb") as f:
             launcher_data = f.read()
-        launcher_out = os.path.join(BIN_DIR, installed + ".bz2")
+        launcher_out = os.path.join(BIN_DIR, installed + ".xz")
         with open(launcher_out, "wb") as f:
-            f.write(bz2.compress(launcher_data, 9))
+            f.write(lzma.compress(launcher_data, preset=6))
         print(f"   wrote {launcher_out} ({os.path.getsize(launcher_out)} bytes)")
 
 
@@ -333,9 +333,9 @@ def main():
                 print(f"   runs: {first[0][:70]}")
             with open(binpath, "rb") as f:
                 data = f.read()
-            out = os.path.join(BIN_DIR, stem + ".bz2")
+            out = os.path.join(BIN_DIR, stem + ".xz")
             with open(out, "wb") as f:
-                f.write(bz2.compress(data, 9))
+                f.write(lzma.compress(data, preset=6))
             print(f"   wrote {out} ({os.path.getsize(out)} bytes)")
             write_launchers(tool)
             stamp(reg_path, tool, ver)

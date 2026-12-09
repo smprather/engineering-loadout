@@ -135,7 +135,7 @@ def slug(entry, url, taken):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", help="stage directory (default: a temp dir); archive still goes to payload/")
-    ap.add_argument("--archive", help="output archive path (default: payload/<platform>/runtime/taplo-schemas.tar.bz2)")
+    ap.add_argument("--archive", help="output archive path (default: payload/<platform>/runtime/taplo-schemas.tar.xz)")
     ap.add_argument("--catalog-url", default=CATALOG_URL)
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--dry-run", action="store_true", help="report the selection; download nothing")
@@ -150,7 +150,7 @@ def main():
         )
         if len(platform_dirs) != 1:
             sys.exit(f"cannot pick a platform dir automatically (found {platform_dirs!r}); pass --archive explicitly")
-        archive = os.path.join(REPO, "payload", platform_dirs[0], "runtime", "taplo-schemas.tar.bz2")
+        archive = os.path.join(REPO, "payload", platform_dirs[0], "runtime", "taplo-schemas.tar.xz")
 
     print(f"==> Fetching catalog {args.catalog_url}")
     catalog = json.loads(fetch(args.catalog_url))
@@ -270,7 +270,7 @@ def build(keep, stage, archive, jobs):
 
     os.makedirs(os.path.dirname(archive), exist_ok=True)
     print(f"==> Writing {archive}")
-    with tarfile.open(archive, "w:bz2") as tf:
+    with tarfile.open(archive, "w:xz") as tf:
         for rel in ("catalog.json", "SOURCES.tsv"):
             tf.add(os.path.join(stage, rel), arcname=f"./{INSTALL_REL}/{rel}")
         for name in sorted(os.listdir(schemas_dir)):
@@ -294,7 +294,7 @@ def verify(archive):
     found"), so catching it here turns a broken release gate into a broken
     build, which is the cheaper place to find it.
     """
-    with tarfile.open(archive, "r:bz2") as tf:
+    with tarfile.open(archive, "r:xz") as tf:
         names = tf.getnames()
         member = f"./{INSTALL_REL}/catalog.json"
         if member not in names:

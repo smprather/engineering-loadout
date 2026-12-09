@@ -10,7 +10,7 @@ Usage:
 Example: portable-python-3.14.4-el8-clang23
 
 The output archive is placed at:
-    <repo>/payload/<platform>/<basename>.tar.bz2
+    <repo>/payload/<platform>/<basename>.tar.xz
 
 Platform auto-detection (used when --platform is not given):
   - arch: uname -m
@@ -268,7 +268,7 @@ def make_archive(portable_dir, dest_path, dry_run):
 
     tmp_path = dest_path + ".tmp"
     try:
-        with tarfile.open(tmp_path, "w:bz2") as tf:
+        with tarfile.open(tmp_path, "w:xz") as tf:
             tf.add(portable_dir, arcname=basename)
         os.rename(tmp_path, dest_path)
         tmp_path = None
@@ -339,7 +339,7 @@ def main(portable_dir, platform_override, output, dry_run):
         script_dir = os.path.dirname(os.path.abspath(__file__))
         repo_dir = os.path.dirname(script_dir)  # repo root
         basename = os.path.basename(portable_dir)
-        dest_path = os.path.join(repo_dir, "payload", platform, f"{basename}.tar.bz2")
+        dest_path = os.path.join(repo_dir, "payload", platform, f"{basename}.tar.xz")
 
     make_archive(portable_dir, dest_path, dry_run)
 
@@ -348,7 +348,7 @@ def main(portable_dir, platform_override, output, dry_run):
         print("Next steps:")
         print("  cd <repo>")
         print("  ./build/strip-all-elf-binaries   # skips BOLT-optimized portable-python archives")
-        print("  git add payload/{}/{}".format(platform, os.path.basename(portable_dir) + ".tar.bz2"))
+        print("  git add payload/{}/{}".format(platform, os.path.basename(portable_dir) + ".tar.xz"))
         print("  git commit")
 
 

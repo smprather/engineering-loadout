@@ -101,7 +101,7 @@ curl -fL -o "$WORK_DIR/modules.tar.bz2" \
     "https://github.com/envmodules/modules/releases/download/${TAG}/modules-${VERSION}.tar.bz2"
 
 echo "==> Extracting ..."
-tar xjf "$WORK_DIR/modules.tar.bz2" -C "$WORK_DIR"
+tar xf "$WORK_DIR/modules.tar.bz2" -C "$WORK_DIR"
 cd "$WORK_DIR/modules-${VERSION}"
 
 echo "==> Configuring ..."
@@ -213,8 +213,8 @@ echo "==> Packaging ..."
 mkdir -p "$MODULES_STAGE/share/licenses/modules" "$RUNTIME_DIR"
 install -m 644 COPYING.GPLv2 "$MODULES_STAGE/share/licenses/modules/COPYING.GPLv2"
 
-ARCHIVE="$RUNTIME_DIR/modules.tar.bz2"
-tar cjf "$ARCHIVE" -C "$STAGE_ROOT" lib/modules
+ARCHIVE="$RUNTIME_DIR/modules.tar.xz"
+tar cJf "$ARCHIVE" -C "$STAGE_ROOT" lib/modules
 echo "  Wrote: $ARCHIVE ($(wc -c < "$ARCHIVE" | tr -d ' ') bytes)"
 
 # Update packages.json version.
@@ -237,6 +237,6 @@ echo ""
 echo "Done."
 echo ""
 echo "Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/runtime/modules.tar.bz2 \\
+echo "  git add payload/el8.x86_64.glibc2p28/runtime/modules.tar.xz \\
           .strip-manifest payload/packages.json build/build-modules.sh"
 echo "  git commit -m 'feat(payload): native Environment Modules ${VERSION} runtime'"

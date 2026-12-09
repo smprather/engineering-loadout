@@ -4,7 +4,7 @@
 # yamlfmt is the `yaml` filetype formatter in envs/nvim. It is a pure-Go program
 # published as a STATIC linux/amd64 binary (zero NEEDED entries, no glibc
 # involvement at all), so the download is the whole build: extract, verify
-# upstream's own sha256, strip, bzip2, done. Nothing to compile, which is why it
+# upstream's own sha256, strip, xz, done. Nothing to compile, which is why it
 # is a straight `bin` package rather than a source build.
 #
 # Before this package existed conform.nvim's `yaml = { "yamlfmt" }` mapping named
@@ -94,17 +94,17 @@ strip "$WORK_DIR/yamlfmt"
 # No NEEDED, so there is nothing to point an RPATH at; the static binary needs
 # no $ORIGIN entries and must not be given any.
 "$PATCHELF" --print-rpath "$WORK_DIR/yamlfmt" >/dev/null 2>&1 || true
-bzip2 -kf "$WORK_DIR/yamlfmt"
-cp "$WORK_DIR/yamlfmt.bz2" "$BIN_DIR/yamlfmt.bz2"
-echo "  Wrote: $BIN_DIR/yamlfmt.bz2"
+xz -6 -T1 -kf "$WORK_DIR/yamlfmt"
+cp "$WORK_DIR/yamlfmt.xz" "$BIN_DIR/yamlfmt.xz"
+echo "  Wrote: $BIN_DIR/yamlfmt.xz"
 
 echo ""
 echo "Done. Produced:"
-echo "  $BIN_DIR/yamlfmt.bz2"
+echo "  $BIN_DIR/yamlfmt.xz"
 echo ""
 echo "Reminders:"
 echo "  - ./loadout completion bash > envs/bash/global/completions/loadout.bash"
 echo "  - build/ADDING_BINARIES.md note is MANDATORY"
 echo ""
 echo "Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/yamlfmt.bz2 .strip-manifest packages.json build/build-yamlfmt.sh"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/yamlfmt.xz .strip-manifest packages.json build/build-yamlfmt.sh"

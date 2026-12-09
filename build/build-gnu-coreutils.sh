@@ -2,7 +2,7 @@
 # Build GNU coreutils from source for el8.x86_64.glibc2p28.
 #
 # Produces individual binaries (ls, cp, mv, rm, ...) in:
-#   payload/el8.x86_64.glibc2p28/bin/<name>.bz2
+#   payload/el8.x86_64.glibc2p28/bin/<name>.xz
 #
 # Runtime deps (system on all EL8, never bundled):
 #   libc.so.6, libpthread.so.0 (glibc -- always present)
@@ -107,9 +107,9 @@ for bin in "$INSTALL_DIR/bin/"*; do
 
     # Strip -> compress (no patchelf needed -- links only against libc which is system)
     /usr/bin/strip "$bin"
-    bzip2 -k "$bin"
-    cp "${bin}.bz2" "$BIN_DIR/${name}.bz2"
-    chmod 644 "$BIN_DIR/${name}.bz2"
+    xz -6 -T1 -k "$bin"
+    cp "${bin}.xz" "$BIN_DIR/${name}.xz"
+    chmod 644 "$BIN_DIR/${name}.xz"
 done
 
 echo ""

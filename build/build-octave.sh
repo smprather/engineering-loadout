@@ -85,11 +85,11 @@ TMP=/tmp/octave_bin_tmp
 cp "$BIN" "$TMP"
 strip "$TMP"
 "$PATCHELF" --set-rpath '$ORIGIN/../lib64' "$TMP"
-bzip2 -f -k "$TMP"
-cp "${TMP}.bz2" "$BIN_DIR/octave.bz2"
-chmod 644 "$BIN_DIR/octave.bz2"
-rm -f "$TMP" "${TMP}.bz2"
-echo "  binary: $(ls -lh "$BIN_DIR/octave.bz2" | awk '{print $5}')"
+xz -6 -T1 -f -k "$TMP"
+cp "${TMP}.xz" "$BIN_DIR/octave.xz"
+chmod 644 "$BIN_DIR/octave.xz"
+rm -f "$TMP" "${TMP}.xz"
+echo "  binary: $(ls -lh "$BIN_DIR/octave.xz" | awk '{print $5}')"
 
 echo '=== Bundling octave core libs (strip + RPATH=$ORIGIN) ==='
 OCTLIB="$INSTALL_PREFIX/lib/octave/$VERSION"
@@ -98,11 +98,11 @@ for lib in liboctave.so.13 liboctinterp.so.15 liboctmex.so.1; do
     cp "$OCTLIB/$lib" "$tmp"
     strip "$tmp"
     "$PATCHELF" --set-rpath '$ORIGIN' "$tmp"
-    bzip2 -f -k "$tmp"
-    cp "${tmp}.bz2" "$LIB_DIR/${lib}.bz2"
-    chmod 644 "$LIB_DIR/${lib}.bz2"
-    rm -f "$tmp" "${tmp}.bz2"
-    echo "  $lib: $(ls -lh "$LIB_DIR/${lib}.bz2" | awk '{print $5}')"
+    xz -6 -T1 -f -k "$tmp"
+    cp "${tmp}.xz" "$LIB_DIR/${lib}.xz"
+    chmod 644 "$LIB_DIR/${lib}.xz"
+    rm -f "$tmp" "${tmp}.xz"
+    echo "  $lib: $(ls -lh "$LIB_DIR/${lib}.xz" | awk '{print $5}')"
 done
 
 echo "=== Patchelf .oct plugin files ==="
@@ -129,11 +129,11 @@ bundle_lib() {
     # "libsz.so.2 => not found". Textbook build-box masking -- the container is
     # the only gate that can see it.
     "$PATCHELF" --set-rpath '$ORIGIN' "$tmp"
-    bzip2 -f -k "$tmp"
-    cp "${tmp}.bz2" "$LIB_DIR/${soname}.bz2"
-    chmod 644 "$LIB_DIR/${soname}.bz2"
-    rm -f "$tmp" "${tmp}.bz2"
-    echo "  $soname: $(ls -lh "$LIB_DIR/${soname}.bz2" | awk '{print $5}')"
+    xz -6 -T1 -f -k "$tmp"
+    cp "${tmp}.xz" "$LIB_DIR/${soname}.xz"
+    chmod 644 "$LIB_DIR/${soname}.xz"
+    rm -f "$tmp" "${tmp}.xz"
+    echo "  $soname: $(ls -lh "$LIB_DIR/${soname}.xz" | awk '{print $5}')"
 }
 
 # FFTW
@@ -192,14 +192,14 @@ bundle_lib libvorbisenc.so.2   /lib64/libvorbisenc.so.2
 echo "=== Creating runtime tarball ==="
 mkdir -p "$RUNTIME_DIR"
 cd "$INSTALL_PREFIX"
-tar -cjf /tmp/octave-runtime.tar.bz2 \
+tar -cJf /tmp/octave-runtime.tar.xz \
     --exclude="./share/octave/$VERSION/doc" \
     ./share/octave/$VERSION/ \
     ./lib/octave/$VERSION/oct/ \
     ./libexec/octave/$VERSION/
-cp /tmp/octave-runtime.tar.bz2 "$RUNTIME_DIR/octave.tar.bz2"
-chmod 644 "$RUNTIME_DIR/octave.tar.bz2"
-echo "  runtime: $(ls -lh "$RUNTIME_DIR/octave.tar.bz2" | awk '{print $5}')"
+cp /tmp/octave-runtime.tar.xz "$RUNTIME_DIR/octave.tar.xz"
+chmod 644 "$RUNTIME_DIR/octave.tar.xz"
+echo "  runtime: $(ls -lh "$RUNTIME_DIR/octave.tar.xz" | awk '{print $5}')"
 
 echo ""
 echo "=== Done. Run next steps: ==="

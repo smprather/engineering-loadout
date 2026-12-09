@@ -46,8 +46,8 @@
 #
 # lcms2 and openjpeg2 are NOT in the EL8 base install (they're in
 # powertools/appstream) so their shared libs are bundled in lib64/.
-#   liblcms2.so.2   -> payload/el8.x86_64.glibc2p28/lib64/liblcms2.so.2.bz2
-#   libopenjp2.so.7 -> payload/el8.x86_64.glibc2p28/lib64/libopenjp2.so.7.bz2
+#   liblcms2.so.2   -> payload/el8.x86_64.glibc2p28/lib64/liblcms2.so.2.xz
+#   libopenjp2.so.7 -> payload/el8.x86_64.glibc2p28/lib64/libopenjp2.so.7.xz
 #
 # Prerequisites on the build machine (EL8):
 #   source /opt/rh/gcc-toolset-14/enable
@@ -264,9 +264,9 @@ for SOFILE in "$LCMS2_SO" "$OPENJP2_SO"; do
     WORK_SO="$WORK_DIR/$SONAME"
     cp "$SOFILE" "$WORK_SO"
     strip "$WORK_SO"
-    bzip2 -kf "$WORK_SO"
-    cp "${WORK_SO}.bz2" "$LIB_DIR/${SONAME}.bz2"
-    echo "  -> $LIB_DIR/${SONAME}.bz2"
+    xz -6 -T1 -kf "$WORK_SO"
+    cp "${WORK_SO}.xz" "$LIB_DIR/${SONAME}.xz"
+    echo "  -> $LIB_DIR/${SONAME}.xz"
 done
 
 echo "==> Downloading poppler-data-${DATA_VERSION} ..."
@@ -286,8 +286,8 @@ for d in cMap cidToUnicode nameToUnicode unicodeMap; do
 done
 cp "$DATA_SRC/COPYING" "$STAGE/share/poppler/COPYING" 2>/dev/null || true
 cp "$DATA_SRC/COPYING.adobe" "$STAGE/share/poppler/COPYING.adobe" 2>/dev/null || true
-tar cjf "$RUNTIME_DIR/pdftotext.tar.bz2" -C "$STAGE" ./share
-echo "  -> $RUNTIME_DIR/pdftotext.tar.bz2"
+tar cJf "$RUNTIME_DIR/pdftotext.tar.xz" -C "$STAGE" ./share
+echo "  -> $RUNTIME_DIR/pdftotext.tar.xz"
 
 echo "==> Packaging pdftotext binaries (wrapper + real ELF) ..."
 WORK_BIN="$WORK_DIR/pdftotext.bin"
@@ -296,11 +296,11 @@ strip "$WORK_BIN"
 # Set RPATH so bundled liblcms2.so.2 and libopenjp2.so.7 are found at runtime
 # when installed to ~/.local/bin/ (looks in ~/.local/lib64/).
 patchelf --set-rpath '$ORIGIN/../lib64' "$WORK_BIN"
-bzip2 -kf "$WORK_BIN"
-cp "${WORK_BIN}.bz2" "$BIN_DIR/pdftotext.bin.bz2"
-bzip2 -c "$REPO/build/pdftotext/pdftotext" > "$BIN_DIR/pdftotext.bz2"
-echo "  -> $BIN_DIR/pdftotext.bz2 (wrapper)"
-echo "  -> $BIN_DIR/pdftotext.bin.bz2"
+xz -6 -T1 -kf "$WORK_BIN"
+cp "${WORK_BIN}.xz" "$BIN_DIR/pdftotext.bin.xz"
+xz -6 -T1 -c "$REPO/build/pdftotext/pdftotext" > "$BIN_DIR/pdftotext.xz"
+echo "  -> $BIN_DIR/pdftotext.xz (wrapper)"
+echo "  -> $BIN_DIR/pdftotext.bin.xz"
 
 echo "==> Verifying staged CJK extraction (predefined CMap, no ToUnicode) ..."
 # A Type0 font using the predefined UniJIS-UCS2-H CMap with no embedded
@@ -316,10 +316,10 @@ install -m 755 "$REPO/build/pdftotext/pdftotext" "$STAGE/bin/pdftotext"
 # below strips LD_LIBRARY_PATH, so an unpatched copy would silently be tested
 # against the wrong lib -- or pass here and die on a farm node.
 cp "$WORK_BIN" "$STAGE/bin/pdftotext.bin"
-for so in "$LIB_DIR"/libfreetype.so.6.bz2 "$LIB_DIR"/liblcms2.so.2.bz2 \
-          "$LIB_DIR"/libopenjp2.so.7.bz2; do
+for so in "$LIB_DIR"/libfreetype.so.6.xz "$LIB_DIR"/liblcms2.so.2.xz \
+          "$LIB_DIR"/libopenjp2.so.7.xz; do
     [ -f "$so" ] || continue
-    bzip2 -dc "$so" > "$STAGE/lib64/$(basename "$so" .bz2)"
+    xz -dc "$so" > "$STAGE/lib64/$(basename "$so" .xz)"
 done
 [ -f "$STAGE/lib64/libfreetype.so.6" ] || {
     echo "ERROR: no bundled libfreetype.so.6 in $LIB_DIR --" >&2
@@ -366,16 +366,16 @@ echo ""
 echo "Done."
 echo ""
 echo "Produced:"
-echo "  $BIN_DIR/pdftotext.bz2 (wrapper)"
-echo "  $BIN_DIR/pdftotext.bin.bz2"
-echo "  $RUNTIME_DIR/pdftotext.tar.bz2 (poppler-data ${DATA_VERSION})"
-echo "  $LIB_DIR/liblcms2.so.2.bz2  (if bundled)"
-echo "  $LIB_DIR/libopenjp2.so.7.bz2  (if bundled)"
+echo "  $BIN_DIR/pdftotext.xz (wrapper)"
+echo "  $BIN_DIR/pdftotext.bin.xz"
+echo "  $RUNTIME_DIR/pdftotext.tar.xz (poppler-data ${DATA_VERSION})"
+echo "  $LIB_DIR/liblcms2.so.2.xz  (if bundled)"
+echo "  $LIB_DIR/libopenjp2.so.7.xz  (if bundled)"
 echo ""
 echo "Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/pdftotext.bz2 \\"
-echo "          payload/el8.x86_64.glibc2p28/bin/pdftotext.bin.bz2 \\"
-echo "          payload/el8.x86_64.glibc2p28/runtime/pdftotext.tar.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/pdftotext.xz \\"
+echo "          payload/el8.x86_64.glibc2p28/bin/pdftotext.bin.xz \\"
+echo "          payload/el8.x86_64.glibc2p28/runtime/pdftotext.tar.xz \\"
 echo "          payload/el8.x86_64.glibc2p28/lib64/ build/pdftotext/ \\"
 echo "          .strip-manifest payload/packages.json"
 echo "  git commit -m 'feat(payload): pdftotext ${VERSION} EL8 source build (poppler, static)'"

@@ -4,7 +4,7 @@
 #
 # This is intentionally a "sample app" bundle for the Mesa runtime:
 #
-#   payload/<platform>/runtime/wezterm.tar.bz2
+#   payload/<platform>/runtime/wezterm.tar.xz
 #     ./bin/wezterm                 relocatable wrapper
 #     ./bin/wezterm-gui             relocatable wrapper
 #     ./bin/wezterm-mux-server      relocatable wrapper
@@ -18,7 +18,7 @@
 #     ./share/icons/...             application icon, when installed
 #     ./share/nautilus-python/...   Nautilus extension, when installed
 #
-#   payload/<platform>/runtime/mesa3d_libs.tar.bz2
+#   payload/<platform>/runtime/mesa3d_libs.tar.xz
 #     ./lib64/libEGL_mesa.so.0
 #     ./lib64/libgbm.so.1
 #     ./lib64/libglapi.so.0
@@ -65,7 +65,7 @@ need() {
     }
 }
 
-need bzip2
+need xz
 need readelf
 need strip
 need tar
@@ -99,8 +99,8 @@ MESA_STAGE=$(mktemp -d "${TMPDIR:-/tmp}/mesa3d-stage-XXXXXX")
 trap 'rm -rf "$STAGE" "$MESA_STAGE"' EXIT
 
 mkdir -p "$RUNTIME_DIR"
-rm -f "$RUNTIME_DIR/wezterm.tar.bz2" "$RUNTIME_DIR"/wezterm.tar.bz2.part-* \
-    "$RUNTIME_DIR/mesa3d_libs.tar.bz2" "$RUNTIME_DIR"/mesa3d_libs.tar.bz2.part-*
+rm -f "$RUNTIME_DIR/wezterm.tar.xz" "$RUNTIME_DIR"/wezterm.tar.xz.part-* \
+    "$RUNTIME_DIR/mesa3d_libs.tar.xz" "$RUNTIME_DIR"/mesa3d_libs.tar.xz.part-*
 
 echo "==> Staging WezTerm $TAG from $WEZTERM_BIN ..."
 mkdir -p "$STAGE/bin" "$STAGE/lib/wezterm" "$STAGE/share/applications" \
@@ -204,7 +204,7 @@ EOF
 done
 
 echo "==> Writing WezTerm runtime archive ..."
-tar -cjf "$RUNTIME_DIR/wezterm.tar.bz2" -C "$STAGE" \
+tar -cJf "$RUNTIME_DIR/wezterm.tar.xz" -C "$STAGE" \
     --owner=0 --group=0 --numeric-owner \
     ./bin ./lib ./share
 
@@ -254,12 +254,12 @@ find "$MESA_STAGE" -type f -name '*.so*' | while IFS= read -r elf; do
 done
 
 echo "==> Writing Mesa 3D runtime archive ..."
-tar -cjf "$RUNTIME_DIR/mesa3d_libs.tar.bz2" -C "$MESA_STAGE" \
+tar -cJf "$RUNTIME_DIR/mesa3d_libs.tar.xz" -C "$MESA_STAGE" \
     --owner=0 --group=0 --numeric-owner \
     ./lib64 ./share
 
 echo "==> Done:"
-echo "  $RUNTIME_DIR/wezterm.tar.bz2"
-echo "  $RUNTIME_DIR/mesa3d_libs.tar.bz2"
+echo "  $RUNTIME_DIR/wezterm.tar.xz"
+echo "  $RUNTIME_DIR/mesa3d_libs.tar.xz"
 echo ""
 echo "Run ./build/strip-all-elf-binaries before committing."

@@ -2,7 +2,7 @@
 # Build FreeType from source for el8.x86_64.glibc2p28.
 #
 # Produces:
-#   payload/el8.x86_64.glibc2p28/lib64/libfreetype.so.6.bz2
+#   payload/el8.x86_64.glibc2p28/lib64/libfreetype.so.6.xz
 #
 # WHY THIS EXISTS. Until 2026-08-10 this file was the EL8 system freetype
 # 2.9.1, shanghai'd into gui_libs like the other 90 GUI libs. That is a 2018
@@ -112,7 +112,7 @@ need gcc
 need make
 need pkg-config
 need curl
-need bzip2
+need xz
 need nm
 need readelf
 
@@ -240,32 +240,32 @@ collect_undef() {
 }
 
 : > "$WORK_DIR/imports"
-for f in "$LIB_DIR"/*.bz2 "$BIN_DIR"/*.bz2; do
+for f in "$LIB_DIR"/*.xz "$BIN_DIR"/*.xz; do
     [ -f "$f" ] || continue
-    b=$(basename "$f" .bz2)
+    b=$(basename "$f" .xz)
     # The lib being replaced is not its own consumer.
     [ "$b" = "$SONAME" ] && continue
-    bzip2 -dc "$f" > "$SCAN/$b" 2>/dev/null || continue
+    xz -dc "$f" > "$SCAN/$b" 2>/dev/null || continue
     collect_undef "$SCAN/$b" "$b" >> "$WORK_DIR/imports"
     rm -f "$SCAN/$b"
 done
 
 if [ "$DEEP_CHECK" = "1" ]; then
     echo "  --deep-check: also scanning runtime archives ..."
-    for t in "$RUNTIME_DIR"/*.tar.bz2 "$RUNTIME_DIR"/*.tar.bz2.part-000; do
+    for t in "$RUNTIME_DIR"/*.tar.xz "$RUNTIME_DIR"/*.tar.xz.part-000; do
         [ -f "$t" ] || continue
         case "$t" in
-            *.part-000) name=$(basename "$t" .tar.bz2.part-000)
-                        cat "$RUNTIME_DIR/$name".tar.bz2.part-* > "$SCAN/$name.tar.bz2" ;;
-            *)          name=$(basename "$t" .tar.bz2)
-                        cp "$t" "$SCAN/$name.tar.bz2" ;;
+            *.part-000) name=$(basename "$t" .tar.xz.part-000)
+                        cat "$RUNTIME_DIR/$name".tar.xz.part-* > "$SCAN/$name.tar.xz" ;;
+            *)          name=$(basename "$t" .tar.xz)
+                        cp "$t" "$SCAN/$name.tar.xz" ;;
         esac
         rm -rf "$SCAN/x"; mkdir -p "$SCAN/x"
-        tar xjf "$SCAN/$name.tar.bz2" -C "$SCAN/x" 2>/dev/null || true
+        tar xJf "$SCAN/$name.tar.xz" -C "$SCAN/x" 2>/dev/null || true
         find "$SCAN/x" -type f -print | while read -r f; do
             collect_undef "$f" "$name:$(basename "$f")"
         done >> "$WORK_DIR/imports"
-        rm -rf "$SCAN/x" "$SCAN/$name.tar.bz2"
+        rm -rf "$SCAN/x" "$SCAN/$name.tar.xz"
     done
 fi
 
@@ -293,12 +293,12 @@ fi
 echo "  OK -- $N_IMPORTS distinct FT_* imports, all exported"
 
 echo "==> Staging ..."
-bzip2 -kf "$WORK_SO"
-cp "${WORK_SO}.bz2" "$LIB_DIR/${SONAME}.bz2"
-chmod 644 "$LIB_DIR/${SONAME}.bz2"
+xz -6 -T1 -kf "$WORK_SO"
+cp "${WORK_SO}.xz" "$LIB_DIR/${SONAME}.xz"
+chmod 644 "$LIB_DIR/${SONAME}.xz"
 
 echo ""
-echo "Staged: payload/el8.x86_64.glibc2p28/lib64/${SONAME}.bz2  ($(du -h "$LIB_DIR/${SONAME}.bz2" | cut -f1))"
+echo "Staged: payload/el8.x86_64.glibc2p28/lib64/${SONAME}.xz  ($(du -h "$LIB_DIR/${SONAME}.xz" | cut -f1))"
 echo "Devel tree kept at: $INST_DIR"
 echo "  (pass to anything that must build against it, e.g."
 echo "   ./build/build-pdftotext.sh --tag 26.04.0 --with-freetype $INST_DIR)"
@@ -310,4 +310,4 @@ echo ""
 echo "Next:"
 echo "  ./build/strip-all-elf-binaries"
 echo "  python3.15 build/gen-content-manifest"
-echo "  git add payload/el8.x86_64.glibc2p28/lib64/${SONAME}.bz2 .strip-manifest .content-manifest"
+echo "  git add payload/el8.x86_64.glibc2p28/lib64/${SONAME}.xz .strip-manifest .content-manifest"

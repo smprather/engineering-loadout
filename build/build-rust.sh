@@ -1,6 +1,6 @@
 #!/bin/sh
 # Repack a minimal offline Rust toolchain (rustc + cargo + std) into
-# payload/<platform>/runtime/rust.tar.bz2 for the el8.x86_64.glibc2p28 target.
+# payload/<platform>/runtime/rust.tar.xz for the el8.x86_64.glibc2p28 target.
 #
 # Source: the rustup-installed stable toolchain on the build machine. rustup
 # fetches the official static.rust-lang.org binaries, so the repacked bytes are
@@ -18,15 +18,15 @@
 # -- rustc shells out to `cc` for the final link, exactly like any rust install.
 #
 # The archive is large (~360 MB extracted); this script pre-splits it into
-# rust.tar.bz2.part-NNN so no committed file trips GitHub's 50 MB warning. The
+# rust.tar.xz.part-NNN so no committed file trips GitHub's 50 MB warning. The
 # installer's runtime loop rejoins the chunks via _archive.resolve(). Because the
-# chunks live under payload/, "rust.tar.bz2" is added to
+# chunks live under payload/, "rust.tar.xz" is added to
 # strip-all-elf-binaries' NOSTRIP list so the strip pass never re-tars and
 # strips the rustc/LLVM shared objects (which would corrupt the compiler).
 #
 # Prerequisites on the build machine (EL8):
 #   - rustup with a stable toolchain installed (rustup toolchain install stable)
-#   - patchelf, tar, bzip2, split
+#   - patchelf, tar, xz, split
 #
 # Usage (run from any directory):
 #   /path/to/build-rust.sh --tag 1.96.0          # must match installed stable
@@ -35,7 +35,7 @@ set -eu
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 RUNTIME_DIR="$REPO/payload/el8.x86_64.glibc2p28/runtime"
-OUT_ARCHIVE="$RUNTIME_DIR/rust.tar.bz2"
+OUT_ARCHIVE="$RUNTIME_DIR/rust.tar.xz"
 TRIPLE="x86_64-unknown-linux-gnu"
 CHUNK_BYTES=$((40 * 1024 * 1024))
 
@@ -72,7 +72,7 @@ need rustc
 need cargo
 need patchelf
 need tar
-need bzip2
+need xz
 need split
 
 SYS="$(rustc --print sysroot)"
@@ -122,7 +122,7 @@ echo "  staged rustc compiles + runs a binary."
 mkdir -p "$RUNTIME_DIR"
 rm -f "$OUT_ARCHIVE" "$OUT_ARCHIVE".part-*
 echo "Packing -> $OUT_ARCHIVE ..."
-tar -cjf "$OUT_ARCHIVE" -C "$STAGE" ./bin ./lib
+tar -cJf "$OUT_ARCHIVE" -C "$STAGE" ./bin ./lib
 packed_bytes="$(wc -c < "$OUT_ARCHIVE" | tr -d ' ')"
 echo "  packed: $(du -sh "$OUT_ARCHIVE" | cut -f1)"
 
@@ -135,7 +135,7 @@ if [ "$packed_bytes" -gt "$CHUNK_BYTES" ]; then
 fi
 
 echo ""
-echo "Done. 'rust.tar.bz2' is in strip-all-elf-binaries' NOSTRIP list, so do NOT"
+echo "Done. 'rust.tar.xz' is in strip-all-elf-binaries' NOSTRIP list, so do NOT"
 echo "expect ./build/strip-all-elf-binaries to touch it. packages.json carries the"
 echo "'rust' runtime package (sentinel bin/cargo, install_to ~/.local)."
 echo "Install with:  ./loadout install rust"

@@ -28,7 +28,7 @@ done
 [ -n "$tag" ] || { echo "ERROR: --tag is required (e.g. --tag v0.19.1)" >&2; exit 1; }
 
 need() { command -v "$1" >/dev/null 2>&1 || { echo "missing required command: $1" >&2; exit 1; }; }
-need git; need go; need strip; need bzip2
+need git; need go; need strip; need xz
 
 SRCDIR="/tmp/restic-${tag}"
 rm -rf "$SRCDIR"
@@ -58,9 +58,9 @@ rm -rf "$W"
 echo "  roundtrip OK ($("$BIN" version | awk '{print $1, $2}'))"
 
 WORK="/tmp/restic_work_${tag}"
-cp "$BIN" "$WORK"; strip "$WORK"; bzip2 -kf "$WORK"
-cp "${WORK}.bz2" "$BIN_DIR/restic.bz2"
-rm -f "$WORK" "${WORK}.bz2" "$BIN"
-echo "Installed: $BIN_DIR/restic.bz2 ($(du -h "$BIN_DIR/restic.bz2" | cut -f1))"
+cp "$BIN" "$WORK"; strip "$WORK"; xz -6 -T1 -kf "$WORK"
+cp "${WORK}.xz" "$BIN_DIR/restic.xz"
+rm -f "$WORK" "${WORK}.xz" "$BIN"
+echo "Installed: $BIN_DIR/restic.xz ($(du -h "$BIN_DIR/restic.xz" | cut -f1))"
 echo ""
 echo "Next: $REPO/build/strip-all-elf-binaries && $REPO/build/gen-content-manifest && update packages.json"

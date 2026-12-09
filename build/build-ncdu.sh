@@ -69,6 +69,6 @@ echo "ncdu version: $(zig-out/bin/ncdu --version)"
 
 # Install
 cp zig-out/bin/ncdu "${BIN_DIR}/ncdu"
-bzip2 -kf "${BIN_DIR}/ncdu"
+xz -6 -T1 -kf "${BIN_DIR}/ncdu"
 rm "${BIN_DIR}/ncdu"
-echo "Installed: ${BIN_DIR}/ncdu.bz2"
+echo "Installed: ${BIN_DIR}/ncdu.xz"

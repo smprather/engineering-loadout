@@ -104,7 +104,7 @@ if [ -z "$tag" ] && [ -z "$rev" ]; then
 fi
 
 loadout_enable_gcc_toolset
-loadout_require_cmds cargo rustc git readelf strip bzip2
+loadout_require_cmds cargo rustc git readelf strip xz
 
 SRCDIR="/tmp/${PKG}-src"
 
@@ -151,7 +151,7 @@ if [ "$bin_stem" != "$EXPECT_BIN" ]; then
     echo "  If upstream renamed it deliberately, update EXPECT_BIN here AND the" >&2
     echo "  'bins' entry for $PKG in payload/packages.json AND the binary-name key" >&2
     echo "  and match regex in build/farm-versions -- the registry names the payload" >&2
-    echo "  stem bin/<name>.bz2, so a mismatch ships a package nothing can run." >&2
+    echo "  stem bin/<name>.xz, so a mismatch ships a package nothing can run." >&2
     exit 1
 fi
 echo "  executable: $bin_stem"
@@ -219,7 +219,7 @@ grep -qE '^[[:space:]]*library[[:space:]]*\(' "$OUT" || {
 echo "  OK: filtered, shrank, kept only the requested cells, library group intact"
 rm -f "$OUT"
 
-# Package: strip -> patchelf -> bzip2 (order is load-bearing; see AGENTS.md).
+# Package: strip -> patchelf -> xz (order is load-bearing; see AGENTS.md).
 loadout_package_bin "$BIN" "$bin_stem"
 loadout_stamp_version "$PKG" "$version"
 

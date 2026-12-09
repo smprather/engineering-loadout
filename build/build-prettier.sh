@@ -143,14 +143,14 @@ fi
 echo "  OK: launcher resolves its prefix and formats via stdin like conform"
 
 echo "==> Packaging runtime archive ..."
-tar cjf "$RUNTIME_DIR/prettier.tar.bz2" -C "$STAGE" ./bin ./lib
-echo "  Wrote: $RUNTIME_DIR/prettier.tar.bz2 ($(wc -c < "$RUNTIME_DIR/prettier.tar.bz2" | tr -d ' ') bytes)"
+tar cJf "$RUNTIME_DIR/prettier.tar.xz" -C "$STAGE" ./bin ./lib
+echo "  Wrote: $RUNTIME_DIR/prettier.tar.xz ($(wc -c < "$RUNTIME_DIR/prettier.tar.xz" | tr -d ' ') bytes)"
 
 echo ""
 echo "Done. Produced:"
-echo "  $RUNTIME_DIR/prettier.tar.bz2"
+echo "  $RUNTIME_DIR/prettier.tar.xz"
 echo ""
-echo "Registry entry (kind bin, depends nodejs, archive runtime/prettier.tar.bz2,"
+echo "Registry entry (kind bin, depends nodejs, archive runtime/prettier.tar.xz,"
 echo "sentinel bin/prettier, install_to ~/.local, version $version)."
 echo ""
 echo "Reminders:"

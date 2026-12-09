@@ -2,7 +2,7 @@
 # Build strace-ui (Jane Street OxCaml TUI for strace) for el8.x86_64.glibc2p28.
 #
 # Produces:
-#   payload/el8.x86_64.glibc2p28/bin/strace-ui.bz2
+#   payload/el8.x86_64.glibc2p28/bin/strace-ui.xz
 #
 # WHY THIS EXISTS. strace-ui turns raw strace output into a navigable
 # syscall/FD browser (FD provenance tracking, struct hexdumps, dynamic
@@ -115,9 +115,9 @@ PATCHELF="$HOME/.local/bin/patchelf"
 [ -x "$PATCHELF" ] || PATCHELF="$(command -v patchelf || true)"
 [ -n "$PATCHELF" ] || { echo "ERROR: patchelf not found" >&2; exit 1; }
 
-BZIP2="$(command -v bzip2 || true)"
-[ -x "$HOME/.local/bin/bzip2" ] && BZIP2="$HOME/.local/bin/bzip2"
-[ -n "$BZIP2" ] || { echo "ERROR: bzip2 not found" >&2; exit 1; }
+XZ="$(command -v xz || true)"
+[ -x "$HOME/.local/bin/xz" ] && XZ="$HOME/.local/bin/xz"
+[ -n "$XZ" ] || { echo "ERROR: xz not found" >&2; exit 1; }
 
 WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/build-strace-ui-XXXXXX")
 export OPAMROOT="$WORK_DIR/opamroot"
@@ -254,10 +254,10 @@ echo "  -version: OK"
 echo "==> Pty render smoke (frame must show Syscalls + traced execve) ..."
 SMOKE_DIR="$WORK_DIR/render-smoke"
 mkdir -p "$SMOKE_DIR"
-"$BZIP2" -dc "$BIN_DIR/strace.bz2" > "$SMOKE_DIR/strace"
+"$XZ" -dc "$BIN_DIR/strace.xz" > "$SMOKE_DIR/strace"
 chmod +x "$SMOKE_DIR/strace"
 "$SMOKE_DIR/strace" -V >/dev/null 2>&1 || {
-    echo "ERROR: extracted payload strace.bz2 does not run" >&2
+    echo "ERROR: extracted payload strace.xz does not run" >&2
     exit 1
 }
 cat > "$SMOKE_DIR/drive.py" << PYEOF
@@ -299,21 +299,21 @@ python3 "$SMOKE_DIR/drive.py" "$BUILT_EXE" "$SMOKE_DIR" || {
 echo "  render: OK"
 
 # ---------------------------------------------------------------------------
-# Package: strip -> patchelf RPATH -> bzip2. Order is load-bearing: NEVER
+# Package: strip -> patchelf RPATH -> xz. Order is load-bearing: NEVER
 # strip after patchelf (see AGENTS.md). _build outputs are read-only, so
 # chmod u+w the copy first (strip dies Permission denied otherwise).
 # ---------------------------------------------------------------------------
-echo "==> Packaging (strip -> patchelf -> bzip2) ..."
+echo "==> Packaging (strip -> patchelf -> xz -6 -T1) ..."
 WORK_ART="$WORK_DIR/strace-ui"
 cp "$BUILT_EXE" "$WORK_ART"
 chmod u+w "$WORK_ART"
 strip "$WORK_ART"
 # shellcheck disable=SC2016  # $ORIGIN is an ld.so token, not a shell var
 "$PATCHELF" --set-rpath '$ORIGIN/../lib64' "$WORK_ART"
-"$BZIP2" -kf "$WORK_ART"
-cp "${WORK_ART}.bz2" "$BIN_DIR/strace-ui.bz2"
-chmod 644 "$BIN_DIR/strace-ui.bz2"
-echo "  staged: $BIN_DIR/strace-ui.bz2 ($(du -h "$BIN_DIR/strace-ui.bz2" | cut -f1))"
+"$XZ" -6 -T1 -kf "$WORK_ART"
+cp "${WORK_ART}.xz" "$BIN_DIR/strace-ui.xz"
+chmod 644 "$BIN_DIR/strace-ui.xz"
+echo "  staged: $BIN_DIR/strace-ui.xz ($(du -h "$BIN_DIR/strace-ui.xz" | cut -f1))"
 
 SHORT=$(printf '%s' "$TAG" | cut -c1-7)
 python3 - "$REPO/payload/packages.json" "strace-ui" "$SHORT" << 'PYEOF'
@@ -334,7 +334,7 @@ echo ""
 echo "Done."
 echo ""
 echo "Produced:"
-echo "  $BIN_DIR/strace-ui.bz2"
+echo "  $BIN_DIR/strace-ui.xz"
 echo ""
 echo "Next:"
 echo "  ./build/strip-all-elf-binaries"

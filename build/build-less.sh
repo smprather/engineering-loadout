@@ -2,8 +2,8 @@
 # Build less (the pager) from source for el8.x86_64.glibc2p28.
 #
 # Produces:
-#   payload/el8.x86_64.glibc2p28/bin/less.bz2
-#   payload/el8.x86_64.glibc2p28/bin/lessecho.bz2
+#   payload/el8.x86_64.glibc2p28/bin/less.xz
+#   payload/el8.x86_64.glibc2p28/bin/lessecho.xz
 #
 # WHY THIS EXISTS. EL8 ships less 530 from 2017 -- six years of upstream
 # development (search, filtering, key-binding improvements) never reached the
@@ -86,7 +86,7 @@ need() {
 need gcc
 need make
 need curl
-need bzip2
+need xz
 need readelf
 need strip
 
@@ -211,8 +211,8 @@ esac
 # rather than weakening the allowlist.
 # ---------------------------------------------------------------------------
 echo "==> Checking NEEDED closure ..."
-# Build the allowlist from what is already bundled in lib64/ (strip the .bz2).
-ALLOW_BUNDLED=$(cd "$LIB_DIR" && for f in *.bz2; do echo "${f%.bz2}"; done | sort -u)
+# Build the allowlist from what is already bundled in lib64/ (strip the .xz).
+ALLOW_BUNDLED=$(cd "$LIB_DIR" && for f in *.xz; do echo "${f%.xz}"; done | sort -u)
 # Never-bundle libs (always present on EL8, must match system ld-linux).
 NEVER_BUNDLE="libc.so.6 libm.so.6 libpthread.so.0 libdl.so.2 librt.so.1 libstdc++.so.6 libgcc_s.so.1"
 
@@ -257,32 +257,32 @@ case "${MAX_GLIBC:-GLIBC_2.0}" in
 esac
 
 # ---------------------------------------------------------------------------
-# Package: strip -> patchelf --set-rpath '$ORIGIN/../lib64' -> bzip2.
+# Package: strip -> patchelf --set-rpath '$ORIGIN/../lib64' -> xz.
 # Order is load-bearing: NEVER strip after patchelf (see AGENTS.md).
 # RPATH $ORIGIN/../lib64 is the repo standard for bin/ binaries.
 # ---------------------------------------------------------------------------
-echo "==> Packaging (strip -> patchelf -> bzip2) ..."
+echo "==> Packaging (strip -> patchelf -> xz -6 -T1) ..."
 for b in $BINS; do
     WORK_BIN="$WORK_DIR/$b"
     cp "$INST_DIR/bin/$b" "$WORK_BIN"
     strip "$WORK_BIN"
     # shellcheck disable=SC2016  # $ORIGIN is an ld.so token, not a shell var
     "$PATCHELF" --set-rpath '$ORIGIN/../lib64' "$WORK_BIN"
-    bzip2 -kf "$WORK_BIN"
-    cp "${WORK_BIN}.bz2" "$BIN_DIR/${b}.bz2"
-    chmod 644 "$BIN_DIR/${b}.bz2"
-    echo "  staged: $BIN_DIR/${b}.bz2 ($(du -h "$BIN_DIR/${b}.bz2" | cut -f1))"
+    xz -6 -T1 -kf "$WORK_BIN"
+    cp "${WORK_BIN}.xz" "$BIN_DIR/${b}.xz"
+    chmod 644 "$BIN_DIR/${b}.xz"
+    echo "  staged: $BIN_DIR/${b}.xz ($(du -h "$BIN_DIR/${b}.xz" | cut -f1))"
 done
 
 echo ""
 echo "Done."
 echo ""
 echo "Produced:"
-for b in $BINS; do echo "  $BIN_DIR/${b}.bz2"; done
+for b in $BINS; do echo "  $BIN_DIR/${b}.xz"; done
 echo ""
 echo "Next:"
 echo "  ./build/strip-all-elf-binaries"
 echo "  python3.15 build/gen-content-manifest"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/{less,lessecho}.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/{less,lessecho}.xz \\"
 echo "          .strip-manifest .content-manifest payload/packages.json \\"
 echo "          build/build-less.sh build/farm-versions tests/prebuilt-binaries"

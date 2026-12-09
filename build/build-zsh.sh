@@ -13,7 +13,7 @@
 # ones -- see the patchelf loop below) so zsh/pcre finds libpcre.so.1 on
 # its own, not merely because bin/zsh happens to preload it.
 #
-# PCRE1 (libpcre.so.1) is bundled (bzip2'd into lib64/, like every other
+# PCRE1 (libpcre.so.1) is bundled (xz'd into lib64/, like every other
 # bundled lib) for zsh/pcre; it is an EL8 BaseOS package but not guaranteed
 # on every locked-down target. bin/zsh itself NEEDs it, so a target without
 # system pcre1 cannot even start zsh unless we ship it.
@@ -253,8 +253,8 @@ fi
 
 # Bundle libpcre.so.1 (PCRE1) for zsh/pcre. It is an EL8 BaseOS package but
 # not guaranteed on every locked-down target, and bin/zsh NEEDs it directly.
-# It MUST be bzip2-compressed like every other bundled lib64/ file: the
-# installer only decompresses lib64/*.bz2, so a raw ELF here is silently
+# It MUST be xz-compressed like every other bundled lib64/ file: the
+# installer only decompresses lib64/*.xz, so a raw ELF here is silently
 # never installed (a `loadout doctor` "Missing bin/lib artifacts" gap that
 # only surfaces on a host lacking system pcre1 -- classic build-box masking).
 LIB64_DIR="$REPO/payload/$LOADOUT_PLATFORM/lib64"
@@ -266,8 +266,8 @@ if [ -f /lib64/libpcre.so.1 ]; then
     "$PATCHELF" --set-rpath '$ORIGIN' "$_pcre_tmp" || {
         echo "ERROR: patchelf failed for libpcre.so.1" >&2; exit 1
     }
-    rm -f "$LIB64_DIR/libpcre.so.1" "$LIB64_DIR/libpcre.so.1.bz2"
-    bzip2 -c "$_pcre_tmp" > "$LIB64_DIR/libpcre.so.1.bz2"
+    rm -f "$LIB64_DIR/libpcre.so.1" "$LIB64_DIR/libpcre.so.1.xz"
+    xz -6 -T1 -c "$_pcre_tmp" > "$LIB64_DIR/libpcre.so.1.xz"
     rm -f "$_pcre_tmp"
 else
     echo "ERROR: /lib64/libpcre.so.1 not found; cannot bundle zsh/pcre dep" >&2
@@ -284,13 +284,13 @@ fi
 # hangs). zsh/zshrc points fpath at the installed copy.
 RUNTIME_DIR="$REPO/payload/el8.x86_64.glibc2p28/runtime"
 mkdir -p "$RUNTIME_DIR"
-echo "Packaging zsh function library + modules -> runtime/zsh.tar.bz2 ..."
-tar -cjf "/tmp/zsh_runtime_${tag}.tar.bz2" -C "$INSTALL_PREFIX" \
+echo "Packaging zsh function library + modules -> runtime/zsh.tar.xz ..."
+tar -cJf "/tmp/zsh_runtime_${tag}.tar.xz" -C "$INSTALL_PREFIX" \
     --exclude='./share/zsh/*/help' \
     ./share/zsh \
     ./lib/zsh
-cp "/tmp/zsh_runtime_${tag}.tar.bz2" "$RUNTIME_DIR/zsh.tar.bz2"
-rm -f "/tmp/zsh_runtime_${tag}.tar.bz2"
+cp "/tmp/zsh_runtime_${tag}.tar.xz" "$RUNTIME_DIR/zsh.tar.xz"
+rm -f "/tmp/zsh_runtime_${tag}.tar.xz"
 
 # Package the binary + stamp the registry version. The binary needs
 # libzsh-5.9.so (in lib/zsh/) as well as the usual lib64/ deps, so the
@@ -411,11 +411,11 @@ esac
 rm -rf "$PROOF_PREFIX"
 
 echo ""
-echo "Installed: $BIN_DIR/zsh.bz2"
+echo "Installed: $BIN_DIR/zsh.xz"
 echo ""
 echo "Commit with:"
-echo "  git add payload/el8.x86_64.glibc2p28/bin/zsh.bz2 \\"
-echo "          payload/el8.x86_64.glibc2p28/runtime/zsh.tar.bz2 \\"
-echo "          payload/el8.x86_64.glibc2p28/lib64/libpcre.so.1.bz2 \\"
+echo "  git add payload/el8.x86_64.glibc2p28/bin/zsh.xz \\"
+echo "          payload/el8.x86_64.glibc2p28/runtime/zsh.tar.xz \\"
+echo "          payload/el8.x86_64.glibc2p28/lib64/libpcre.so.1.xz \\"
 echo "          .strip-manifest .content-manifest payload/packages.json"
 echo "  git commit -m 'feat(payload): zsh ${tag} with dynamic modules'"

@@ -32,19 +32,20 @@ Layout installed by the runtime archive ('archive', 'sentinel', 'install_to' in
 the btop registry entry):
 
     <root>/local/share/btop/themes/*.theme    84 themes, sentinel btop.conf
-    <root>/local/bin/btop-theme-tour          script wrapper (bin/*.bz2)
+    <root>/local/bin/btop-theme-tour          script wrapper (bin/*.xz)
 
 Usage (run from any directory -- nothing here is platform-dependent):
     ./build/build-btop.py --tag 1.4.7           # (re)pack theme archive + tour
     ./build/build-btop.py --tag 1.4.7 --check   # verify packed bytes match source
 
-The archive is built with tar's own bzip2 filter. It is NOT passed through
-strip-all-elf-binaries' tar rewrite path: there are no ELF files in it, and the
+The archive is built as a deterministic tar body compressed with xz -6 -T1.
+It is NOT passed through strip-all-elf-binaries' tar rewrite path: there are
+no ELF files in it, and the
 repo's rule for archives with no ELF content is to leave them alone (the
 tar-meta manifest entry keeps later runs from repacking them).
 """
 
-import bz2
+import lzma
 import os
 import subprocess
 import sys
@@ -60,8 +61,8 @@ RUNTIME_DIR = os.path.join(PAYLOAD, "runtime")
 THEMES_SRC = os.path.join(REPO, "envs", "btop", "themes")
 TOUR_SRC = os.path.join(REPO, "build", "btop", "btop-theme-tour")
 
-ARCHIVE = os.path.join(RUNTIME_DIR, "btop-themes.tar.bz2")
-TOUR_BZ2 = os.path.join(BIN_DIR, "btop-theme-tour.bz2")
+ARCHIVE = os.path.join(RUNTIME_DIR, "btop-themes.tar.xz")
+TOUR_XZ = os.path.join(BIN_DIR, "btop-theme-tour.xz")
 
 FAILED = 0
 
@@ -81,10 +82,10 @@ def theme_files():
 
 
 def build_archive():
-    """tar.bz2 the theme tree, staged so paths are exactly share/btop/themes/*.
+    """Pack the theme tree as tar.xz, staged so paths are exactly share/btop/themes/*.
 
     Reproducibility matters more than size here: mtime, uid/gid and owner names
-    are normalised, entries are sorted, and the bzip2 block size is pinned, so
+    are normalised, entries are sorted, and the xz preset is pinned, so
     repacking unchanged themes produces byte-identical bytes and does not churn
     .content-manifest on every run.
     """
@@ -103,8 +104,8 @@ def build_archive():
                 fh_out.write(fh_in.read())
             os.chmod(dst, 0o644)
 
-        # Two-stage for determinism: a deterministic tar body, then bzip2 with a
-        # pinned block size (the CLI default has varied across releases).
+        # Two-stage for determinism: a deterministic tar body, then xz at the
+        # pinned preset (multithreaded output is not byte-stable).
         plain = os.path.join(stage, "btop-themes.tar")
         with open(plain, "wb") as fh:
             # filter_ = sort + normalise; format PAX would stamp an mtime into
@@ -121,7 +122,7 @@ def build_archive():
                     with open(path, "rb") as fh_in:
                         tf.addfile(info, fh_in)
 
-        with open(plain, "rb") as fh_in, bz2.open(ARCHIVE, "wb", compresslevel=9) as fh_out:
+        with open(plain, "rb") as fh_in, lzma.open(ARCHIVE, "wb", preset=6) as fh_out:
             while True:
                 block = fh_in.read(1 << 20)
                 if not block:
@@ -139,11 +140,11 @@ def build_archive():
 
 
 def build_tour():
-    """bzip2 the tour script into bin/. Plain script: no strip, no patchelf."""
-    with open(TOUR_SRC, "rb") as fh_in, bz2.open(TOUR_BZ2, "wb") as fh_out:
+    """xz the tour script into bin/. Plain script: no strip, no patchelf."""
+    with open(TOUR_SRC, "rb") as fh_in, lzma.open(TOUR_XZ, "wb", preset=6) as fh_out:
         fh_out.write(fh_in.read())
-    os.chmod(TOUR_BZ2, 0o644)
-    print(f"  packed: {os.path.relpath(TOUR_BZ2, REPO)} ({os.path.getsize(TOUR_SRC)} bytes installed)")
+    os.chmod(TOUR_XZ, 0o644)
+    print(f"  packed: {os.path.relpath(TOUR_XZ, REPO)} ({os.path.getsize(TOUR_SRC)} bytes installed)")
     return 0
 
 
@@ -152,7 +153,7 @@ def verify():
 
     check(f"{os.path.relpath(ARCHIVE, REPO)} exists", os.path.isfile(ARCHIVE), "run without --check first")
     if os.path.isfile(ARCHIVE):
-        with tarfile.open(ARCHIVE, "r:bz2") as tf:
+        with tarfile.open(ARCHIVE, "r:xz") as tf:
             members = {m.name: m for m in tf.getmembers()}
 
             # build/strip-all-elf-binaries normalises every runtime archive it
@@ -181,13 +182,13 @@ def verify():
                         drift.append(n)
             check("every theme byte-matches envs/btop/themes/", not drift, f"stale: {drift[:3]}")
 
-    check(f"{os.path.relpath(TOUR_BZ2, REPO)} exists", os.path.isfile(TOUR_BZ2), "run without --check first")
-    if os.path.isfile(TOUR_BZ2):
+    check(f"{os.path.relpath(TOUR_XZ, REPO)} exists", os.path.isfile(TOUR_XZ), "run without --check first")
+    if os.path.isfile(TOUR_XZ):
         with open(TOUR_SRC, "rb") as fh:
             check(
                 "tour payload matches build/btop/btop-theme-tour",
-                fh.read() == bz2.open(TOUR_BZ2, "rb").read(),
-                "stale bz2 -- rerun without --check",
+                fh.read() == lzma.open(TOUR_XZ, "rb").read(),
+                "stale archive -- rerun without --check",
             )
 
     # A config that names a theme the archive does not carry is a silent
@@ -216,8 +217,8 @@ def verify():
     with open(os.path.join(REPO, "payload", "packages.json")) as fh:
         entry = json.load(fh)["packages"]["btop"]
     check(
-        "registry archive points at btop-themes.tar.bz2",
-        entry.get("archive", "").endswith("btop-themes.tar.bz2"),
+        "registry archive points at btop-themes.tar.xz",
+        entry.get("archive", "").endswith("btop-themes.tar.xz"),
         entry.get("archive", "<unset>"),
     )
     check(

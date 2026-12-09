@@ -4,9 +4,9 @@
 # applied), linked against OpenSSL 3 instead of OpenSSL 1.1.
 #
 # Produces:
-#   payload/el8.x86_64.glibc2p28/lib64/libQt5Network.so.5.bz2
-#   payload/el8.x86_64.glibc2p28/lib64/libssl.so.3.bz2   (if not already bundled)
-#   payload/el8.x86_64.glibc2p28/lib64/libcrypto.so.3.bz2 (if not already bundled)
+#   payload/el8.x86_64.glibc2p28/lib64/libQt5Network.so.5.xz
+#   payload/el8.x86_64.glibc2p28/lib64/libssl.so.3.xz   (if not already bundled)
+#   payload/el8.x86_64.glibc2p28/lib64/libcrypto.so.3.xz (if not already bundled)
 #
 # WHY THIS SCRIPT EXISTS. gui_libs (Qt5, GTK3, and friends) is shanghai'd
 # whole from EL8 AppStream RPMs -- see build/ADDING_BINARIES.md's "gui_libs
@@ -108,7 +108,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 loadout_require_tag "$tag" "$0" "$RELEASES_URL" "$EXPECTED_TAG"
-loadout_require_cmds dnf rpmbuild pkg-config readelf strip bzip2
+loadout_require_cmds dnf rpmbuild pkg-config readelf strip xz
 
 WORKROOT="/tmp/qt5network-openssl3-${tag}"
 rm -rf "$WORKROOT"
@@ -197,16 +197,16 @@ strip "$WORK_SO"
 # gui_libs libs use RPATH $ORIGIN (flat lib64/), not $ORIGIN/../lib64 -- see
 # "gui_libs bundle notes" in ADDING_BINARIES.md.
 "$LOADOUT_PATCHELF" --set-rpath '$ORIGIN' "$WORK_SO"
-bzip2 -kf "$WORK_SO"
+xz -6 -T1 -kf "$WORK_SO"
 mkdir -p "$LIB_DIR"
-cp "${WORK_SO}.bz2" "$LIB_DIR/libQt5Network.so.5.bz2"
-chmod 644 "$LIB_DIR/libQt5Network.so.5.bz2"
+cp "${WORK_SO}.xz" "$LIB_DIR/libQt5Network.so.5.xz"
+chmod 644 "$LIB_DIR/libQt5Network.so.5.xz"
 
 echo "==> Staging libssl.so.3 / libcrypto.so.3 (if not already bundled) ..."
 for pair in "libssl.so.3:/usr/lib64/openssl3/libssl.so" "libcrypto.so.3:/usr/lib64/openssl3/libcrypto.so"; do
     name=${pair%%:*}
     src=${pair##*:}
-    dest="$LIB_DIR/${name}.bz2"
+    dest="$LIB_DIR/${name}.xz"
     if [ -f "$dest" ]; then
         echo "  $name already bundled, leaving as-is"
         continue
@@ -215,14 +215,14 @@ for pair in "libssl.so.3:/usr/lib64/openssl3/libssl.so" "libcrypto.so.3:/usr/lib
     tmp="$WORKROOT/$name"
     cp "$real" "$tmp"
     strip "$tmp"
-    bzip2 -f "$tmp"
-    cp "${tmp}.bz2" "$dest"
+    xz -6 -T1 -f "$tmp"
+    cp "${tmp}.xz" "$dest"
     chmod 644 "$dest"
     echo "  staged $name"
 done
 
 echo ""
-echo "Staged: payload/$LOADOUT_PLATFORM/lib64/libQt5Network.so.5.bz2"
+echo "Staged: payload/$LOADOUT_PLATFORM/lib64/libQt5Network.so.5.xz"
 echo ""
 echo "Next:"
 echo "  $REPO/build/verify-binaries flameshot"
@@ -231,8 +231,8 @@ echo "  python3.15 build/gen-content-manifest"
 echo "  python3.15 build/gen-installed-sizes"
 echo "  Add libssl.so.3 / libcrypto.so.3 to gui_libs's \"libs\" array in"
 echo "  payload/packages.json if this is their first bundling."
-echo "  git add $LIB_DIR/libQt5Network.so.5.bz2 $LIB_DIR/libssl.so.3.bz2 \\"
-echo "          $LIB_DIR/libcrypto.so.3.bz2 .strip-manifest .content-manifest \\"
+echo "  git add $LIB_DIR/libQt5Network.so.5.xz $LIB_DIR/libssl.so.3.xz \\"
+echo "          $LIB_DIR/libcrypto.so.3.xz .strip-manifest .content-manifest \\"
 echo "          payload/installed-sizes.json payload/packages.json \\"
 echo "          $REPO/build/build-qt5network-openssl3.sh"
 echo "  git commit -m 'fix(qt5): rebuild libQt5Network against OpenSSL 3, drop OpenSSL 1.1'"

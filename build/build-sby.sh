@@ -21,15 +21,15 @@
 #
 # Layout (relocatable, no absolute paths):
 #   bin/sby              sh wrapper -> <prefix>/bin/python3.15 <prefix>/share/sby/sby.py
-#   share/sby/sby*.py    sby sources (runtime/sby.tar.bz2)
-#   bin/z3               SMT solver ELF (bin/z3.bz2)
+#   share/sby/sby*.py    sby sources (runtime/sby.tar.xz)
+#   bin/z3               SMT solver ELF (bin/z3.xz)
 # sby finds yosys + z3 on PATH (both are loadout bins). The upstream Makefile
 # seds (##yosys-sys-path##, ##yosys-release-version##) are replicated below
 # with our relocatable layout; all sby files live in one dir so sys.path[0]
 # already covers the imports.
 #
 # Prerequisites on the build machine (EL8):
-#   gcc make patchelf bzip2 curl python3 (for the prove smoke: yosys from the
+#   gcc make patchelf xz curl python3 (for the prove smoke: yosys from the
 #   repo payload, staged to a temp prefix -- the build image has no yosys)
 #   # gcc-toolset-14 optional (z3 is prebuilt, sby is Python)
 #
@@ -85,7 +85,7 @@ if [ "${#tag}" -lt 7 ] || [ "${#tag}" -gt 40 ]; then
     echo "ERROR: --tag must be a commit hash (got '$tag')" >&2; exit 1
 fi
 
-loadout_require_cmds git curl python3 bzip2
+loadout_require_cmds git curl python3 xz
 [ -x "$PATCHELF" ] || { echo "missing patchelf at $PATCHELF" >&2; exit 1; }
 
 SRCDIR="/tmp/sby-src"
@@ -223,7 +223,7 @@ case "$MAX_CXX" in
 esac
 
 # --- package --------------------------------------------------------------------
-# z3 is an ELF: strip -> patchelf -> bzip2 (same order as loadout_package_bin;
+# z3 is an ELF: strip -> patchelf -> xz (same order as loadout_package_bin;
 # inlined here because that helper also stamps/commits assumptions we handle
 # explicitly below for the two-artifact sby+z3 build).
 # shellcheck disable=SC2016  # $ORIGIN is an ld.so token, not a shell var
@@ -234,27 +234,27 @@ strip "$_Z3_WORK"
 "$PATCHELF" --set-rpath '$ORIGIN/../lib64' "$_Z3_WORK" || {
     echo "ERROR: patchelf failed for z3" >&2; exit 1
 }
-bzip2 -f "$_Z3_WORK"
+xz -6 -T1 -f "$_Z3_WORK"
 mkdir -p "$BIN_DIR"
-cp "${_Z3_WORK}.bz2" "$BIN_DIR/z3.bz2"
-chmod 644 "$BIN_DIR/z3.bz2"
-rm -f "${_Z3_WORK}.bz2"
-echo "Packaged: $BIN_DIR/z3.bz2"
+cp "${_Z3_WORK}.xz" "$BIN_DIR/z3.xz"
+chmod 644 "$BIN_DIR/z3.xz"
+rm -f "${_Z3_WORK}.xz"
+echo "Packaged: $BIN_DIR/z3.xz"
 
-# sby wrapper is sh (not ELF): bzip2 directly, no strip/patchelf.
+# sby wrapper is sh (not ELF): xz directly, no strip/patchelf.
 echo "Packaging sby wrapper ..."
-bzip2 -kf "$STAGE/bin/sby"
-cp "$STAGE/bin/sby.bz2" "$BIN_DIR/sby.bz2"
-chmod 644 "$BIN_DIR/sby.bz2"
-echo "Packaged: $BIN_DIR/sby.bz2"
+xz -6 -T1 -kf "$STAGE/bin/sby"
+cp "$STAGE/bin/sby.xz" "$BIN_DIR/sby.xz"
+chmod 644 "$BIN_DIR/sby.xz"
+echo "Packaged: $BIN_DIR/sby.xz"
 
 # sby Python sources as a runtime archive.
 echo "Packaging sby runtime (share/sby) ..."
 mkdir -p "$RUNTIME_DIR"
-tar -cjf "/tmp/sby_runtime_${SHORT}.tar.bz2" -C "$STAGE" ./share/sby
-cp "/tmp/sby_runtime_${SHORT}.tar.bz2" "$RUNTIME_DIR/sby.tar.bz2"
-rm -f "/tmp/sby_runtime_${SHORT}.tar.bz2"
-echo "Packaged: $RUNTIME_DIR/sby.tar.bz2"
+tar -cJf "/tmp/sby_runtime_${SHORT}.tar.xz" -C "$STAGE" ./share/sby
+cp "/tmp/sby_runtime_${SHORT}.tar.xz" "$RUNTIME_DIR/sby.tar.xz"
+rm -f "/tmp/sby_runtime_${SHORT}.tar.xz"
+echo "Packaged: $RUNTIME_DIR/sby.tar.xz"
 
 loadout_stamp_version z3 "$Z3_VERSION"
 # sby has no version; stamp the 7-char commit (strace-ui precedent).
@@ -284,11 +284,11 @@ YOSYS_TMP="/tmp/sby-verify-yosys"
 rm -rf "$YOSYS_TMP"
 mkdir -p "$YOSYS_TMP/bin" "$YOSYS_TMP/share"
 for b in yosys yosys.bin yosys-abc yosys-config yosys-filterlib yosys-smtbmc; do
-    bzip2 -dc "$REPO/payload/$LOADOUT_PLATFORM/bin/$b.bz2" > "$YOSYS_TMP/bin/$b" \
+    xz -dc "$REPO/payload/$LOADOUT_PLATFORM/bin/$b.xz" > "$YOSYS_TMP/bin/$b" \
         || { echo "ERROR: cannot stage repo yosys binary $b" >&2; exit 1; }
     chmod 755 "$YOSYS_TMP/bin/$b"
 done
-tar -xjf "$REPO/payload/$LOADOUT_PLATFORM/runtime/yosys.tar.bz2" -C "$YOSYS_TMP" \
+tar -xJf "$REPO/payload/$LOADOUT_PLATFORM/runtime/yosys.tar.xz" -C "$YOSYS_TMP" \
     || { echo "ERROR: cannot stage repo yosys runtime" >&2; exit 1; }
 "$YOSYS_TMP/bin/yosys" -V || { echo "ERROR: staged yosys does not run" >&2; exit 1; }
 
@@ -367,13 +367,13 @@ echo "Running strip-all-elf-binaries..."
 
 echo ""
 echo "Staged:"
-echo "  payload/$LOADOUT_PLATFORM/bin/sby.bz2 (wrapper)"
-echo "  payload/$LOADOUT_PLATFORM/runtime/sby.tar.bz2 (share/sby/*.py)"
-echo "  payload/$LOADOUT_PLATFORM/bin/z3.bz2 (solver ELF)"
+echo "  payload/$LOADOUT_PLATFORM/bin/sby.xz (wrapper)"
+echo "  payload/$LOADOUT_PLATFORM/runtime/sby.tar.xz (share/sby/*.py)"
+echo "  payload/$LOADOUT_PLATFORM/bin/z3.xz (solver ELF)"
 echo ""
 echo "Commit with:"
-echo "  git add payload/$LOADOUT_PLATFORM/bin/sby.bz2 \\"
-echo "          payload/$LOADOUT_PLATFORM/runtime/sby.tar.bz2 \\"
-echo "          payload/$LOADOUT_PLATFORM/bin/z3.bz2 \\"
+echo "  git add payload/$LOADOUT_PLATFORM/bin/sby.xz \\"
+echo "          payload/$LOADOUT_PLATFORM/runtime/sby.tar.xz \\"
+echo "          payload/$LOADOUT_PLATFORM/bin/z3.xz \\"
 echo "          .strip-manifest .content-manifest payload/packages.json"
 echo "  git commit -m 'feat(payload): sby <commit> + z3 ${Z3_VERSION}'"

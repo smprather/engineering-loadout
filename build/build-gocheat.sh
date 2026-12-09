@@ -72,10 +72,10 @@ fi
 echo "OK -- static, no glibc syms."
 
 strip "$BIN"
-bzip2 -kf "$BIN"
-cp "${BIN}.bz2" "$BIN_DIR/gocheat.bz2"
-chmod 644 "$BIN_DIR/gocheat.bz2"
-rm -f "$BIN" "${BIN}.bz2"
+xz -6 -T1 -kf "$BIN"
+cp "${BIN}.xz" "$BIN_DIR/gocheat.xz"
+chmod 644 "$BIN_DIR/gocheat.xz"
+rm -f "$BIN" "${BIN}.xz"
 
 # Update packages.json version (strip any leading v from the tag).
 ver="${tag#v}"
@@ -95,4 +95,4 @@ echo "Running strip-all-elf-binaries ..."
 "$REPO/build/strip-all-elf-binaries"
 
 echo ""
-echo "Installed: $BIN_DIR/gocheat.bz2"
+echo "Installed: $BIN_DIR/gocheat.xz"
