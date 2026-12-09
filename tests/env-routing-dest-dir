@@ -16,7 +16,7 @@ set -euo pipefail
 repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tmp_root=${TMPDIR:-/tmp}
 work=$(mktemp -d "$tmp_root/loadout-env-routing.XXXXXX")
-trap 'rm -rf "$work"' EXIT
+trap 'chmod -R u+w "$work" 2>/dev/null || true; rm -rf "$work"' EXIT
 basic_path="/usr/bin:/bin:/usr/sbin:/sbin"
 
 fail() {

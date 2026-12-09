@@ -19,8 +19,13 @@ point of collecting the data is that somebody can act on it.
 Exits 0 if all cases pass, 1 otherwise.
 """
 
+import importlib.machinery
+import importlib.util
 import os
+import re
+import subprocess
 import sys
+import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TIMINGS = os.path.join(REPO, "assurance", "release-timings.tsv")
@@ -77,15 +82,62 @@ def main():
     gates = {r[1] for r in rows}
     check("it records the release gates", len(gates) >= 3, f"gates seen: {sorted(gates)[:6]}")
 
-    print("-- the release script writes to it")
-    with open(RELEASE, encoding="utf-8", errors="replace") as fh:
-        release_src = fh.read()
-    check("build/release names the timeline file", "release-timings.tsv" in release_src)
-    check("build/release has the append helper", "_append_release_timing" in release_src)
-    check(
-        "the gate result path calls the append helper",
-        "_log_gate_result" in release_src and release_src.count("_append_release_timing") >= 2,
-    )
+    print("-- the writers actually write (exercised, not string-matched)")
+    # build/release's append helper, run against a temp timeline: a helper
+    # that exists in source but writes nothing (or writes the wrong shape)
+    # must fail here, not at the next release.
+    loader = importlib.machinery.SourceFileLoader("release_timings_mod", RELEASE)
+    spec = importlib.util.spec_from_loader("release_timings_mod", loader)
+    rel = importlib.util.module_from_spec(spec)
+    loader.exec_module(rel)
+    with tempfile.TemporaryDirectory(prefix="release-timings-test-") as tmp:
+        probe = os.path.join(tmp, "release-timings.tsv")
+        rel.RELEASE_TIMINGS = probe
+        rel._append_release_timing("probe gate", 1.5, "PASS", "probe detail")
+        with open(probe, encoding="utf-8") as fh:
+            probe_lines = [ln.rstrip("\n") for ln in fh]
+        check(
+            "build/release append helper creates a headed timeline", probe_lines[:1] == [HEADER], repr(probe_lines[:1])
+        )
+        fields = probe_lines[1].split("\t") if len(probe_lines) > 1 else []
+        check(
+            "build/release append helper writes a parseable row",
+            len(fields) == 5 and fields[1] == "probe gate" and fields[2] == "1.5" and fields[3] == "PASS",
+            repr(fields),
+        )
+
+    # tests/run-all's _log_runtime, extracted and run against temp sinks.
+    # Per-test detail belongs in the LOCAL ci-runtimes log only; the tracked
+    # timeline gets the suite total (build/release and build-shell write the
+    # release gates and rebuilds). CACHED rows in particular must never
+    # reach the tracked file -- they are what turned the timeline into
+    # per-test churn (96% of rows).
+    with open(os.path.join(REPO, "tests", "run-all"), encoding="utf-8", errors="replace") as fh:
+        run_all_src = fh.read()
+    m = re.search(r"(?ms)^_log_runtime\(\) \{.*?^\}", run_all_src)
+    check("tests/run-all has the runtime logger", m is not None)
+    if m:
+        with tempfile.TemporaryDirectory(prefix="release-timings-runall-") as tmp:
+            ci_log = os.path.join(tmp, "ci-runtimes.tsv")
+            tracked = os.path.join(tmp, "release-timings.tsv")
+            driver = (
+                f'CI_LOG="{ci_log}"\nTRACKED_TIMINGS="{tracked}"\n'
+                + m.group(0)
+                + '\n_log_runtime run-all some-test 3 CACHED "mode=x"\n'
+                + '_log_runtime run-all some-test 3 PASS "mode=x"\n'
+                + '_log_runtime run-all total 100 PASS "flags=--fast"\n'
+            )
+            res = subprocess.run(["bash", "-c", driver], capture_output=True, text=True)
+            check("run-all _log_runtime runs against temp sinks", res.returncode == 0, res.stderr[:200])
+            ci_rows = open(ci_log, encoding="utf-8").read().splitlines() if os.path.isfile(ci_log) else []
+            tracked_rows = open(tracked, encoding="utf-8").read().splitlines() if os.path.isfile(tracked) else []
+            check("every row lands in the local ci-runtimes log", len(ci_rows) == 3, repr(ci_rows))
+            tracked_gates = [ln.split("\t")[1] for ln in tracked_rows if not ln.startswith("#")]
+            check(
+                "only the suite total reaches the tracked timeline (no per-test churn)",
+                tracked_gates == ["test:total"],
+                repr(tracked_gates),
+            )
 
     print("-- the payload rebuilds are timed too")
     # The DOMINANT cost of a release is the payload REBUILDS (openroad 60-90
@@ -105,10 +157,12 @@ def main():
     print("-- the data is actionable")
     check("build/bottlenecks exists", os.path.isfile(BOTTLENECKS), BOTTLENECKS)
     if os.path.isfile(BOTTLENECKS):
-        with open(BOTTLENECKS, encoding="utf-8", errors="replace") as fh:
-            bn = fh.read()
-        check("bottlenecks reads the tracked timeline", "release-timings.tsv" in bn)
-        check("bottlenecks can report the critical path", "CRITICAL PATH" in bn)
+        res = subprocess.run([sys.executable, BOTTLENECKS, "--timeline"], capture_output=True, text=True)
+        check(
+            "bottlenecks --timeline reads the tracked timeline",
+            res.returncode == 0 and "TRACKED RELEASE TIMELINE" in res.stdout,
+            (res.stderr or res.stdout)[:200],
+        )
 
     print()
     if FAILED:

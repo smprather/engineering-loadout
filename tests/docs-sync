@@ -104,6 +104,51 @@ def test_tests_listed():
     check("every tests/* executable (except run-all) is named in AGENTS.md", not missing, ", ".join(missing))
 
 
+# Tests scheduled outside tests/run-all, with the reason each is not a
+# run_test line there. Anything not scheduled ANYWHERE is a test nothing
+# runs: it can rot red (prefer-shims did, on a stale string) while every
+# gate stays green.
+RELEASE_SCHEDULED = {
+    # The binary smoke runs from build/release's gate list so a direct
+    # invocation always full-runs; run-all only keys it via --deps smoke.
+    "prebuilt-binaries": "build/release gate list",
+    # Executed inside the Tier 3 container by almalinux8.10-smoke-entrypoint
+    # with LOADOUT_SMOKE_DYNAMIC=1; it takes --package/--bindir arguments a
+    # bare run_test line cannot supply.
+    "dynamic-analysis": "Tier 3 container entrypoint",
+}
+
+
+def test_tests_scheduled():
+    """Every tests/* executable is scheduled by run-all or named above.
+
+    A mere mention does not count: the test must appear as `tests/<name>` on
+    a run_test logical line (backslash continuations joined), so the smoke
+    group's key entry does not masquerade as scheduling.
+    """
+    run_all = read("tests/run-all")
+    logical = run_all.replace("\\\n", " ")
+    scheduled = set()
+    for line in logical.splitlines():
+        if re.match(r"\s*run_test(?:_serial)?\s", line):
+            scheduled.update(re.findall(r"tests/([A-Za-z0-9_.-]+)", line))
+    tests_dir = os.path.join(REPO, "tests")
+    unscheduled = []
+    for name in sorted(os.listdir(tests_dir)):
+        path = os.path.join(tests_dir, name)
+        if name == "run-all" or not os.path.isfile(path) or not os.access(path, os.X_OK):
+            continue
+        if name not in scheduled and name not in RELEASE_SCHEDULED:
+            unscheduled.append(name)
+    check(
+        "every tests/* executable is scheduled (run-all run_test, or documented elsewhere)",
+        not unscheduled,
+        ", ".join(unscheduled),
+    )
+    stale = sorted(n for n in RELEASE_SCHEDULED if not os.path.isfile(os.path.join(tests_dir, n)))
+    check("documented non-run-all schedules still exist", not stale, ", ".join(stale))
+
+
 def test_envs_count():
     agents = read("AGENTS.md")
     m = re.search(r"(\d+) per-user config-source dirs", agents)
@@ -279,6 +324,7 @@ def test_relative_links():
 def main():
     for fn in (
         test_tests_listed,
+        test_tests_scheduled,
         test_envs_count,
         test_kinds_documented,
         test_cfg_vars_documented,

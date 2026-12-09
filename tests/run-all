@@ -128,6 +128,12 @@ fi
 # default 4). Their dependency capture is per install root, so overlapping
 # installs cannot interleave records (see _dep_capture_add).
 JOBS=${LOADOUT_TEST_JOBS:-0}
+case "$JOBS" in
+    '' | *[!0-9]*)
+        echo "LOADOUT_TEST_JOBS must be a non-negative integer (got '$JOBS')" >&2
+        exit 2
+        ;;
+esac
 if [ "$SERIAL" -eq 1 ]; then
     JOBS=1
 fi
@@ -147,6 +153,12 @@ case "$T2_JOBS" in
 esac
 if [ "$T2_JOBS" -lt 1 ]; then
     T2_JOBS=1
+fi
+# The scheduler waits for BOTH the total job count and the per-class limit,
+# so a T2_JOBS above JOBS could never be honored -- clamp it instead of
+# silently capping at the total.
+if [ "$T2_JOBS" -gt "$JOBS" ]; then
+    T2_JOBS=$JOBS
 fi
 
 PY=""
@@ -196,9 +208,12 @@ CI_LOG="${XDG_CACHE_HOME:-$HOME/.cache}/engineering-loadout/ci-runtimes.tsv"
 # This is the sink that must ALWAYS be current: the project is a moving target
 # (payloads get rebuilt, gates get added, tools get faster), so a timing
 # snapshot that only exists in a cache -- or that is only written at release
-# time -- is stale the moment it is written. Every test, every release gate
-# and every payload rebuild appends a row here, so the file in git is the
-# live picture, and the diff of a change shows how the timings MOVED.
+# time -- is stale the moment it is written. The tracked file gets release
+# gates (build/release), suite totals (here), and payload rebuilds
+# (build-shell), so the file in git is the live picture and the diff of a
+# release shows how the timings MOVED. Per-test rows stay in the LOCAL
+# ci-runtimes log only: appending every test (CACHED 0s rows included) made
+# this file 96% per-test churn and drowned the per-release history.
 #
 # Same rule as the local log: best-effort, never fails the suite.
 TRACKED_TIMINGS="$REPO_DIR/assurance/release-timings.tsv"
@@ -208,13 +223,17 @@ _log_runtime() {  # suite test seconds status detail
     printf '%s\t%s\t%s\t%s\t%s\t%s\n' \
         "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" "$4" "$5" \
         >> "$CI_LOG" 2>/dev/null || true
-    # ... and the tracked, always-current dataset (scope "test:<name>").
-    mkdir -p "$(dirname "$TRACKED_TIMINGS")" 2>/dev/null || return 0
-    [ -f "$TRACKED_TIMINGS" ] || \
-        printf '# utc-timestamp\tgate\tseconds\tstatus\tdetail\n' > "$TRACKED_TIMINGS" 2>/dev/null || true
-    printf '%s\t%s\t%s\t%s\t%s\n' \
-        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "test:$2" "$3" "$4" "$5" \
-        >> "$TRACKED_TIMINGS" 2>/dev/null || true
+    # ... and the tracked dataset gets ONLY the suite total (scope
+    # "test:total"). Per-test/CACHED rows are local-log detail; see the
+    # TRACKED_TIMINGS comment above.
+    if [ "$2" = "total" ]; then
+        mkdir -p "$(dirname "$TRACKED_TIMINGS")" 2>/dev/null || return 0
+        [ -f "$TRACKED_TIMINGS" ] || \
+            printf '# utc-timestamp\tgate\tseconds\tstatus\tdetail\n' > "$TRACKED_TIMINGS" 2>/dev/null || true
+        printf '%s\t%s\t%s\t%s\t%s\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "test:$2" "$3" "$4" "$5" \
+            >> "$TRACKED_TIMINGS" 2>/dev/null || true
+    fi
 }
 
 # Two cache modes:
@@ -307,9 +326,11 @@ declare -A DEP_GROUP=(
     # Narrow keys for tests that provably never read the payload or envs.
     # The rule stands (AGENTS.md): add a test only after reading what it opens.
     [python]="loadout loadout_main.py tests build tools hooks ruff.toml ty.toml"
-    # Records only: the timing log is appended by EVERY run, so keying the
-    # assurance gates on it made them permanent re-runs.
-    [assurance]="assurance/records"
+    # Records plus everything assurance-check re-hashes from them: the payload
+    # artifacts named in each record, the nvim lazy-lock it compares pins
+    # against (under payload/), and the treesitter parser-locks it counts.
+    # Keying on records alone left all three stale-green.
+    [assurance]="assurance/records payload assurance/treesitter-parser-locks.json"
     [timings]="assurance/release-timings.tsv"
     [tests]="tests"
     [hooks]="hooks"
@@ -415,7 +436,13 @@ groups_used() {  # spec -> remember each group so its sidecar is written
     done < <(split_spec "$1")
 }
 
-test_script_hash() { sha256sum "$1" | cut -d' ' -f1; }
+test_script_hash() {  # file... -> combined sha256 (the file's own hash when one)
+    if [ "$#" -eq 1 ]; then
+        sha256sum "$1" | cut -d' ' -f1
+    else
+        sha256sum "$@" | sha256sum | cut -d' ' -f1
+    fi
+}
 
 # The `all`, `container` and per-group verdicts are computed ONCE per run, in
 # PARALLEL: every test shares those inputs, and re-walking payload+envs+tests
@@ -512,8 +539,14 @@ _run_test() {
     esac
 
     # A gate whose "script" lives outside tests/ (build/gen-*) names it here so
-    # edits to the generator still invalidate the cached PASS.
-    [ -n "$deps_key" ] && test_script=$deps_key
+    # edits to the generator still invalidate the cached PASS. The hash covers
+    # BOTH files: replacing the script with the key made edits to the gate
+    # itself invisible to its own cached PASS.
+    local -a hash_inputs=()
+    [ -n "$test_script" ] && hash_inputs+=("$test_script")
+    if [ -n "$deps_key" ] && [ "$deps_key" != "$test_script" ]; then
+        hash_inputs+=("$deps_key")
+    fi
 
     # Remember every group this test is keyed on so write_cache_sidecars writes
     # its sidecar. This is about RECORDING, not reading: a --no-cache run
@@ -529,7 +562,7 @@ _run_test() {
     local t0=$SECONDS
 
     # --- cache check ---
-    if [ "$CACHE_ACTIVE" -eq 1 ] && [ -n "$test_script" ]; then
+    if [ "$CACHE_ACTIVE" -eq 1 ] && [ "${#hash_inputs[@]}" -gt 0 ]; then
         case "$deps_kind" in
         auto)
             if [ -f "$deps_file" ] && [ -f "$fp_file" ] \
@@ -541,7 +574,7 @@ _run_test() {
             ;;
         group)
             if group_unchanged "$deps_mode" && [ -f "$CACHE_DIR/$name.pass" ] \
-                && [ "$(cat "$CACHE_DIR/$name.pass")" = "$(test_script_hash "$test_script")" ]; then
+                && [ "$(cat "$CACHE_DIR/$name.pass")" = "$(test_script_hash "${hash_inputs[@]}")" ]; then
                 echo "=== $name: CACHED PASS (group inputs unchanged: $deps_mode)"
                 _log_runtime "run-all" "$name" "$((SECONDS - t0))" "CACHED" "mode=$deps_mode"
                 return 0
@@ -551,7 +584,7 @@ _run_test() {
             local verdict=$SIDECAR_OK
             [ "$deps_kind" = container ] && verdict=$SIDECAR_CONTAINER_OK
             if [ "$verdict" -eq 1 ] && [ -f "$CACHE_DIR/$name.pass" ] \
-                && [ "$(cat "$CACHE_DIR/$name.pass")" = "$(test_script_hash "$test_script")" ]; then
+                && [ "$(cat "$CACHE_DIR/$name.pass")" = "$(test_script_hash "${hash_inputs[@]}")" ]; then
                 echo "=== $name: CACHED PASS (inputs unchanged)"
                 _log_runtime "run-all" "$name" "$((SECONDS - t0))" "CACHED" "mode=$deps_mode"
                 return 0
@@ -625,10 +658,10 @@ _run_test() {
         return 77
     fi
     if [ "$rc" -eq 0 ]; then
-        if [ "$CACHE_WRITE" -eq 1 ] && [ -n "$test_script" ] \
+        if [ "$CACHE_WRITE" -eq 1 ] && [ "${#hash_inputs[@]}" -gt 0 ] \
             && { [ "$deps_kind" = all ] || [ "$deps_kind" = container ] || [ "$deps_kind" = group ]; }; then
             mkdir -p "$CACHE_DIR"
-            test_script_hash "$test_script" > "$CACHE_DIR/$name.pass"
+            test_script_hash "${hash_inputs[@]}" > "$CACHE_DIR/$name.pass"
         fi
         echo "=== $name: PASS"
         _log_runtime "run-all" "$name" "$((SECONDS - t0))" "PASS" "mode=$deps_mode"
@@ -646,9 +679,12 @@ _run_test() {
 
 # --- scheduler --------------------------------------------------------------
 # Tier 1 tests are independent, so they run JOBS at a time (default: min(4,
-# nproc); LOADOUT_TEST_JOBS overrides, --serial forces 1). `auto` tests never
-# overlap: they arm a repo-global dependency-capture marker and truncate its
-# log. Each job writes its own log + status file, and the parent replays them,
+# nproc); LOADOUT_TEST_JOBS overrides, --serial forces 1). `auto` installer
+# tests overlap up to T2_JOBS: their capture records are per install root and
+# each runs with a private TMPDIR, so records stay attributable to one test.
+# The one exception is dep-capture, a barrier test (run_test_serial): it
+# rewrites the shared capture dirs, which is only safe with no job live.
+# Each job writes its own log + status file, and the parent replays them,
 # so output stays per-test instead of interleaved.
 declare -a _JOB_PIDS=() _JOB_IDS=() _JOB_AUTO=()
 _JOB_SEQ=0
@@ -745,6 +781,17 @@ run_test() {
     return 0
 }
 
+# Barrier test: drain every running job, run inline, and only then let the
+# scheduler launch more (this script blocks here, so nothing new starts
+# meanwhile). dep-capture deletes and rewrites the shared capture dirs
+# (.loadout-deps.d / .loadout-deps.log) that overlapping installer tests
+# append to -- under the parallel scheduler that truncated other tests'
+# records mid-flight. With no job live it is exact again.
+run_test_serial() {
+    drain_jobs
+    _run_test "$@" || true
+}
+
 is_first_party_python_path() {
     case "$1" in
         installer_vendor/*|payload/*) return 1 ;;
@@ -804,13 +851,19 @@ if [ "$CONTAINER_ONLY" -eq 0 ]; then
     run_test "ruff format check" --deps python check_python_format "${PYTHON_FILES[@]}"
     run_test "unit-resolver" --deps payload+loader "$PY" tests/unit-resolver
     run_test "config-toml-exclude" --deps payload+loader "$PY" tests/config-toml-exclude
+    run_test "config-toml-dest-dir" --deps payload+loader "$PY" tests/config-toml-dest-dir
+    run_test "dest-layout-and-env-routing" --deps payload+loader "$PY" tests/dest-layout-and-env-routing
+    run_test "doctor-shadow-audit" --deps loader tests/doctor-shadow-audit
+    run_test "prefer-shims" --deps loader "$PY" tests/prefer-shims
     run_test "unit-private-state" --deps payload+loader "$PY" tests/unit-private-state
-    run_test "unit-install-steps" --deps loader "$PY" tests/unit-install-steps
+    # Reads payload/packages.json for the snapshot-target coverage case.
+    run_test "unit-install-steps" --deps loader+payload "$PY" tests/unit-install-steps
     run_test "install-atomic-replace" --deps loader "$PY" tests/install-atomic-replace
     run_test "doctor-system-newer" --deps loader "$PY" tests/doctor-system-newer
     run_test "registry-integrity" --deps payload+loader "$PY" tests/registry-integrity
     run_test "python-requires" --deps payload+loader "$PY" tests/python-requires
-    run_test "search-groups" --deps loader tests/search-groups
+    # Exercises ./loadout search over the registry, so payload changes it.
+    run_test "search-groups" --deps loader+payload tests/search-groups
     run_test "tar-safety" --deps loader "$PY" tests/tar-safety
     run_test "content-verify" --deps loader "$PY" tests/content-verify
     run_test "content-manifest in sync" --deps payload+export+build --deps-key build/gen-content-manifest "$PY" build/gen-content-manifest --check
@@ -856,7 +909,7 @@ if [ "$CONTAINER_ONLY" -eq 0 ]; then
     run_test "env-modules" --deps envs "$PY" tests/env-modules
     run_test "tmux-managed-hook-names" --deps envs tests/tmux-managed-hook-names
     run_test "export-stash" --deps build "$PY" tests/export-stash
-    run_test "dep-capture" --deps payload+envs tests/dep-capture
+    run_test_serial "dep-capture" --deps payload+envs tests/dep-capture
     run_test "oom-guard-reap" --deps build+loader "$PY" tests/oom-guard-reap
     run_test "check-installer" --deps loader tests/check-installer
     run_test "st-wrapper" --deps build tests/st-wrapper
@@ -960,6 +1013,7 @@ if [ "$CONTAINER_ONLY" -eq 0 ]; then
     run_test "install-readonly-source" --deps loader "$PY" tests/install-readonly-source
     run_test "install-readonly-tree" --deps auto tests/install-readonly-tree
     run_test "install-exclude-policy" --deps auto tests/install-exclude-policy
+    run_test "env-routing-dest-dir" --deps auto tests/env-routing-dest-dir
     run_test "optional-packages" --deps auto tests/optional-packages
     run_test "install-parity-plot" --deps payload+loader tests/install-parity-plot
     run_test "install-watchglass" --deps auto tests/install-watchglass

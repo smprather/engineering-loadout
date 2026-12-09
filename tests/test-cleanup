@@ -49,25 +49,46 @@ def main():
     )
     print(f"-- {len(scripts)} test scripts")
 
-    # A test that removes a tree an install could have populated. The
-    # directories below are what the installer writes into a temp HOME.
-    TARGET_RE = re.compile(r'rm -rf\s+((?:"\$[A-Za-z_]+"\s*)+)')
+    # A test that removes a tree an install could have populated: a variable
+    # assigned from `mktemp -d` is a directory an install may have sealed.
+    # Every rm -rf of such a variable -- in ANY function body, not just one
+    # named cleanup (inline trap cleanups leaked the same way) -- must be
+    # preceded by a chmod -R u+w of the same variable in the same body.
+    # Trap lines are bodies too: `trap 'rm -rf "$tree"' EXIT` heals nothing.
+    TARGET_RE = re.compile(r'rm -rf\s+((?:"\$[A-Za-z_][A-Za-z0-9_]*"\s*)+)')
 
     offenders = []
     checked = 0
     for name in scripts:
+        if name == "run-all":
+            continue  # the harness itself: its scratch dirs are not install trees
         path = os.path.join(TESTS, name)
         with open(path, encoding="utf-8", errors="replace") as fh:
             text = fh.read()
+        first_line = text.splitlines()[0] if text else ""
+        if "python" in first_line:
+            # Python twin of the class: rmtree(ignore_errors=True) on a
+            # mkdtemp tree silently swallows the PermissionError from sealed
+            # dirs and leaks the tree. A file doing that must heal with
+            # os.chmod somewhere (a walk-and-chmod helper).
+            if "mkdtemp" in text and re.search(r"shutil\.rmtree\([^)]*ignore_errors=True", text):
+                checked += 1
+                if "os.chmod" not in text:
+                    offenders.append(f"{name}: rmtree(ignore_errors=True) on a mkdtemp tree with no os.chmod heal")
+            continue
         if "rm -rf" not in text:
             continue
-        # Only the cleanup function matters (the body may legitimately remove
-        # a scratch file it just created).
-        for m in re.finditer(r"cleanup\(\)\s*\{(.*?)\n\}", text, re.S):
-            body = m.group(1)
+        dir_vars = {"$" + v for v in re.findall(r"([A-Za-z_][A-Za-z0-9_]*)=\$\(mktemp -d", text)}
+        if not dir_vars:
+            continue
+        bodies = [m.group(1) for m in re.finditer(r"(?m)^[A-Za-z_][A-Za-z0-9_]*\(\)\s*\{(.*?)^\}", text, re.S)]
+        bodies += [ln for ln in text.splitlines() if "trap" in ln and "rm -rf" in ln]
+        for body in bodies:
             for rm in TARGET_RE.finditer(body):
+                paths = [v for v in re.findall(r'"(\$[A-Za-z_][A-Za-z0-9_]*)"', rm.group(1)) if v in dir_vars]
+                if not paths:
+                    continue
                 checked += 1
-                paths = re.findall(r'"(\$[A-Za-z_]+)"', rm.group(1))
                 for var in paths:
                     # A chmod of that variable must appear before the rm.
                     # NOTE: the "+" in "u+w" is a REGEX quantifier unless
@@ -76,7 +97,11 @@ def main():
                     # is no word boundary between a space and a "$").
                     if not re.search(rf"chmod\s+-R\s+u\+w\s+[^\n]*{re.escape(var)}\b", body):
                         offenders.append(f"{name}: rm -rf {var} with no chmod -R u+w first")
-    check("every cleanup rm of a test-owned tree is preceded by chmod -R u+w", not offenders, "; ".join(offenders[:4]))
+    check(
+        "every rm of a mktemp'd tree (function, trap, or python rmtree) heals modes first",
+        not offenders,
+        "; ".join(offenders[:6]),
+    )
     check("the gate actually inspects cleanups", checked > 0, f"{checked} rm sites scanned")
 
     print()

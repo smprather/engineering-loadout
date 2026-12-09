@@ -10,7 +10,7 @@ REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tmp_root=${TMPDIR:-/tmp}
 tree=$(mktemp -d "$tmp_root/loadout-uv-tree.XXXXXX")
 work=$(mktemp -d "$tmp_root/loadout-uv-work.XXXXXX")
-trap 'rm -rf "$tree" "$work"' EXIT
+trap 'chmod -R u+w "$tree" "$work" 2>/dev/null || true; rm -rf "$tree" "$work"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
 wheels=$(ls -d "$REPO"/payload/*/wheels 2>/dev/null | head -1)

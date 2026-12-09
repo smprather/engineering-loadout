@@ -24,6 +24,25 @@ install = importlib.util.module_from_spec(SPEC)
 LOADER.exec_module(install)
 
 
+def _rmtree_healed(path):
+    """rmtree that first makes a sealed (0444/0555) installed tree writable.
+
+    A plain rmtree(ignore_errors=True) silently LEAKS a sealed tree into
+    $TMPDIR -- the class tests/test-cleanup pins. Heal modes, then remove.
+    """
+    for dirpath, _dirnames, filenames in os.walk(path):
+        try:
+            os.chmod(dirpath, 0o755)
+        except OSError:
+            pass
+        for name in filenames:
+            try:
+                os.chmod(os.path.join(dirpath, name), 0o644)
+            except OSError:
+                pass
+    shutil.rmtree(path, ignore_errors=True)
+
+
 def make_split_font_zip(fonts_dir, base_name, chunk_size=20, member="dummy.ttf"):
     """Write a valid zip with one .ttf entry, split into chunk_size-byte parts."""
     buf = io.BytesIO()
@@ -69,7 +88,7 @@ def test_split_zip_rejoin():
         assert "dummy.ttf" in installed, f"Expected dummy.ttf in {ufd}; got: {installed}"
         print("PASS: split-zip rejoin -> dummy.ttf")
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_healed(tmp)
 
 
 def test_chunked_zips_never_rejoined_to_temp():
@@ -112,7 +131,7 @@ def test_chunked_zips_never_rejoined_to_temp():
     finally:
         install.extract_font_zip = real_extract
         tempfile.tempdir = old_tempdir
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_healed(tmp)
 
 
 def _write(path, data=b"x"):
@@ -159,7 +178,7 @@ def test_clean_font_backups():
             assert os.path.isfile(os.path.join(share, other, "Bundle-Regular.ttf")), f"{other} is not a backup"
         print("PASS: clean font backups drops bundle copies, keeps the user's own")
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_healed(tmp)
 
 
 def test_fonts_phase_points_at_old_backups():
@@ -174,7 +193,7 @@ def test_fonts_phase_points_at_old_backups():
         assert "clean --font-backups" in out.getvalue(), out.getvalue()
         print("PASS: the fonts phase points at old fonts.bak dirs")
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_healed(tmp)
 
 
 def test_clean_font_backups_cli_and_doctor():
@@ -213,7 +232,7 @@ def test_clean_font_backups_cli_and_doctor():
         assert "MyOwn.otf" in res.stdout, res.stdout
         print("PASS: clean --font-backups CLI + doctor report")
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_healed(tmp)
 
 
 def test_foreign_symlink_preserved():
@@ -238,7 +257,7 @@ def test_foreign_symlink_preserved():
         assert os.listdir(link_target) == ["shared.ttf"], "symlink target must not be written"
         print("PASS: foreign fonts symlink preserved, target untouched")
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_healed(tmp)
 
 
 def test_repo_pointing_symlink_replaced():
@@ -259,7 +278,7 @@ def test_repo_pointing_symlink_replaced():
         assert "dummy.ttf" in os.listdir(ufd), "dummy.ttf should be installed"
         print("PASS: repo-pointing symlink replaced with real directory")
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_healed(tmp)
 
 
 def test_dangling_symlink_replaced():
@@ -278,7 +297,7 @@ def test_dangling_symlink_replaced():
         assert "dummy.ttf" in os.listdir(ufd), "dummy.ttf should be installed"
         print("PASS: dangling symlink replaced with real directory")
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_healed(tmp)
 
 
 def test_shared_tree_fonts_and_snippet():
@@ -302,7 +321,7 @@ def test_shared_tree_fonts_and_snippet():
         assert not os.path.exists(home), "shared install must not write the user home"
         print("PASS: shared tree got fonts + fontconfig snippet, home untouched")
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_healed(tmp)
 
 
 def test_shared_tree_symlink_skips_snippet():
@@ -327,7 +346,7 @@ def test_shared_tree_symlink_skips_snippet():
         assert not os.path.exists(os.path.join(shared, "etc", "fonts", "loadout-fonts.conf"))
         print("PASS: shared-tree symlink preserved, no snippet written")
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_healed(tmp)
 
 
 def test_reinstall_never_moves_fonts_dir_aside():
@@ -363,7 +382,7 @@ def test_reinstall_never_moves_fonts_dir_aside():
         assert os.stat(bundled).st_ino != ino, "bundle font files are replaced by inode swap"
         print("PASS: reinstall replaces bundle fonts in place, keeps the user's own, no fonts.bak")
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_healed(tmp)
 
 
 def test_existing_dir_no_backup_reused():
@@ -384,7 +403,7 @@ def test_existing_dir_no_backup_reused():
         assert "dummy.ttf" in os.listdir(ufd), "dummy.ttf should be installed"
         print("PASS: existing fonts dir reused with no_backup")
     finally:
-        shutil.rmtree(tmp, ignore_errors=True)
+        _rmtree_healed(tmp)
 
 
 if __name__ == "__main__":

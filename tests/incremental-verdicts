@@ -13,6 +13,7 @@ dir, so the test itself stays seconds-fast and touches no real payload.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -293,7 +294,44 @@ def test_engine_crash_is_error_not_clean():
         assert infected == [] and errored and err, (infected, errored, err)
 
 
+def test_deps_key_hash_covers_script_and_key():
+    """--deps-key must hash BOTH the gate script and the key file.
+
+    run-all used to REPLACE the script with the key file in the cache hash,
+    so editing a gate that carries --deps-key (shipped-set, update-cadence,
+    check-versions-contract) left its own CACHED PASS standing.
+    """
+    src = open(os.path.join(REPO, "tests", "run-all"), encoding="utf-8").read()
+    m = re.search(r"(?ms)^test_script_hash\(\) \{.*?^\}", src)
+    assert m, "test_script_hash not found in tests/run-all"
+    fn = m.group(0)
+
+    def hashed(*paths):
+        r = subprocess.run(["bash", "-c", fn + '; test_script_hash "$@"', "h", *paths], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        return r.stdout.strip()
+
+    with tempfile.TemporaryDirectory(prefix="incr-depskey-") as tmp:
+        a = os.path.join(tmp, "gate")
+        b = os.path.join(tmp, "key")
+        for p, txt in ((a, "one\n"), (b, "key-one\n")):
+            with open(p, "w") as fh:
+                fh.write(txt)
+        both = hashed(a, b)
+        assert both and both != hashed(a), "two-file hash must differ from the script-only hash"
+        with open(a, "w") as fh:
+            fh.write("two\n")
+        assert hashed(a, b) != both, "editing the gate script must change the combined hash"
+        with open(a, "w") as fh:
+            fh.write("one\n")
+        assert hashed(a, b) == both, "restoring both inputs must restore the hash"
+        with open(b, "w") as fh:
+            fh.write("key-two\n")
+        assert hashed(a, b) != both, "editing the key file must change the combined hash"
+
+
 def main():
+    check("--deps-key hash covers script and key", test_deps_key_hash_covers_script_and_key)
     check("engine crash is an error, not CLEAN", test_engine_crash_is_error_not_clean)
     check("scan verdict matching", test_scan_verdict_matching)
     check("scanner fingerprint sensitivity", test_scan_scanner_fingerprint)

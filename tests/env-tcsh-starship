@@ -66,6 +66,25 @@ PASSED = 0
 FAILED = 0
 
 
+def _rmtree_healed(path):
+    """rmtree that first makes a sealed (0444/0555) installed tree writable.
+
+    A plain rmtree(ignore_errors=True) silently LEAKS a sealed tree into
+    $TMPDIR -- the class tests/test-cleanup pins. Heal modes, then remove.
+    """
+    for dirpath, _dirnames, filenames in os.walk(path):
+        try:
+            os.chmod(dirpath, 0o755)
+        except OSError:
+            pass
+        for name in filenames:
+            try:
+                os.chmod(os.path.join(dirpath, name), 0o644)
+            except OSError:
+                pass
+    shutil.rmtree(path, ignore_errors=True)
+
+
 def check(name, cond, detail=""):
     global PASSED, FAILED
     if cond:
@@ -390,7 +409,7 @@ def main():
                     check=True,
                 ).stdout.decode()
             finally:
-                shutil.rmtree(home, ignore_errors=True)
+                _rmtree_healed(home)
 
         cases = [
             ("switch off", {"LOADOUT_CFG_PROMPT_INCLUDE_HOST": "0"}, EXPECTED_OFF),
@@ -492,7 +511,7 @@ def main():
                 # what the user would see.
                 return buf.decode().replace("\x1b[>c", "")
             finally:
-                shutil.rmtree(home, ignore_errors=True)
+                _rmtree_healed(home)
 
         # Exact expectation, stated as what the TERMINAL receives:
         #   line 1  git_branch's default "on " prefix + styled branch (bold blue)

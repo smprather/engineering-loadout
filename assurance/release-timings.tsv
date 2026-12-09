@@ -20585,3 +20585,4 @@
 2026-12-09T07:29:05Z	checksums	16.3	PASS	2026.12.2
 2026-12-09T07:29:17Z	secret scan	28.7	PASS	2026.12.2
 2026-12-09T15:51:22Z	phase1-fast-suite	41.6	FAIL	3 fail: ruff-format (fixed post-run), unit-private-state (sandbox chgrp EINVAL), needed-closure (sandbox forkserver)
+2026-12-09T15:57:03Z	phase2-fast-suite	48.8	FAIL	2 sandbox-env failures (unit-private-state chgrp EINVAL, needed-closure forkserver); cold Tier1 otherwise PASS

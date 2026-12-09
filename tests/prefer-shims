@@ -9,6 +9,7 @@ A read-only root warns instead of failing the install.
 
 import importlib.util
 import os
+import shlex
 import shutil
 import stat
 import subprocess
@@ -72,7 +73,7 @@ def main():
         failures += check("shim mode is 0755", stat.S_IMODE(os.stat(shim).st_mode), 0o755)
         body = open(shim, encoding="utf-8").read()
         failures += check("shim carries the marker", lm.PREFER_SHIM_MARKER in body)
-        failures += check("shim execs the EL tool by absolute path", f'exec "{tmux}" "$@"' in body)
+        failures += check("shim execs the EL tool by absolute path", f'exec {shlex.quote(tmux)} "$@"' in body)
         out = subprocess.run([shim], capture_output=True, text=True, check=False).stdout.strip()
         failures += check("shim runs the EL tool", out, "el-tmux")
 
