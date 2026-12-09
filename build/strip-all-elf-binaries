@@ -245,17 +245,53 @@ def strip_file(strip_bin, path):
     subprocess.check_call([strip_bin, "--strip-all", path])
 
 
+def _find_readelf():
+    for cand in (shutil.which("readelf"), "/usr/bin/readelf", "/opt/rh/gcc-toolset-14/root/usr/bin/readelf"):
+        if cand and os.path.isfile(cand):
+            return cand
+    return None
+
+
+READELF_BIN = _find_readelf()
+
+
 def elf_has_rpath(path):
-    """Return True if ELF has DT_RPATH or DT_RUNPATH (patchelf already ran)."""
+    """Return True if ELF has DT_RPATH or DT_RUNPATH (patchelf already ran).
+
+    The readelf binary is resolved once (_find_readelf: PATH, then the EL8
+    toolset) instead of hardcoded to /usr/bin/readelf -- on a host whose
+    readelf lives only in the toolset, the hardcoded path silently answered
+    False for every payload, i.e. "not patchelf'd, safe to strip", which is
+    the segfault class. Missing readelf is fatal in main(); a per-file
+    readelf failure here answers True (treat as patched, skip strip)."""
+    if READELF_BIN is None:
+        return True
     try:
-        proc = subprocess.run(
-            ["/usr/bin/readelf", "-d", path],
-            capture_output=True,
-        )
-        out = proc.stdout.decode("utf-8", "replace")
-        return "(RPATH)" in out or "(RUNPATH)" in out
+        proc = subprocess.run([READELF_BIN, "-d", path], capture_output=True)
+    except OSError:
+        return True
+    if proc.returncode != 0:
+        return True
+    out = proc.stdout.decode("utf-8", "replace")
+    return "(RPATH)" in out or "(RUNPATH)" in out
+
+
+def elf_is_go(path):
+    """Return True if the ELF is a Go binary (.go.buildinfo section).
+
+    Go payloads are stripped at compile time (-ldflags "-w -s") only: a
+    post-build strip loses GC/unwind metadata the runtime needs (the
+    SIGSEGV class). This section survives -w -s, so it detects both raw
+    and already-flagged Go builds."""
+    if READELF_BIN is None:
+        return False
+    try:
+        proc = subprocess.run([READELF_BIN, "-S", path], capture_output=True)
     except OSError:
         return False
+    if proc.returncode != 0:
+        return False
+    return ".go.buildinfo" in proc.stdout.decode("utf-8", "replace")
 
 
 def elf_has_zipfs_tail(path):
@@ -319,6 +355,15 @@ def process_archive(repo_dir, manifest, strip_bin, archive_path, tmp_dir, dry_ru
         manifest.record_sha(rel, archive_path)
         return
 
+    if elf_is_go(payload):
+        # Go builds strip via -ldflags "-w -s" at compile time; a post-build
+        # strip here would eat metadata the Go runtime needs.
+        print(f"skip Go payload (compile-time -ldflags strip only): {archive_path}")
+        stats["skipped_nonelf"] += 1
+        os.unlink(payload)
+        manifest.record_sha(rel, archive_path)
+        return
+
     if dry_run:
         print(f"would strip archive payload: {archive_path}")
         os.unlink(payload)
@@ -355,6 +400,12 @@ def process_raw_elf(repo_dir, manifest, strip_bin, path, dry_run, stats):
 
     if elf_has_zipfs_tail(path):
         print(f"skip zipfs-tailed raw ELF (embedded script library): {path}")
+        stats["skipped_nonelf"] += 1
+        manifest.record_sha(rel, path)
+        return
+
+    if elf_is_go(path):
+        print(f"skip Go raw ELF (compile-time -ldflags strip only): {path}")
         stats["skipped_nonelf"] += 1
         manifest.record_sha(rel, path)
         return
@@ -542,6 +593,8 @@ def process_tar(repo_dir, manifest, strip_bin, tar_path, tmp_dir, dry_run, stats
             continue
         if elf_has_zipfs_tail(member):
             continue
+        if elf_is_go(member):
+            continue
         strip_file(strip_bin, member)
         tar_stripped += 1
 
@@ -609,6 +662,14 @@ def main(dry_run, strip_bin, no_manifest, chunk_only):
         eprint(f"Error: strip executable not found: {strip_bin}")
         sys.exit(1)
 
+    if READELF_BIN is None:
+        # Without readelf the patchelf/Go guards cannot run; proceeding would
+        # strip payloads the guards exist to protect. Fail closed.
+        eprint(
+            "Error: readelf not found (PATH or EL8 gcc-toolset) -- cannot detect patchelf'd/Go payloads; refusing to strip"
+        )
+        sys.exit(1)
+
     manifest = Manifest(repo_dir, not no_manifest)
     manifest.load()
     tmp_dir = tempfile.mkdtemp(prefix="loadout-strip.", dir=tempfile.gettempdir())
@@ -669,7 +730,12 @@ def main(dry_run, strip_bin, no_manifest, chunk_only):
         for script in ("gen-installed-sizes", "gen-content-manifest"):
             gen = os.path.join(repo_dir, "build", script)
             if os.path.isfile(gen):
-                subprocess.run([sys.executable, gen], check=False)
+                proc = subprocess.run([sys.executable, gen])
+                if proc.returncode != 0:
+                    eprint(
+                        f"Error: {script} failed (rc={proc.returncode}); payloads are stripped but the committed maps are stale -- refusing to report success"
+                    )
+                    sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -28,6 +28,7 @@ Usage:
 
 import concurrent.futures
 import glob
+import hashlib
 import json
 import lzma
 import multiprocessing
@@ -57,17 +58,19 @@ _PART_RE = re.compile(r"\.part-\d+$")
 
 # Measuring an artifact means DECOMPRESSING it (~3 GB across the payload), so
 # --check used to cost ~22 s even when the only edit was an env file. Cache
-# the measured size keyed on the source file's (mtime_ns, size): an artifact
-# whose bytes did not change cannot change size either, so `--check` only
-# decompresses what actually changed. This is the same mtime-based trust the
-# test-result cache uses -- a touched-but-identical file costs one needless
-# measurement, never a wrong number. The cache lives outside the repo: the
-# committed installed-sizes.json stays the source of truth.
-CACHE_SCHEMA = 1
+# the measured size keyed on the source file's sha256 (parts in order): an
+# artifact whose bytes did not change cannot change size either, so `--check`
+# only decompresses what actually changed. Keying on (mtime_ns, size) instead
+# trusted filesystem metadata -- a same-size in-place rewrite (or an
+# mtime-preserving copy) would freeze a stale measurement forever. Hashing
+# reads the compressed bytes; it does not decompress them. The cache lives
+# outside the repo: the committed installed-sizes.json stays the source of
+# truth.
+CACHE_SCHEMA = 2
 CACHE_PATH = os.path.join(
     os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
     "engineering-loadout",
-    "installed-sizes-v1.json",
+    "installed-sizes-v2.json",
 )
 
 
@@ -77,17 +80,20 @@ def logical_path(path):
 
 
 def _source_stamp(rel):
-    """mtime_ns:size for every file feeding this logical artifact; None if gone."""
+    """sha256 over every file feeding this logical artifact, in part order;
+    None if any part is unreadable (an unhashable artifact is measured fresh
+    and never cached)."""
     base = os.path.join(REPO, rel)
     parts = sorted(glob.glob(base + ".part-[0-9]*"))
-    stamp = []
-    for path in parts or [base]:
-        try:
-            st = os.lstat(path)
-        except OSError:
-            return None
-        stamp.append(f"{st.st_mtime_ns}:{st.st_size}")
-    return "|".join(stamp)
+    h = hashlib.sha256()
+    try:
+        for path in parts or [base]:
+            with open(path, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    h.update(chunk)
+    except OSError:
+        return None
+    return h.hexdigest()
 
 
 def _load_cache():
@@ -245,7 +251,11 @@ def collect():
 
 def build():
     paths = collect()
-    stamps = {rel: _source_stamp(rel) for rel in paths}
+    # Hashing is IO-bound and hashlib releases the GIL on large reads, so the
+    # stamps compute in parallel (6417 artifacts, one thread each would
+    # otherwise serialize several GB of reads).
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(os.cpu_count() or 4, 20)) as ex:
+        stamps = dict(zip(paths, ex.map(_source_stamp, paths), strict=True))
     cached = _load_cache()
     sizes = {}
     todo = []

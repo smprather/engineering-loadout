@@ -98,12 +98,14 @@ if [[ -n "$staged_strip_candidates" ]]; then
         else
             "$script_dir/build/strip-all-elf-binaries"
         fi
-        # Re-stage candidate files, converted tar.xz names, removals, and updated manifests
-        # without sweeping unrelated untracked files into the commit.
-        git add -u
+        # Re-stage ONLY named paths: each candidate (`git add -A -- <path>`
+        # covers the rewritten bytes AND a deletion-by-conversion of the
+        # original name), its converted .tar.xz name, and the manifests
+        # strip-all regenerates. The old `git add -u` also staged every
+        # unrelated unstaged edit to tracked files anywhere in the tree.
         while IFS= read -r candidate; do
             [[ -z "$candidate" ]] && continue
-            [[ -e "$candidate" ]] && git add -- "$candidate"
+            git add -A -- "$candidate"
             case "$candidate" in
             *.tar.gz) converted="${candidate%.tar.gz}.tar.xz" ;;
             *.tgz) converted="${candidate%.tgz}.tar.xz" ;;
@@ -114,7 +116,9 @@ if [[ -n "$staged_strip_candidates" ]]; then
             esac
             [[ -n "$converted" && -e "$converted" ]] && git add -- "$converted"
         done <<< "$staged_strip_candidates"
-        [[ -f .strip-manifest ]] && git add .strip-manifest
+        for _manifest in .strip-manifest .content-manifest payload/installed-sizes.json; do
+            [[ -f "$_manifest" ]] && git add -- "$_manifest"
+        done
         echo "OK Repo binaries and archives stripped and staged"
     fi
 fi

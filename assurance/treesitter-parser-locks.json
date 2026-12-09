@@ -295,6 +295,13 @@
       "revision": "0fc19c3a57b1109802af41d2b8f60d8835c5da3a",
       "url": "https://github.com/UserNobody14/tree-sitter-dart"
     },
+    "desktop": {
+      "artifacts": {
+        "linux-x86_64-glibc": "a9dca5b81e8be2481e219b1cf5cc7c0be89e5132f3f0853ce36f8ae4eff2af93"
+      },
+      "revision": "v1.1.1",
+      "url": "https://github.com/ValdezFOmar/tree-sitter-desktop"
+    },
     "devicetree": {
       "artifacts": {
         "linux-x86_64-glibc": "9a4812267997b7966aa2362efea2e411d8edf4f87c0b1d573213be3eaecc0d92"
@@ -371,6 +378,13 @@
       },
       "revision": "8e635b0b723c620774dfb8abf382a7f531894b40",
       "url": "https://github.com/RubixDev/ebnf"
+    },
+    "editorconfig": {
+      "artifacts": {
+        "linux-x86_64-glibc": "6f40ab6b72696c60d4eb2b095dd4888d5362ba32c1da5dc0b35f4949b2bd0c39"
+      },
+      "revision": "v2.0.0",
+      "url": "https://github.com/ValdezFOmar/tree-sitter-editorconfig"
     },
     "eds": {
       "artifacts": {
@@ -862,6 +876,13 @@
       "revision": "e4018b5176132b4f3c5d6e61cea383f42288d0f5",
       "url": "https://github.com/justinmk/tree-sitter-ini"
     },
+    "inko": {
+      "artifacts": {
+        "linux-x86_64-glibc": "473e501365afc441cd3c8cfea4dacdbc6659aca3979fe398ed3cca6b7118827b"
+      },
+      "revision": "v0.5.1",
+      "url": "https://github.com/inko-lang/tree-sitter-inko"
+    },
     "ispc": {
       "artifacts": {
         "linux-x86_64-glibc": "0a2e556d7d7aee9ce2cffb1ec73f37de78586d302279fd48f711dbd8a76dd818"
@@ -910,6 +931,13 @@
       },
       "revision": "413dba9fea354b62f6adada1815b2f504e32ffb5",
       "url": "https://github.com/cathaysia/tree-sitter-jinja"
+    },
+    "jjdescription": {
+      "artifacts": {
+        "linux-x86_64-glibc": "fe2eda798163400487722aa58293104c60263349601e643c3ea7ac6516c5678d"
+      },
+      "revision": "v1.0.3",
+      "url": "https://github.com/ribru17/tree-sitter-jjdescription"
     },
     "jq": {
       "artifacts": {
@@ -1464,6 +1492,13 @@
       "revision": "debbdb83fe6356adc7261c41c69b45ba49c97294",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-pymanifest"
     },
+    "python": {
+      "artifacts": {
+        "linux-x86_64-glibc": "dcf63075d74fa878c0c55a752b6a7cc8f3d7025c76c919415f830638e6f157f6"
+      },
+      "revision": "v0.25.0",
+      "url": "https://github.com/tree-sitter/tree-sitter-python"
+    },
     "ql": {
       "artifacts": {
         "linux-x86_64-glibc": "b6d51205b1ba938036282b61ca7f9ecc92d11c185e5a9b2d62183be99ea799cc"
@@ -1589,6 +1624,13 @@
       },
       "revision": "1a74dc0ed731ad07db39f063e2c5a6fe528cae7f",
       "url": "https://github.com/bamonroe/tree-sitter-rnoweb"
+    },
+    "robot": {
+      "artifacts": {
+        "linux-x86_64-glibc": "63c5377899c1ebfcc5695edc53d2be7649121ceda07e4aaf40f1a7a4d3e575fb"
+      },
+      "revision": "v1.3.0",
+      "url": "https://github.com/Hubro/tree-sitter-robot"
     },
     "robots_txt": {
       "artifacts": {
@@ -2150,6 +2192,13 @@
       "revision": "76e0c25844a66ebc6e866d690fcc5f4e90698947",
       "url": "https://github.com/winglang/tree-sitter-wing"
     },
+    "wit": {
+      "artifacts": {
+        "linux-x86_64-glibc": "3661a295baa6d173d491a0999b98b6cded5db774dfd060da65de999d553d52b5"
+      },
+      "revision": "v1.3.0",
+      "url": "https://github.com/bytecodealliance/tree-sitter-wit"
+    },
     "wxml": {
       "artifacts": {
         "linux-x86_64-glibc": "a19094ccd8f83fe9b306d7ad8f1b93cc3dc2b42302828632906987cb0ea4340f"
@@ -2170,6 +2219,13 @@
       },
       "revision": "5000ae8f22d11fbe93939b05c1e37cf21117162d",
       "url": "https://github.com/tree-sitter-grammars/tree-sitter-xml"
+    },
+    "xresources": {
+      "artifacts": {
+        "linux-x86_64-glibc": "c63f33054706ce1b3e730eac28905b8d92a1914fdd58183cea68111e5c829e86"
+      },
+      "revision": "v1.0.0",
+      "url": "https://github.com/ValdezFOmar/tree-sitter-xresources"
     },
     "yaml": {
       "artifacts": {

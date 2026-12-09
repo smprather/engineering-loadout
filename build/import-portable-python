@@ -177,8 +177,11 @@ def repair_libpython_dynsym(portable_dir):
     if not targets:
         return
     if not os.path.isfile(tool):
-        eprint(f"warning: no repair tool at {tool}; skipping the .dynsym gate")
-        return
+        # Die, never warn-and-ship: this exact warn-only shape is how node
+        # once shipped without its RUNPATH twice (a host import that could
+        # not find patchelf only warned). A repaired-or-refused interpreter
+        # is the only acceptable outcome.
+        die(f"no .dynsym repair tool at {tool}; refusing to package an unverified interpreter")
     for t in targets:
         # Repair is idempotent, and the tool re-checks after writing.
         r = subprocess.run([sys.executable, tool, t], capture_output=True, text=True)

@@ -23,7 +23,7 @@ result = "clean"
 [parsers]
 lock = "assurance/treesitter-parser-locks.json"
 generator = "build/gen-parser-locks"
-count = 318
+count = 326
 
 [artifacts]
 # The pin source: parsers.lua carries every grammar's commit. The 318 shipped

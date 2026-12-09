@@ -74,4 +74,22 @@ git commit -q -m "big" >"$T/c4.log" 2>&1 || rc=$?
 [ "$rc" != 0 ] || fail "a 41 MiB payload file was committed although chunking failed"
 echo "  PASS  failed chunking blocks the commit"
 
+# 5: the strip step must not sweep UNSTAGED edits to unrelated tracked files
+# into the commit (`git add -u` did exactly that). Stage a strip candidate,
+# leave a tracked modification unstaged, commit: the candidate lands, the
+# unstaged edit stays out.
+rm -f "$T/strip-fails"
+git rm -q --cached payload/big.bin 2>/dev/null || true
+rm -f payload/big.bin
+mkdir -p payload
+printf 'fakeelf' >payload/libx.so
+echo "unstaged edit" >>tracked.txt
+git add payload/libx.so
+git commit -q -m "strip candidate" >"$T/c5.log" 2>&1 || fail "commit 5 failed: $(cat "$T/c5.log")"
+git show --name-only --format= HEAD | grep -qx payload/libx.so || fail "the staged strip candidate was lost"
+if git show HEAD:tracked.txt | grep -q "unstaged edit"; then
+    fail "the strip step swept an unrelated unstaged edit into the commit (git add -u)"
+fi
+echo "  PASS  the strip step stages only named paths (no git add -u sweep)"
+
 echo "pre-commit-hook: OK"

@@ -51,19 +51,33 @@ def _parse_parsers_lua(text):
             langs.setdefault(cur, {})
             continue
         if cur:
-            mr = re.search(r"revision = '([0-9a-fA-F]+)'", line)
+            # Any quoted revision: most grammars pin a commit SHA, but several
+            # pin a TAG ('v1.1.1', 'v0.25.0') -- a hex-only pattern silently
+            # dropped those entries (and their shipped parsers) from the ledger.
+            mr = re.search(r"revision = '([^']+)'", line)
             if mr and "revision" not in langs[cur]:
                 langs[cur]["revision"] = mr.group(1)
             mu = re.search(r"url = '([^']+)'", line)
             if mu and "url" not in langs[cur]:
                 langs[cur]["url"] = mu.group(1)
-    return {k: v for k, v in langs.items() if "revision" in v and "url" in v}
+    complete = {k: v for k, v in langs.items() if "revision" in v and "url" in v}
+    incomplete = sorted(set(langs) - set(complete))
+    return complete, incomplete
+
+
+def _shipped_langs(parser_dirs):
+    shipped = set()
+    for pdir in parser_dirs:
+        for so in glob.glob(os.path.join(pdir, "*.so.xz")):
+            shipped.add(os.path.basename(so).removesuffix(".so.xz"))
+    return shipped
 
 
 def _build_lock():
     with open(PARSERS_LUA, encoding="utf-8") as fh:
-        langs = _parse_parsers_lua(fh.read())
+        langs, incomplete = _parse_parsers_lua(fh.read())
     parser_dirs = sorted(glob.glob(PREBUILT_PARSER_GLOB))
+    orphans = sorted(_shipped_langs(parser_dirs) - set(langs))
     parsers = {}
     for lang in sorted(langs):
         artifacts = {}
@@ -77,13 +91,14 @@ def _build_lock():
             "revision": langs[lang]["revision"],
             "artifacts": artifacts,
         }
-    return {
+    lock = {
         "_note": (
             "grammar url+revision from the vendored nvim-treesitter parsers.lua; "
             "artifacts[platform] = sha256 of the shipped <lang>.so.xz as stored"
         ),
         "parsers": parsers,
     }
+    return lock, orphans, incomplete
 
 
 def main():
@@ -91,7 +106,19 @@ def main():
     ap.add_argument("--check", action="store_true", help="fail if the lock drifted from parsers.lua/prebuilt")
     args = ap.parse_args()
 
-    lock = _build_lock()
+    lock, orphans, incomplete = _build_lock()
+    if incomplete:
+        print(
+            f"WARNING: {len(incomplete)} parsers.lua entries lack url/revision and were dropped: {', '.join(incomplete)}",
+            file=sys.stderr,
+        )
+    if orphans:
+        # A shipped .so with no parsers.lua entry would install with no
+        # recorded pin -- tamper-evidence hole. Fail loud in both modes.
+        print(
+            f"FAIL: shipped parsers with no parsers.lua entry (no recorded pin): {', '.join(orphans)}", file=sys.stderr
+        )
+        sys.exit(1)
     text = json.dumps(lock, indent=2, sort_keys=True) + "\n"
     n_parsers = len(lock["parsers"])
     n_art = sum(1 for p in lock["parsers"].values() if p["artifacts"])

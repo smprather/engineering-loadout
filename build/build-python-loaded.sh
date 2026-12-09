@@ -24,7 +24,9 @@ SDIST_ALLOW="$REPO/build/python-loaded-sdist-allowlist.txt"
 CLI_ALLOW="$REPO/build/python-loaded-cli-allowlist.txt"
 CONSTRAINTS="$REPO/build/python-loaded-constraints.txt"
 OUT_WHEELS="$SUITE_DIR/wheels"
-IMAGE="${LOADOUT_EL8_IMAGE:-almalinux:8.10}"
+# The grand-platform image (build/Dockerfile via build/build-shell), NOT a
+# bare almalinux:8.10 + mid-build dnf: the toolchain closure is baked in.
+IMAGE="${LOADOUT_EL8_IMAGE:-loadout-build}"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/engineering-loadout/python-loaded-build-v1"
 
 PRINT_PLAN=0
@@ -46,12 +48,10 @@ cat > "$CACHE/run.sh" <<'CONTAINER'
 set -euo pipefail
 trap 'echo "python-loaded build FAILED at line $LINENO" >&2' ERR
 
-echo "== toolchain"
-dnf -y -q install epel-release >/dev/null 2>&1 || true
-dnf -y -q install xz tar gzip which file make \
-    gcc-toolset-14 gcc-toolset-14-gcc-c++ \
-    openldap-devel cyrus-sasl-devel openssl-devel zlib-devel libffi-devel \
-    patchelf >/dev/null
+echo "== toolchain (baked into the loadout-build image; no dnf mid-build)"
+command -v patchelf >/dev/null && command -v xz >/dev/null && command -v file >/dev/null \
+    && test -f /opt/rh/gcc-toolset-14/enable \
+    || { echo "ERROR: build toolchain missing from image (rebuild loadout-build)" >&2; exit 1; }
 # shellcheck disable=SC1091
 . /opt/rh/gcc-toolset-14/enable
 # The portable build's sysconfig bakes /hostllvm/bin/clang-23 (absent here);
@@ -368,7 +368,7 @@ echo "   $(ls /out/wheels | wc -l) wheels, $(du -sh /out/wheels | cut -f1)"
 CONTAINER
 
 if [ "$PRINT_PLAN" = 1 ]; then
-    echo "docker run --rm -e LOADOUT_LOCK_DATE=<UTC date> $IMAGE bash /work/run.sh"
+    echo "docker run --rm --user <uid>:<gid> -e HOME=/cache -e LOADOUT_LOCK_DATE=<UTC date> $IMAGE bash /work/run.sh"
     sed -n '1,400p' "$CACHE/run.sh"
     exit 0
 fi
@@ -377,12 +377,18 @@ command -v docker >/dev/null 2>&1 || {
     echo "ERROR: Docker is required to build python-loaded (EL8 resolution); no host fallback." >&2
     exit 1
 }
+docker image inspect "$IMAGE" >/dev/null 2>&1 || {
+    echo "ERROR: image $IMAGE not found -- build it once with: ./build/build-shell true" >&2
+    exit 1
+}
 
 mkdir -p "$OUT_WHEELS"
 LOCK_DATE=$(date -u +%Y.%m.%d)
 START=$(date +%s)
 
 docker run --rm \
+    --user "$(id -u):$(id -g)" \
+    -e HOME=/cache \
     -e LOADOUT_LOCK_DATE="$LOCK_DATE" \
     -v "$PORTABLE_PYTHON:/work/portable-python.tar.xz:ro" \
     -v "$UV_XZ:/work/uv.xz:ro" \

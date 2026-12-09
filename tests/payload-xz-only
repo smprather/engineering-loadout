@@ -347,10 +347,65 @@ def check_creation_sites():
     check("every build/ archive creation pins xz -T1", not bad, "; ".join(bad[:5]))
 
 
+LZMA_CREATE = re.compile(r"(?:lzma\.compress|lzma\.open|LZMAFile)\(")
+
+
+def check_python_creation_sites():
+    """Python-side xz creation must pin preset=6 explicitly.
+
+    The lzma module is single-threaded (no -T0 hazard), but an unpinned call
+    relies on the library default staying 6 forever; the shell side already
+    pins -6 -T1 literally, so the Python side pins preset=6 literally too.
+    `tarfile.open(..., "w:xz")` has no preset knob (upstream API) and uses
+    the same single-threaded encoder at the default preset -- audited here
+    by enumeration: a NEW tarfile w:xz site fails until it is added with
+    its determinism reason."""
+    bad = []
+    tarfile_sites = []
+    for root, dirs, files in os.walk(BUILD):
+        dirs[:] = sorted(d for d in dirs if d not in ("__pycache__", ".git"))
+        for name in files:
+            path = os.path.join(root, name)
+            try:
+                with open(path, "rb") as fh:
+                    head = fh.readline(200)
+            except OSError:
+                continue
+            is_py = name.endswith(".py") or (head.startswith(b"#!") and b"python" in head)
+            if not is_py:
+                continue
+            rel = os.path.relpath(path, REPO)
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                for lineno, line in enumerate(fh, 1):
+                    code = line.split("#", 1)[0]
+                    for m in LZMA_CREATE.finditer(code):
+                        call = code[m.start() :]
+                        if '"rb"' in call[:120] or "'rb'" in call[:120] or "rb" in call[:40]:
+                            continue  # decompression open
+                        if "preset=6" not in call and "preset = 6" not in call:
+                            bad.append(f"{rel}:{lineno}: unpinned lzma creation")
+                    if "tarfile.open" in code and '"w:xz"' in code:
+                        tarfile_sites.append(f"{rel}:{lineno}")
+    check("every python lzma creation pins preset=6", not bad, "; ".join(bad[:5]))
+    allowed = {
+        "build/strip-all-elf-binaries",
+        "build/import-portable-python",
+        "build/import-nodejs",
+        "build/taplo/fetch-schemas.py",
+    }
+    unexpected = [s for s in tarfile_sites if s.rsplit(":", 1)[0] not in allowed]
+    check(
+        "tarfile w:xz sites are the enumerated deterministic set",
+        not unexpected,
+        "; ".join(unexpected[:5]),
+    )
+
+
 def main():
     check_payload_format()
     check_lib_preset()
     check_creation_sites()
+    check_python_creation_sites()
     print(f"\n{PASSED} passed, {FAILED} failed")
     return 1 if FAILED else 0
 

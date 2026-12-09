@@ -48,7 +48,7 @@
 # What's NOT baked in, deliberately:
 #   - python3.15: loadout self-hosts it. `./loadout` (bind-mounted at /repo)
 #     bootstraps its own interpreter from payload/<platform>/portable-python-*
-#     .tar.bz2 on first run -- offline, no dnf package needed. `./loadout
+#     .tar.xz on first run -- offline, no dnf package needed. `./loadout
 #     install patchelf` gets you a payload-identical patchelf the same way if
 #     you'd rather not rely on the dnf one below.
 #   - cargo/rustc/uv: build-rust.sh and friends manage their own toolchains
@@ -144,7 +144,7 @@ RUN dnf install -y -q epel-release \
         # two everyone misses.
         libxcb-devel libSM-devel libICE-devel cups-devel \
         libxkbcommon-devel libxkbcommon-x11-devel sqlite-devel \
-        gtk3-devel krb5-devel cyrus-sasl-devel \
+        gtk3-devel krb5-devel cyrus-sasl-devel openldap-devel \
         # xfce4-terminal source-build mode (build/build-xfce4-terminal.sh
         # --source): configure needs these Xfce/VTE devel pkg-config files.
         libxfce4ui-devel libxfce4util-devel xfconf-devel vte291-devel \
@@ -198,10 +198,13 @@ RUN dnf install -y -q epel-release \
 # cmake from source takes ~30 minutes every image rebuild. The Kitware tarball
 # is an official static-ish release built against a conservative glibc floor,
 # needs no compile, and is verified by `cmake --version` right after install.
-# Bumping: change CMAKE_VERSION, rebuild the image (build/build-shell does it).
+# Bumping: change CMAKE_VERSION and CMAKE_SHA256 together (the tarball is
+# sha256-verified at build), rebuild the image (build/build-shell does it).
 ARG CMAKE_VERSION=4.4.3
+ARG CMAKE_SHA256=d6c83076c575bc00b823522ac974bda66d0af05d6ddc30e739c12385cf32c6cc
 RUN curl -fsSL -o /tmp/cmake.tar.gz \
         "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-x86_64.tar.gz" \
+    && echo "${CMAKE_SHA256}  /tmp/cmake.tar.gz" | sha256sum -c - \
     && tar -xzf /tmp/cmake.tar.gz -C /opt \
     && ln -sf /opt/cmake-${CMAKE_VERSION}-linux-x86_64/bin/cmake /usr/local/bin/cmake \
     && ln -sf /opt/cmake-${CMAKE_VERSION}-linux-x86_64/bin/ctest /usr/local/bin/ctest \
@@ -212,8 +215,10 @@ RUN curl -fsSL -o /tmp/cmake.tar.gz \
 # opam: OCaml package manager, needed by build-strace-ui.sh (OxCaml switch).
 # Static upstream binary, no distro package involved.
 ARG OPAM_VERSION=2.5.2
+ARG OPAM_SHA256=edfca2630c373b44b7ee1c2f81cd8dcf67468d0db57d6c02158de553ac63dbd4
 RUN curl -fsSL -o /usr/local/bin/opam \
         "https://github.com/ocaml/opam/releases/download/${OPAM_VERSION}/opam-${OPAM_VERSION}-x86_64-linux" \
+    && echo "${OPAM_SHA256}  /usr/local/bin/opam" | sha256sum -c - \
     && chmod +x /usr/local/bin/opam \
     && opam --version
 
@@ -233,8 +238,10 @@ RUN dnf install -y -q python3.12-pip \
 # /usr/bin on the default PATH, so this shadows 2.69 unless a script asks
 # for the old one explicitly.
 ARG AUTOCONF_VERSION=2.72
+ARG AUTOCONF_SHA256=ba885c1319578d6c94d46e9b0dceb4014caafe2490e437a0dbca3f270a223f5a
 RUN curl -fsSL -o /tmp/autoconf.tar.xz \
         "https://ftp.gnu.org/gnu/autoconf/autoconf-${AUTOCONF_VERSION}.tar.xz" \
+    && echo "${AUTOCONF_SHA256}  /tmp/autoconf.tar.xz" | sha256sum -c - \
     && tar -xf /tmp/autoconf.tar.xz -C /tmp \
     && cd /tmp/autoconf-${AUTOCONF_VERSION} \
     && ./configure --prefix=/usr/local \

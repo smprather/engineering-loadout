@@ -255,7 +255,11 @@ def upstream_for(name, entry, homepages):
 
 
 def _ver_tuple(v):
-    """Coerce 'X.Y[.Z[...]]' into a tuple of ints+strings for comparison."""
+    """Coerce 'X.Y[.Z[...]]' into a tuple of ints+strings for comparison.
+
+    Trailing zero components are trimmed: 1.2 and 1.2.0 are the same version
+    in a different format, and tuple length alone must not rank one ahead
+    of the other."""
     if not v:
         return ()
     parts = re.split(r"[.\-]", v)
@@ -265,6 +269,8 @@ def _ver_tuple(v):
             out.append((0, int(p)))
         else:
             out.append((1, p))
+    while out and out[-1] == (0, 0):
+        out.pop()
     return tuple(out)
 
 
@@ -302,6 +308,8 @@ def status_of(current, latest, pin_reason=""):
     # guess a direction (a mis-parsed upstream resolver, not a real delta).
     if not _comparable(current, latest):
         return "mismatch"
+    if _ver_tuple(current) == _ver_tuple(latest):
+        return "current"
     if _ver_tuple(current) < _ver_tuple(latest):
         return "pinned" if pin_reason else "outdated"
     return "ahead"

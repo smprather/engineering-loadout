@@ -20589,3 +20589,4 @@
 2026-12-09T16:01:53Z	phase3-fast-suite	33.2	FAIL	2 sandbox-env failures (unit-private-state, needed-closure); Tier1 otherwise PASS
 2026-12-09T16:07:42Z	phase4-fast-suite	44.1	FAIL	2 sandbox-env failures (unit-private-state, needed-closure); manifest+sizes regenerated for daemon change
 2026-12-09T16:13:24Z	phase5-fast-suite	46.5	FAIL	2 sandbox-env failures (unit-private-state, needed-closure); Tier1 otherwise PASS
+2026-12-09T16:33:28Z	phase6-fast-suite	57.7	FAIL	assurance parser-count record fixed post-run; 2 sandbox-env failures remain

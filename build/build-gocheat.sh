@@ -71,7 +71,7 @@ if readelf -V "$BIN" 2>/dev/null | grep -qoE 'GLIBC_[0-9.]+'; then
 fi
 echo "OK -- static, no glibc syms."
 
-strip "$BIN"
+# No post-build strip: the -ldflags "-s -w" above is the Go-safe strip.
 xz -6 -T1 -kf "$BIN"
 cp "${BIN}.xz" "$BIN_DIR/gocheat.xz"
 chmod 644 "$BIN_DIR/gocheat.xz"

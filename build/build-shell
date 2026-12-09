@@ -54,7 +54,12 @@ fi
 # yet, create it here -- the extraction is the shim's cold-bootstrap path.
 BOOT="$REPO/.loadout-bootstrap"
 if [ ! -x "$BOOT/bin/python3.15" ]; then
-    archive=$(ls "$REPO"/payload/*/portable-python-*.tar.xz 2>/dev/null | head -1)
+    # Prefer THIS arch's archive: several platform dirs ship portable-python,
+    # and `ls | head -1` picks alphabetically (aarch64 before x86_64) -- the
+    # wrong-arch interpreter then fails opaquely inside the container.
+    arch=$(uname -m)
+    archive=$(ls "$REPO"/payload/*."$arch".*/portable-python-*.tar.xz 2>/dev/null | head -1)
+    [ -n "$archive" ] || archive=$(ls "$REPO"/payload/*/portable-python-*.tar.xz 2>/dev/null | head -1)
     if [ -n "$archive" ]; then
         archive_root=$(basename "$archive" .tar.xz)
         mkdir -p "$BOOT"

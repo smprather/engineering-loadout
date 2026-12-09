@@ -58,7 +58,9 @@ rm -rf "$W"
 echo "  roundtrip OK ($("$BIN" version | awk '{print $1, $2}'))"
 
 WORK="/tmp/restic_work_${tag}"
-cp "$BIN" "$WORK"; strip "$WORK"; xz -6 -T1 -kf "$WORK"
+# No post-build strip: Go binaries strip via -ldflags "-s -w" at compile
+# time (above); strip(1) afterwards eats GC/unwind metadata they need.
+cp "$BIN" "$WORK"; xz -6 -T1 -kf "$WORK"
 cp "${WORK}.xz" "$BIN_DIR/restic.xz"
 rm -f "$WORK" "${WORK}.xz" "$BIN"
 echo "Installed: $BIN_DIR/restic.xz ($(du -h "$BIN_DIR/restic.xz" | cut -f1))"

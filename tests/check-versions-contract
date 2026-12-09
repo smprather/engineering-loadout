@@ -62,6 +62,11 @@ def main():
     check("newer -> ahead", cv.status_of("2.0", "1.0") == "ahead")
     check("failed lookup -> ?", cv.status_of("1.0", "") == "?")
     check("pinned stays pinned", cv.status_of("1.0", "2.0", "hold") == "pinned")
+    # Format-only differences are the SAME version, in both directions:
+    # 1.2 vs 1.2.0 must not read outdated/ahead by tuple length alone.
+    check("1.2 vs 1.2.0 (format only) -> current", cv.status_of("1.2", "1.2.0") == "current")
+    check("1.2.0 vs 1.2 (format only) -> current", cv.status_of("1.2.0", "1.2") == "current")
+    check("a real downgrade still reads ahead", cv.status_of("1.2.1", "1.2") == "ahead")
 
     print("render_text surfaces failures")
     buf = io.StringIO()
