@@ -19,7 +19,7 @@ Build selected parsers while testing:
 Output is platform-specific:
 
 ```text
-treesitter/prebuilt/<os>-<arch>-<libc>/parser/*.so.bz2
+treesitter/prebuilt/<os>-<arch>-<libc>/parser/*.so.xz
 treesitter/prebuilt/<os>-<arch>-<libc>/parser-info/*.lua
 treesitter/prebuilt/<os>-<arch>-<libc>/queries/*/*.scm
 treesitter/prebuilt/<os>-<arch>-<libc>/registry/registry-cache.lua

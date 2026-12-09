@@ -129,7 +129,7 @@ and a disabled package reached through a group is skipped with a warning.
 ## Pre-Built Binary Pipeline
 
 All binaries and shared libs are stripped, patchelf'd, and xz-compressed before
-commit (`xz -6 -T1` -- the preset is pinned because xz >= 5.6 defaults to `-T0`,
+commit (`xz -6 -T1` -- the preset is pinned because xz >= 5.5 defaults to `-T0`,
 whose multithreaded block layout depends on the host's core count and would make
 the same tree compress to different bytes; repo archives are hashed into
 `.content-manifest`). The installer is pure decompress + chmod -- no runtime

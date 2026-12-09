@@ -2,16 +2,19 @@
 
 ## Adding a new pre-built binary
 
-Order matters: always **strip -> patchelf -> bzip2**. Stripping after patchelf
-corrupts `.dynstr`.
+Order matters: always **strip -> patchelf -> xz**. Stripping after patchelf
+corrupts `.dynstr`. The compressor preset is **`xz -6 -T1`**, never a bare
+`xz`: xz >= 5.5 defaults to `-T0`, whose multithreaded block layout depends on
+the host's core count, so the same binary would compress to different bytes on
+another machine and churn `.content-manifest`.
 
 ```bash
 # 1. Strip, set RPATH, compress
 cp /path/to/binary /tmp/mybinary_tmp
 /usr/bin/strip /tmp/mybinary_tmp
 /usr/bin/patchelf --set-rpath '$ORIGIN/../lib64:$ORIGIN/../lib' /tmp/mybinary_tmp
-bzip2 -k /tmp/mybinary_tmp
-cp /tmp/mybinary_tmp.bz2 payload/el8.x86_64.glibc2p28/bin/mybinary.bz2
+xz -6 -T1 /tmp/mybinary_tmp
+cp /tmp/mybinary_tmp.xz payload/el8.x86_64.glibc2p28/bin/mybinary.xz
 
 # 2. Update strip manifest
 ./build/strip-all-elf-binaries
@@ -133,7 +136,7 @@ the same cleanup step -- do not leave a second immortal file behind.
 
 The repo is the source of truth; editing a file there and re-running
 `./loadout install @shared-all @envs-all` is the canonical workflow. Most install steps are
-idempotent (recursive copy, atomic bz2 decompress, byte-compare skip) so a re-run
+idempotent (recursive copy, atomic xz decompress, byte-compare skip) so a re-run
 finishes quickly.
 
 Install repo git hooks manually:
@@ -145,7 +148,7 @@ cp hooks/* .git/hooks/ && chmod +x .git/hooks/*
 Provides:
 
 - **pre-commit** -- strips ELF payloads from newly staged binaries and archives,
-  normalizes tarballs to `.tar.bz2`, updates `.strip-manifest`. Removes any
+  normalizes tarballs to `.tar.xz`, updates `.strip-manifest`. Removes any
   embedded `.git` dirs from vendored plugins while pruning the repository's own
   top-level `.git` directory.
 

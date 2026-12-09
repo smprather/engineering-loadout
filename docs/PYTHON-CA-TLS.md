@@ -70,7 +70,7 @@ Which interpreter is actually running? `./loadout` resolves, in order:
 2. `~/.local/bin/python3.15` (legacy HOME-mode install)
 3. `<repo>/.loadout-bootstrap/bin/python3.15` (warm cache, used only when its
    `.complete` stamp names the current archive)
-4. cold extraction of `payload/<platform>/portable-python-*.tar.bz2`
+4. cold extraction of `payload/<platform>/portable-python-*.tar.xz`
 
 Each is a **copy**. Patching the repo archive does not update 1 or 2.
 
@@ -117,7 +117,7 @@ actually reaches the network.
 
 ```bash
 rm -rf /tmp/pp && mkdir -p /tmp/pp
-tar -xjf payload/<platform>/portable-python-<ver>.tar.bz2 -C /tmp/pp
+tar -xJf payload/<platform>/portable-python-<ver>.tar.xz -C /tmp/pp
 build/import-portable-python /tmp/pp/portable-python-<ver> --platform <platform>
 build/gen-installed-sizes
 build/gen-content-manifest
@@ -127,7 +127,10 @@ tests/portable-python-ca
 `import-portable-python` also runs the `libpython` `.dynsym` repair check.
 Release artifacts are normally repacked in the EL8 `loadout-build` container
 (see `build/ADDING_BINARIES.md`); host-side repacks are fine for local
-verification, but the container's bzip2 is the byte-identical toolchain.
+verification, but build the artifact in the container: every payload archive is
+`xz -6 -T1`, and xz >= 5.5 defaults to `-T0`, whose block layout follows the
+host's core count -- a host-side repack can therefore produce different bytes
+and a `.content-manifest` mismatch even when the tree is identical.
 
 ## Incident log
 

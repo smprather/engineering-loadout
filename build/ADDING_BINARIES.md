@@ -14,7 +14,7 @@ Every payload artifact (binaries, shared libs, runtime/portable archives,
 tree-sitter parsers) is **xz**, and every compressor invocation is
 **`xz -6 -T1`**: `xz` alone, `tar cJf`, `tar --xz` or `xz -T0` are all wrong.
 `-6` matches Python's `lzma` preset 6 in `build/strip-all-elf-binaries`, so
-both packaging paths agree; `-T1` is load-bearing because xz >= 5.6 defaults
+both packaging paths agree; `-T1` is load-bearing because xz >= 5.5 defaults
 to `-T0` (one worker per CPU) and multithreaded xz splits the input into a
 block layout that depends on the host's core count -- the same tree then
 compresses to different bytes and every `.content-manifest` entry churns.
@@ -144,7 +144,7 @@ LIB_DIR="$REPO/payload/el8.x86_64.glibc2p28/lib64"
 cp /path/to/binary /tmp/mytool_tmp
 /usr/bin/strip /tmp/mytool_tmp
 ~/.local/bin/patchelf --set-rpath '$ORIGIN/../lib64:$ORIGIN/../lib' /tmp/mytool_tmp
-xd -6 -T1 /tmp/mytool_tmp
+xz -6 -T1 /tmp/mytool_tmp
 cp /tmp/mytool_tmp.xz "$BIN_DIR/mytool.xz"
 chmod 644 "$BIN_DIR/mytool.xz"    # xz inherits source perms; normalize to 644
 
@@ -161,7 +161,7 @@ cp /tmp/libfoo_tmp.xz "$LIB_DIR/libfoo.so.3.xz"
 chmod 644 "$LIB_DIR/libfoo.so.3.xz"
 ```
 
-ALWAYS `xz -6 -T1`, never a bare `xz` or `tar cJf`: xz >= 5.6 defaults to
+ALWAYS `xz -6 -T1`, never a bare `xz` or `tar cJf`: xz >= 5.5 defaults to
 `-T0` (one worker per CPU), whose block layout depends on the host's core
 count, so the same input compresses to different bytes on two machines.
 Every payload file is hashed into `.content-manifest`; an unpinned

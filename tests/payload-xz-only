@@ -13,21 +13,37 @@ Two separate contracts, both silent when broken:
      (allowlist: none -- the stash and backups live outside `payload/` and stay
      bz2 by design).
 
-  2. PRESET. Archive creation must be `xz -6 -T1` (single-threaded). xz >= 5.6
+  2. PRESET. Archive creation must be `xz -6 -T1` (single-threaded). xz >= 5.5
      defaults to `-T0`, which starts one worker per CPU; multithreaded xz
      splits the input into blocks whose count and order depend on the host's
      core count, so the SAME tree compressed on two machines yields DIFFERENT
      bytes. Every payload archive is hashed into `.content-manifest` (and some
      into assurance records), so an unpinned compressor turns any rebuild into
      a manifest diff and a byte-different release -- with no error anywhere.
-     `tar cJf` / `tar -cJf` / `tar --xz` all invoke xz with its own defaults,
-     which is exactly that hazard; a payload producer must use
-     `tar --use-compress-program='xz -6 -T1'` (or pipe through `xz -6 -T1`).
+     `tar cJf` / `tar -cJf` / `tar -cvJf` / `tar -caf` / `tar --xz` all invoke
+     xz with its own defaults, which is exactly that hazard; a payload producer
+     must use `tar --use-compress-program='xz -6 -T1'` (or pipe through
+     `xz -6 -T1`).
+
+What is scanned (shell scripts under build/, comments stripped):
+
+  * `-J` in ANY tar short-flag cluster (`-cJf`, `-cvJf`, `-Jcf`); `-a`/`-caf`
+    (pick the compressor from the name); `--xz`/`--lzma`; the traditional
+    no-dash form (`tar cJf`). Only CREATING invocations matter -- `tar -xJf`
+    (extract) is fine.
+  * `--use-compress-program=...`: the value must be a literal xz command that
+    carries both `-6` and `-T1`. A compressor held in a variable (`$XZ`) is
+    refused: the preset cannot be verified from the line.
+  * `tar -I ...`: only when the argument NAMES a compressor (xz/gzip/...); an
+    include path (`gcc -I$SRC/xz/include`) never matches, even on a line that
+    also runs tar. A variable or an unpinned xz is refused.
+  * a bare `xz` invocation whose first flag is not a preset: `xz -9`,
+    `xz -T0`, `xz -6` (no `-T1`), `xz file`. Decompress/test forms (`-d*`,
+    `-t*`, `--*`) are skipped -- they produce no archive.
 
 `build/lib.sh` is the one place the preset is documented and implemented
 (`loadout_package_bin`); this test reads both the header sentence and the real
-invocation. Anything under `build/` that shells out to tar is scanned for the
-unpinned shapes.
+invocation.
 
 Exits 0 when the payload is xz-only and every creation site is pinned.
 """
@@ -97,7 +113,8 @@ def shell_scripts():
 
 
 def check_lib_preset():
-    text = open(LIB_SH, encoding="utf-8").read()
+    with open(LIB_SH, encoding="utf-8") as fh:
+        text = fh.read()
     docs = [ln for ln in text.splitlines() if ln.lstrip().startswith("#") and PRESET in ln]
     code = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#") and PRESET in ln]
     check(
@@ -112,19 +129,114 @@ def check_lib_preset():
     )
 
 
-UNPINNED_TAR = re.compile(r"\btar\b[^\n]*?(?:\bcJf\b|\s--xz\b)")
+TAR_WORD = re.compile(r"(?:^|[\s;&|(])tar(?=\s|$)")
 COMPRESS_PROGRAM = re.compile(r"--use-compress-program=('[^']*'|\"[^\"]*\"|\S+)")
-XZ_DASH_I = re.compile(r"(?:^|\s)-I\s*('[^']*'|\"[^\"]*\"|\S+)")
+TAR_DASH_I = re.compile(r"(?:^|\s)-I\s*('[^']*'|\"[^\"]*\"|\S+)")
+PRESET_6 = re.compile(r"(?:^|\s)-6")
+COMPRESSOR_NAMES = ("xz", "gzip", "pigz", "bzip2", "zstd", "lzma")
 
 
-def compressor_pinned(line):
-    """True when an xz compressor argument named on this line carries -T1."""
-    for pattern in (COMPRESS_PROGRAM, XZ_DASH_I):
-        for match in pattern.finditer(line):
-            value = match.group(1)
-            if "xz" in value and "-T1" not in value:
-                return False
-    return True
+def _clusters(tokens):
+    """Short-flag clusters, dash stripped: `-cvJf` -> `cvJf`; `--xz` ignored."""
+    return [t[1:] for t in tokens if t.startswith("-") and not t.startswith("--")]
+
+
+def tar_problem(tokens):
+    """An unpinned tar creation: -J in any cluster, -a, --xz, or bare cJf."""
+    starts = _command_starts(tokens)
+    idx = next((i for i, t in enumerate(tokens) if t == "tar" and i in starts), None)
+    if idx is None:
+        return None
+    clusters = _clusters(tokens)
+    # Traditional form: `tar cJf out.tar.xz ...` (options with no leading dash).
+    if idx + 1 < len(tokens) and re.fullmatch(r"[a-zA-Z]+", tokens[idx + 1]):
+        clusters.append(tokens[idx + 1])
+    creates = "--create" in tokens or any("c" in c for c in clusters)
+    if not creates:
+        return None
+    if any("J" in c for c in clusters):
+        return "tar -J (xz defaults to -T0)"
+    if any("a" in c and "c" in c for c in clusters):
+        return "tar -a/--auto-compress (compressor chosen with xz defaults)"
+    if "--xz" in tokens or "--lzma" in tokens:
+        return "tar --xz/--lzma (xz defaults to -T0)"
+    return None
+
+
+def compress_program_problem(line):
+    """--use-compress-program must be a literal xz command carrying -6 -T1."""
+    for match in COMPRESS_PROGRAM.finditer(line):
+        value = match.group(1).strip("'\"")
+        if "$" in value or "`" in value:
+            return f"compressor held in a variable ({value}); the preset cannot be verified"
+        if "xz" not in value:
+            return f"compressor is not xz ({value})"
+        if "-T1" not in value or not PRESET_6.search(value):
+            return f"compressor without the -6 -T1 preset ({value})"
+    return None
+
+
+def dash_i_problem(line):
+    """tar -I NAME: only when NAME is a compressor, never an include path."""
+    if not TAR_WORD.search(line):
+        return None
+    for match in TAR_DASH_I.finditer(line):
+        value = match.group(1).strip("'\"")
+        if value.startswith("$") or value.startswith("`"):
+            if "/" in value:
+                continue  # a variable include path, not a compressor
+            return f"tar -I with a variable compressor ({value}); the preset cannot be verified"
+        first = value.split()[0] if value.split() else ""
+        if os.path.basename(first) not in COMPRESSOR_NAMES:
+            continue  # an include path or an unrelated -I, not a compressor
+        if os.path.basename(first) != "xz":
+            return f"tar -I {first} (not xz)"
+        if "-T1" not in value or not PRESET_6.search(value):
+            return f"tar -I with an unpinned xz ({value})"
+    return None
+
+
+COMMAND_PREFIXES = ("sudo", "command", "exec", "env", "time", "builtin", "nohup")
+
+
+def _command_starts(tokens):
+    """Indices where a command word begins (after ;, |, &&, do, then, prefixes)."""
+    starts = []
+    expect = True
+    for idx, token in enumerate(tokens):
+        if token in (";", "&&", "||", "|", "(", ")", "{", "}", "then", "do", "else"):
+            expect = True
+            continue
+        if not expect:
+            continue
+        if token in COMMAND_PREFIXES or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", token):
+            continue  # still in command position: a prefix or an assignment
+        starts.append(idx)
+        expect = False
+    return starts
+
+
+def bare_xz_problem(tokens):
+    """A direct `xz` that neither decompresses nor names the -6 -T1 preset."""
+    starts = _command_starts(tokens)
+    for idx, token in enumerate(tokens):
+        if token != "xz" or idx not in starts:
+            continue
+        flags = []
+        for nxt in tokens[idx + 1 :]:
+            if nxt in ("|", "||", "&&", ";", ">", ">>") or nxt.startswith("#"):
+                break
+            if not nxt.startswith("-"):
+                break
+            flags.append(nxt)
+        if not flags:
+            return "bare xz with no explicit preset (defaults to -T0)"
+        first = flags[0]
+        if first.startswith("-d") or first.startswith("-t") or first.startswith("--"):
+            continue  # decompress/test/list: produces no archive
+        if not any(f.startswith("-T1") for f in flags) or not any(f.startswith("-6") for f in flags):
+            return f"xz {' '.join(flags)} (preset is -6 -T1)"
+    return None
 
 
 def check_creation_sites():
@@ -132,15 +244,24 @@ def check_creation_sites():
     for path in shell_scripts():
         rel = os.path.relpath(path, REPO)
         try:
-            lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                lines = fh.read().splitlines()
         except OSError:
             continue
         for lineno, line in enumerate(lines, 1):
             code = line.split("#", 1)[0]
-            if UNPINNED_TAR.search(code):
-                bad.append(f"{rel}:{lineno}: tar cJf/--xz (xz defaults to -T0)")
-            if (COMPRESS_PROGRAM.search(code) or XZ_DASH_I.search(code)) and not compressor_pinned(code):
-                bad.append(f"{rel}:{lineno}: compressor without -T1")
+            if not code.strip():
+                continue
+            tokens = code.split()
+            problems = [
+                tar_problem(tokens),
+                compress_program_problem(code),
+                dash_i_problem(code),
+                bare_xz_problem(tokens),
+            ]
+            for problem in problems:
+                if problem:
+                    bad.append(f"{rel}:{lineno}: {problem}")
     check("every build/ archive creation pins xz -T1", not bad, "; ".join(bad[:5]))
 
 

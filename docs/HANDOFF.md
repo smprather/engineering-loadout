@@ -26,7 +26,7 @@ payload bytes are committed, cloned and re-fetched far more often than they
 are decompressed, and at preset 6 xz is 23.1% smaller than the bzip2 -9
 corpus it replaced; install pays a little more CPU once.
 
-**The `-T1` trap (why the preset is pinned, not just chosen).** xz >= 5.6
+**The `-T1` trap (why the preset is pinned, not just chosen).** xz >= 5.5
 defaults to `-T0`, which starts one worker per CPU. Multithreaded xz splits
 the input into a block layout that depends on the host's core count, so the
 SAME tree compressed on two machines yields DIFFERENT bytes -- invisible until
@@ -35,9 +35,11 @@ byte-different archives. Every creation site therefore spells
 `tar --use-compress-program='xz -6 -T1'` (or `xz -6 -T1`), and `-6` matches
 Python's `lzma` preset 6 in `build/strip-all-elf-binaries` so both packaging
 paths agree. `tests/payload-xz-only` (T1, `--deps payload+build`) is the
-guard: it fails on a tracked `.bz2` under `payload/`, on `tar cJf` /
-`tar --xz` / an `--use-compress-program=` xz value without `-T1`, and if
-`build/lib.sh` stops documenting/using the preset.
+guard: it fails on a tracked `.bz2` under `payload/`, on any unpinned archive
+creation in `build/` (`tar cJf`/`-cvJf`/`-caf`, `tar --xz`, a bare `xz` whose
+flags are not `-6 -T1`, an `--use-compress-program=` or `tar -I` compressor
+that is unpinned or hidden in a variable), and if `build/lib.sh` stops
+documenting/using the preset.
 
 **Still bzip2, deliberately (do not "finish" the sweep).** The nvim plugin
 stash (`envs/nvim/vendor/plugins/nvim-plugin-stash.tar.bz2`, a release asset),

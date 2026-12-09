@@ -80,7 +80,6 @@ Shared tree (`<prefix>`):
 | `<prefix>/bin/python3.15` | `payload/<platform>/portable-python-*.tar.xz` |
 | `<prefix>/opt/python/3.12/`, `<prefix>/opt/python/3.13/` | `payload/<platform>/runtime/python-3.{12,13}.tar.xz` (optional `@python-versions`; see [PYTHON-VERSIONS.md](PYTHON-VERSIONS.md)) |
 | `<prefix>/share/modulefiles/python/` | generated modulefiles for `python/3.15` (default), `python/3.12`, `python/3.13`, and `python/loaded/3.15/<calver>` (`python/3.15-loaded`) |
-| `<prefix>/share/helix/runtime/` | `payload/<platform>/runtime/helix.tar.xz` |
 | `<prefix>/share/vim/vim92/` | `payload/<platform>/runtime/vim92.tar.xz` |
 | `<prefix>/share/nvim/runtime/` | `payload/<platform>/runtime/nvim.tar.xz` |
 | `<prefix>/share/terminfo/` | `payload/<platform>/runtime/st.tar.xz` |
