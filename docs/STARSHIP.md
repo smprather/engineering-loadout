@@ -59,7 +59,8 @@ subprocess of `STARSHIP_SHELL`. If that is `tcsh`, each spawn is a `tcsh -c`
 that **sources `~/.tcshrc`** (tcsh sources it for non-interactive shells too),
 i.e. the whole loadout rc, per module, per prompt. Same class for `zsh`:
 `zsh -c` **sources `~/.zshenv`** even non-interactively (`starship init zsh`
-sets `STARSHIP_SHELL=zsh` itself, so this was latent in the zsh env).
+sets `STARSHIP_SHELL=zsh` itself, so the zsh pin is now exported AFTER the
+init eval or it is silently overwritten).
 
 **Measured** with a `sleep 1` injected at the tcshrc's interactive guard to
 simulate the slow box (delete it afterwards — it is only for this test):

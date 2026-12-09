@@ -378,6 +378,17 @@ def main():
             re.search(rf"(export|setenv)\s+STARSHIP_SHELL[=\s]+{expected}\b", text) is not None,
             f"expected STARSHIP_SHELL={expected} -- {why}. See docs/STARSHIP.md.",
         )
+        # The pin must be exported AFTER the starship init eval: the init
+        # script exports STARSHIP_SHELL=<serviced shell> itself, silently
+        # overwriting an earlier pin (the latent zsh bug class).
+        pin_m = re.search(rf"(export|setenv)\s+STARSHIP_SHELL[=\s]+{expected}\b", text)
+        init_m = re.search(r"starship init (bash|zsh|tcsh)[^\n]*\n", text)
+        if pin_m is not None and init_m is not None:
+            check(
+                f"the {env_name} env pins STARSHIP_SHELL after the init eval",
+                pin_m.start() > init_m.start(),
+                "starship init exports STARSHIP_SHELL itself; an earlier pin is overwritten. See docs/STARSHIP.md.",
+            )
 
     # ---- zsh -----------------------------------------------------------------
     for path in (ZSH_ENTRY, ZSH_ZSHRC, ZSH_COMPLETIONS):

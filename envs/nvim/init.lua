@@ -39,19 +39,38 @@ local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 local loadout_plugins_enabled = true
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
     local out
+    local clone_ok = false
     if have_git then
         local lazy_url = loadout_stash
             and (loadout_stash .. "/folke/lazy.nvim.git")
             or "https://github.com/folke/lazy.nvim.git"
-        local clone = { "git", "clone", "--filter=blob:none", lazy_url, lazypath }
-        if not loadout_stash then
-            table.insert(clone, 4, "--branch=stable")   -- upstream only; a local mirror has no such branch
+        -- From the local stash mirror: NO --filter -- a partial clone cannot
+        -- be served by the stash's shallow mirrors (the clone hangs; see the
+        -- filter=false note below), and a local clone hardlinks objects
+        -- anyway. The blob filter is upstream-only, where --branch=stable
+        -- also lives (a local mirror has no such branch).
+        local clone
+        if loadout_stash then
+            clone = { "git", "clone", lazy_url, lazypath }
+        else
+            clone = { "git", "clone", "--filter=blob:none", "--branch=stable", lazy_url, lazypath }
         end
-        out = vim.fn.system(clone)
+        -- Bounded wait: a stalled clone must not hang startup forever.
+        local ok, res = pcall(function()
+            return vim.system(clone, { text = true }):wait(120000)
+        end)
+        if ok and res.code == 0 then
+            clone_ok = true
+        else
+            out = ok and (res.stderr or "clone timed out") or tostring(res)
+            -- Remove the partial clone: leaving it behind makes the fs_stat
+            -- above treat a broken tree as installed on every later start.
+            pcall(vim.fn.delete, lazypath, "rf")
+        end
     end
-    -- No git at all: vim.fn.system() would raise E475 and abort this file, so
-    -- options, keymaps and LSP (Phase 4) would never load. Skip plugins instead.
-    if not have_git or vim.v.shell_error ~= 0 then
+    -- No git at all: a git-less system() would raise E475 and abort this
+    -- file, so options, keymaps and LSP would never load. Skip plugins.
+    if not have_git or not clone_ok then
         loadout_plugins_enabled = false
         vim.g.loadout_lazy_bootstrap_error = out or "no git found (system or loadout git-nvim)"
         local why = have_git and "" or " (no git found)"

@@ -52,6 +52,7 @@ sha256  038fed9772be79bc3521cd7af8a3cec9bb37a407b0c41b61660e7291d2c49b5e  payloa
 sha256  038fed9772be79bc3521cd7af8a3cec9bb37a407b0c41b61660e7291d2c49b5e  payload/treesitter/vendor/nvim-treesitter/runtime/queries/wit/folds.scm
 sha256  03a0b00445e5a4641a9ec7f9cc2e0fe5079165aa61ce49e0cfc6531c0c010a6e  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/dtd/folds.scm
 sha256  03a0b00445e5a4641a9ec7f9cc2e0fe5079165aa61ce49e0cfc6531c0c010a6e  payload/treesitter/vendor/nvim-treesitter/runtime/queries/dtd/folds.scm
+sha256  03b3b1fa9d9a3b24e948f54cad152b23b4e7d4c7dd14478d670bc869118aa4a3  payload/installed-sizes.json
 sha256  03ddef29255b2e56b765decd613cc94ad4465a181f68f708ec0d1a4ac3ac2abf  payload/treesitter/vendor/nvim-treesitter/tests/indent/nu_spec.lua
 sha256  03ef766d6a004fe9d4c7116b9bacef6d3d11d0b8439f6f6cd76274b60a363125  payload/el8.x86_64.glibc2p28/bin/llvm-ar.xz
 sha256  03f71e1d9a4bd4726fd652971e61312be155a3b32d301057fd1373c57d642a23  payload/el8.x86_64.glibc2p28/typelibs/Gio-2.0.typelib
@@ -4179,7 +4180,6 @@ sha256  e9a1552cdeedc863cb2fb680350d9bb3ae6866c74fa857fa1882e7cb21021b4f  payloa
 sha256  e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1  payload/python-loaded/wheels/certifi-2026.10.23-py3-none-any.whl
 sha256  e9bdfbc6f0a1d47ca2d96d2aa85a28c35e71150e22f6a9e70b213ff02fe6433f  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/r/highlights.scm
 sha256  e9bdfbc6f0a1d47ca2d96d2aa85a28c35e71150e22f6a9e70b213ff02fe6433f  payload/treesitter/vendor/nvim-treesitter/runtime/queries/r/highlights.scm
-sha256  e9e573295d6e733c41e43a780f75d58b8d3693f269629166faef85a50413b1dc  payload/installed-sizes.json
 sha256  e9f2ed73475b3a89b74d24dd0a6d1a6249162b11178329183db782b824b1dee1  payload/el8.x86_64.glibc2p28/bin/z3.xz
 sha256  e9f9ab2d3abeda52a528725f157bea4a65cd194c9018ce0aaf4b9a20c188fc52  payload/treesitter/prebuilt/linux-x86_64-glibc/parser/xml.so.xz
 sha256  ea08a94bb9e305a560f771cd1309b94c72c11fa6948954ae13cfc9023c8a40aa  payload/el8.x86_64.glibc2p28/lib64/libxkbcommon.so.0.xz

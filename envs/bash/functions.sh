@@ -593,9 +593,12 @@ path_verify() {
     shift $(($OPTIND - 1))
 
     # As path_modify checks the paths to be added we pass the expansion of NAME, ie
-    # our own value
+    # our own value. Indirect expansion via eval -- the same idiom path_modify
+    # uses -- because ${!1} is bash-only and this file is sourced by zsh too.
+    typeset _verify_val=''
+    eval "_verify_val=\${$1-}"
 
-    path_modify ${opt_flags} "$1" "${!1}" verify '' "${2:-:}"
+    path_modify ${opt_flags} "$1" "$_verify_val" verify '' "${2:-:}"
 }
 
 path_replace() {
@@ -889,6 +892,25 @@ alias array.slice="array_slice"
 # runs, .pyc files every Python imports, shell history). Callers fall back to
 # a HOME path when this fails. Shared with zsh; envs/tcsh/global/helpers/
 # private-dir is the same rule for tcsh, and global.paths.private_dir for nvim.
+# Heal LOADOUT_CFG_PREFERRED_VI: unset or not executable -> first of
+# nvim/vim/vi on PATH (else a literal vi). The tcsh twin of the resolution
+# in envs/tcsh/global/tcshrc; bash/zsh export EDITOR from this value, so a
+# dead preference must not become an empty/broken EDITOR. Exports the
+# healed value.
+loadout_heal_preferred_vi() {
+    local _vi=${LOADOUT_CFG_PREFERRED_VI:-}
+    if [ -z "$_vi" ] || ! command -v "$_vi" >/dev/null 2>&1; then
+        if command -v nvim >/dev/null 2>&1; then
+            _vi=nvim
+        elif command -v vim >/dev/null 2>&1; then
+            _vi=vim
+        else
+            _vi=vi
+        fi
+    fi
+    export LOADOUT_CFG_PREFERRED_VI="$_vi"
+}
+
 # Usage: loadout_private_dir DIR
 loadout_private_dir() {
     local _d=$1 _st _mode _group

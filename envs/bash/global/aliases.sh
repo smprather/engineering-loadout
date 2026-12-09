@@ -113,7 +113,7 @@ fcat() {
 }
 alias v="nvim -n -R -"
 alias wip='vim $HOME/wip.txt'
-alias test_nvim='NVIM_APPNAME=test_nvim nvim_wrapper'
+alias test_nvim='NVIM_APPNAME=test_nvim nvim'
 new() {
     [[ -n $1 ]] || return 1
     touch -- "$1"

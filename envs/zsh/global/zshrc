@@ -15,13 +15,11 @@
 [[ -n ${LOADOUT_CFG_INTERACTIVE_SHELL:-} ]] && loadout_exec_interactive_shell
 
 # --- NVM ----------------------------------------------------------------------
-# nvm.sh hangs under zsh via its auto-use path, so the shell function is loaded
-# in bash only. The toolchain on PATH is the part that matters for running
-# node/npm, and that needs no shell support.
-if [[ -n ${BASH_VERSION:-} && -r "$HOME/.nvm/nvm.sh" ]]; then
-    export NVM_DIR="$HOME/.nvm"
-    source "$NVM_DIR/nvm.sh"
-elif [[ -d "$HOME/.nvm" ]]; then
+# nvm.sh hangs under zsh via its auto-use path, so the shell function is
+# loaded in bash only (bashrc sources it when ~/.nvm is readable). Here we
+# only export NVM_DIR, matching bashrc's presence test; the toolchain on
+# PATH is what matters for running node/npm and needs no shell support.
+if [[ -r "$HOME/.nvm" ]]; then
     export NVM_DIR="$HOME/.nvm"
 fi
 
@@ -162,7 +160,9 @@ export PROMPT_NORMAL="%{$NORMAL%}"
 if [[ ! -r ${XDG_RUNTIME_DIR:-} ]]; then
     XDG_RUNTIME_DIR=${LOADOUT_CFG_SHM_DIR:-/dev/shm}/$(id -u)
     if ! loadout_private_dir "$XDG_RUNTIME_DIR"; then
-        XDG_RUNTIME_DIR=$HOME/.cache/loadout/runtime
+        # Honour XDG_CACHE_HOME like the bash twin: farm $HOME is quota'd
+        # and sites redirect caches to scratch.
+        XDG_RUNTIME_DIR=${XDG_CACHE_HOME:-$HOME/.cache}/loadout/runtime
         loadout_private_dir "$XDG_RUNTIME_DIR"
     fi
     export XDG_RUNTIME_DIR
@@ -170,6 +170,7 @@ fi
 
 export COLORTERM=truecolor
 export PAGER='less --incsearch --use-color --no-init --ignore-case --mouse'
+loadout_heal_preferred_vi
 export EDITOR="${LOADOUT_CFG_PREFERRED_VI}"
 export VISUAL=$EDITOR
 export GIT_EDITOR=$EDITOR
@@ -383,8 +384,10 @@ if (( _loadout_starship_ok )); then
     # `shell = ["/bin/bash"]` in the starship config already pins the actual
     # shell-out to bash; this pin is about the marker syntax it emits.
     # Measurements: docs/STARSHIP.md §1c.
-    export STARSHIP_SHELL=sh
     eval "$(starship init zsh)"
+    # After the init: `starship init zsh` exports STARSHIP_SHELL=zsh itself,
+    # so the sh pin only sticks when set afterwards (see rationale above).
+    export STARSHIP_SHELL=sh
 else
     set_prompt
 fi

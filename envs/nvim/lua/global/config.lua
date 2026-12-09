@@ -121,9 +121,36 @@ local function _is_readonly_mount(path)
     return false
 end
 
+-- The install root, most specific first: the env the shells export, then
+-- the prefix the running binary itself lives under (<prefix>/bin/nvim;
+-- covers launches that never sourced a shell rc, e.g. a GUI), then the
+-- default root. The legacy ~/.local fallback matched neither the current
+-- default root nor an XDG_DATA_HOME relocation.
+local function _shared_prefix_candidates()
+    local candidates = {}
+    local env = os.getenv("LOADOUT_CFG_SHARED_PREFIX")
+    if env and env ~= "" then table.insert(candidates, env) end
+    local prog = vim.fn.resolve(vim.v.progpath or "")
+    if prog ~= "" and vim.fn.fnamemodify(prog, ":h:t") == "bin" then
+        table.insert(candidates, vim.fn.fnamemodify(prog, ":h:h"))
+    end
+    local xdg = os.getenv("XDG_DATA_HOME")
+    if xdg and xdg ~= "" then
+        table.insert(candidates, xdg .. "/loadout")
+    else
+        table.insert(candidates, vim.fn.expand("~/.local/share/loadout"))
+    end
+    return candidates
+end
+
 if vim.g.cfg_offline == nil then
-    vim.g.cfg_offline = _is_readonly_mount(
-        os.getenv("LOADOUT_CFG_SHARED_PREFIX") or vim.fn.expand("~/.local"))
+    vim.g.cfg_offline = false
+    for _, candidate in ipairs(_shared_prefix_candidates()) do
+        if _is_readonly_mount(candidate) then
+            vim.g.cfg_offline = true
+            break
+        end
+    end
 end
 
 -- Platform detection

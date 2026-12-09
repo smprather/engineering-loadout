@@ -6568,8 +6568,22 @@ def install_nvim_plugin_bundle(repo_dir, home, selected_tools=None):
     lock = {}
     lockfile = os.path.join(repo_dir, "envs", "nvim", "lazy-lock.json")
     if os.path.isfile(lockfile):
-        with open(lockfile) as f:
-            lock = json.load(f)
+        try:
+            with open(lockfile) as f:
+                lock = json.load(f)
+        except (OSError, json.JSONDecodeError) as exc:
+            record_result("nvim plugins", "FAIL", f"cannot read lazy-lock.json: {exc}")
+            return
+    if not lock:
+        # No pins: the two-tier seeding below would fall back to cloning the
+        # whole stash catalog for every user. A missing/empty lockfile is a
+        # broken tree (it ships committed in envs/nvim/), not a user choice.
+        record_result(
+            "nvim plugins",
+            "FAIL",
+            "lazy-lock.json missing or empty -- plugin pins are decorative; expected a committed envs/nvim/lazy-lock.json",
+        )
+        return
 
     nvim_share = os.path.join(_local_root(home), "share", "nvim")
     lazy_dir = os.path.join(nvim_share, "lazy")
@@ -6589,8 +6603,6 @@ def install_nvim_plugin_bundle(repo_dir, home, selected_tools=None):
     # That is the two-tier promise -- the library is shared, and a copy lands in $HOME
     # only for what the user actually runs.
     active = {n: mirrors[n] for n in lock if n in mirrors}
-    if not active:
-        active = mirrors  # no lockfile (unexpected): fall back to seeding what we have
 
     cloned, kept, failed = [], [], []
     for name, mirror in sorted(active.items()):

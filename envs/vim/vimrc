@@ -1,6 +1,6 @@
 " My idea of "sensible" is a little different that Tim Pope's
 " so load his stuff first so I can override as needed.
-"packadd vim-sensible
+packadd vim-sensible
 " The rest of the plugins in vim/pack/*/start/* are loaded automatically
 " AFTER .vimrc is loaded.
 

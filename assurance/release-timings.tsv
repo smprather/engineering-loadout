@@ -20594,3 +20594,8 @@
 2026-12-09T17:04:11Z	build:shell	17	PASS	build-shell
 2026-12-09T17:07:04Z	test:total	68	FAIL	flags=--fast
 2026-12-09T17:07:10Z	phase7-fast-suite	68.9	FAIL	only unit-private-state (sandbox chgrp); needed-closure+smoke probes green
+2026-12-09T17:13:25Z	build:shell	16	PASS	build-shell
+2026-12-09T17:14:02Z	build:shell	17	PASS	build-shell
+2026-12-09T17:14:52Z	test:total	45	FAIL	flags=--fast
+2026-12-09T17:15:08Z	test:total	5	PASS	flags=--fast skipped=1
+2026-12-09T17:15:11Z	phase8-fast-suite	45.4	PASS	unsandboxed Tier 1 green (cached rerun 5.6s)

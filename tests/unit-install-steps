@@ -514,6 +514,36 @@ def test_failed_checkout_removes_clone(m, tmp):
     check("the next install fails again instead of counting it as kept", second == ["FAIL"], repr(second))
 
 
+def test_empty_or_missing_lockfile_fails_loud(m, tmp):
+    # A missing/empty/corrupt lazy-lock.json must FAIL the seeding step, not
+    # fall back to cloning the whole stash catalog (pins decorative).
+    for label, lock_body in (("empty", "{}"), ("corrupt", "{not json"), ("missing", None)):
+        repo = os.path.join(tmp, label, "repo")
+        home = os.path.join(tmp, label, "home")
+        os.makedirs(os.path.join(repo, "envs", "nvim"))
+        if lock_body is not None:
+            with open(os.path.join(repo, "envs", "nvim", "lazy-lock.json"), "w") as fh:
+                fh.write(lock_body)
+        os.makedirs(os.path.join(home, ".config", "nvim"))
+        with open(os.path.join(home, ".config", "nvim", "init.lua"), "w") as fh:
+            fh.write("-- fixture\n")
+        stash = os.path.join(tmp, label, "stash")
+        os.makedirs(os.path.join(stash, "owner", "plug.git"))
+        git = _stub(os.path.join(tmp, label, "git"), "exit 0\n")
+        saved = (m._resolve_git, m._resolve_nvim_stash)
+        m._resolve_git = lambda _home, _git=git: _git
+        m._resolve_nvim_stash = lambda _home, _stash=stash: _stash
+        try:
+            m.INSTALL_RESULTS.clear()
+            m.install_nvim_plugin_bundle(repo, home, None)
+        finally:
+            m._resolve_git, m._resolve_nvim_stash = saved
+        rows = [r for r in m.INSTALL_RESULTS if r[0] == "nvim plugins"]
+        check(f"{label} lazy-lock.json is a FAIL row", [r[1] for r in rows] == ["FAIL"], repr(rows))
+        seeded = os.path.join(m._local_root(home), "share", "nvim", "lazy", "plug")
+        check(f"{label} lazy-lock.json seeds nothing", not os.path.lexists(seeded))
+
+
 def test_headless_sync_times_out(m, tmp):
     home = os.path.join(tmp, "home")
     os.makedirs(os.path.join(home, ".config", "nvim"))
@@ -1207,6 +1237,7 @@ TESTS = (
     test_backup_keeps_relative_links_from_any_cwd,
     test_verification_failure_prints_summary,
     test_failed_checkout_removes_clone,
+    test_empty_or_missing_lockfile_fails_loud,
     test_headless_sync_times_out,
     test_run_timeout_kills_group,
     test_generated_wrappers_quote_paths,
