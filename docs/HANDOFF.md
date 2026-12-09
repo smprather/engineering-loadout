@@ -13,6 +13,33 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-09 (1) -- Release 2026.12.2 (trusted)
+
+Cut from `aad01f6` and verified per RELEASE.md section 9: signed tag (`git tag
+-v` good, ED25519), `isDraft=false`, four assets (sha256sums, content
+manifest, 328 MB nvim stash, SBOM), the tag message binds `sha256sums.txt`,
+and `origin/main` equals the tag commit.
+
+**Carries the two unreleased projects:** the payload trim (entry below) and
+the bzip2 -> xz migration (entry below), plus a `run-all` fix (a SKIP is now
+counted as SKIP, not a phantom failure) and a smoke-harness fix.
+
+**The smoke-harness bug is worth remembering.** `tests/prebuilt-binaries`
+installs into a persistent `smoke-install-v1` tree and deliberately never
+wipes it on a payload change, so installer stamps keep the smoke incremental.
+That breaks when the package SET shrinks: the installer never prunes a package
+that is no longer selected, so the removed marktext/wezterm binaries survived
+in the cache and every later probe walked them -- Tier 3 failed on the trim
+with `open-wezterm-here`/`marktext` probe errors while the payload was
+correct. The tree is now keyed on a sha256 of `loadout resolve @shared
+@python-versions` and wiped when the resolved set changes (content-only
+changes stay incremental).
+
+**Gates:** full T1+T2 PASS, Tier 3 container PASS (container smoke `--full`,
+network-isolated dynamic analysis, private-state, interactive-shell), release
+dry run PASS, malware scan CLEAN (79,885 files), vuln-scan CLEAN with an empty
+baseline, secret-scan CLEAN.
+
 ## 2026-12-08 (4) -- Payload migrated to xz (bzip2 retired for shipped artifacts)
 
 **What changed.** Every shipped payload artifact is xz now: installer
@@ -24,7 +51,9 @@ producer. The 837 binary/lib/runtime/parser artifacts moved from bzip2 to
 **-23.1%**, measured on that corpus). The reason is transport and git:
 payload bytes are committed, cloned and re-fetched far more often than they
 are decompressed, and at preset 6 xz is 23.1% smaller than the bzip2 -9
-corpus it replaced; install pays a little more CPU once.
+corpus it replaced. Installs get FASTER too, not slower: on a 126 MB artifact
+xz -6 decompressed in 0.71 s against bzip2's 2.89 s (the single-threaded
+encoder is slower at BUILD time, which is once).
 
 **The `-T1` trap (why the preset is pinned, not just chosen).** xz >= 5.6
 defaults to `-T0`, which starts one worker per CPU. Multithreaded xz splits
