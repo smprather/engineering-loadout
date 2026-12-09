@@ -30,10 +30,18 @@ with every selection). Otherwise a minimal
 install of that package cannot load -- the openroad/ICU and yosys `libs`
 class, which @shared hid because it installs everything.
 
-What this does NOT prove: that the RUNPATH actually reaches a bundled copy
-(tests/prebuilt-binaries and Tier 3 run the binaries), or anything about
-dlopen()ed libraries. A floor soname this host lacks is printed as a
-CEILING note (newer distros drop EL8-era sonames); it does not fail.
+RUNPATH shape is checked too, bounded: no absolute entries (explicit
+acceptances aside), a standalone bin/lib64 ELF's $ORIGIN elements must
+stay inside the prefix, and a standalone ELF needing a bundle-only soname
+must carry some $ORIGIN element at all. Runtime-archive members are
+checked for shape but not reachability (loaded-object reuse / launcher
+LD_LIBRARY_PATH mechanisms).
+
+What this does NOT prove: that a RUNPATH reaches the exact directory the
+provider installs into (tests/prebuilt-binaries and Tier 3 run the
+binaries), or anything about dlopen()ed libraries. A floor soname this
+host lacks is printed as a CEILING note (newer distros drop EL8-era
+sonames); it does not fail.
 
 Usage: tests/needed-closure                  (the gate)
        tests/needed-closure --who SONAME...      (which packages need / ship it)
@@ -92,6 +100,26 @@ EL8_ONLY = {
     "libpython3.6m.so.1.0": "EL8 platform-python 3.6",
 }
 
+# (artifact rel, absolute RUNPATH element) pairs accepted despite the
+# no-absolute-RUNPATH rule, with why. python-build-standalone bakes the
+# build box's /tools/deps/lib into its Tcl libraries; the loader falls
+# through the dead path to cache/defaults and their NEEDEDs are floor
+# sonames, so it is inert. build-python-standalone.sh now normalizes it on
+# rebuild; remove these entries with the next standalone bump.
+RUNPATH_ACCEPTED_ABS = {
+    (
+        "runtime/python-3.12.tar.xz:lib/libtcl9.0.so",
+        "/tools/deps/lib",
+    ): "inert build-box path; Tcl NEEDEDs are floor sonames",
+    ("runtime/python-3.12.tar.xz:lib/libtcl9tk9.0.so", "/tools/deps/lib"): "inert build-box path; see libtcl9.0.so",
+    (
+        "runtime/python-3.13.tar.xz:lib/libtcl9.0.so",
+        "/tools/deps/lib",
+    ): "inert build-box path; Tcl NEEDEDs are floor sonames",
+    ("runtime/python-3.13.tar.xz:lib/libtcl9tk9.0.so", "/tools/deps/lib"): "inert build-box path; see libtcl9.0.so",
+}
+
+
 # (soname, package) pairs allowed to rely on the EL8 host anyway, with why.
 EL8_ONLY_ACCEPTED = {
     ("libpython3.6m.so.1.0", "meld"): "meld runs on the host's EL8 platform-python 3.6 by design (AGENTS.md meld)",
@@ -123,7 +151,7 @@ def elf_dynamic(data):
             dyn = (p_offset, p_filesz)
     if dyn is None:
         return None
-    needed_offs, soname_off, strtab = [], None, None
+    needed_offs, soname_off, strtab, runpath_offs = [], None, None, []
     for off in range(dyn[0], min(dyn[0] + dyn[1], len(data) - 15), 16):
         tag, val = struct.unpack_from("<qQ", data, off)
         if tag == 0:
@@ -134,6 +162,8 @@ def elf_dynamic(data):
             soname_off = val
         elif tag == 5:
             strtab = val
+        elif tag in (15, 29):  # DT_RPATH / DT_RUNPATH
+            runpath_offs.append(val)
     if strtab is None:
         return None
     base = next((o + strtab - v for v, o, sz in loads if v <= strtab < v + sz), None)
@@ -145,7 +175,11 @@ def elf_dynamic(data):
         end = data.find(b"\0", start)
         return data[start:end].decode("utf-8", "replace") if start < len(data) and end != -1 else ""
 
-    return (cstr(soname_off) if soname_off is not None else None), [cstr(o) for o in needed_offs]
+    return (
+        (cstr(soname_off) if soname_off is not None else None),
+        [cstr(o) for o in needed_offs],
+        [cstr(o) for o in runpath_offs],
+    )
 
 
 # --- payload walk ------------------------------------------------------------
@@ -190,9 +224,9 @@ def _logical(paths):
 
 
 def scan_artifact(logical, sources):
-    """[(rel, soname, needed)] for every ELF in one logical payload artifact,
-    plus (rel, name, None) for each symlink member (a .so link name such as
-    libsqlite3.so is how a NEEDED reaches the real file)."""
+    """[(rel, soname, needed, runpath)] for every ELF in one logical payload
+    artifact, plus (rel, name, None, []) for each symlink member (a .so link
+    name such as libsqlite3.so is how a NEEDED reaches the real file)."""
     rel_base = (
         os.path.relpath(logical, PLATFORM_DIR) if logical.startswith(PLATFORM_DIR) else os.path.relpath(logical, REPO)
     )
@@ -203,7 +237,7 @@ def scan_artifact(logical, sources):
             with tarfile.open(fileobj=lzma.LZMAFile(stream), mode="r|") as tf:
                 for member in tf:
                     if member.issym():
-                        out.append((f"{rel_base}:{member.name}", os.path.basename(member.name), None))
+                        out.append((f"{rel_base}:{member.name}", os.path.basename(member.name), None, []))
                         continue
                     if not member.isfile() or member.size < 64:
                         continue
@@ -211,13 +245,13 @@ def scan_artifact(logical, sources):
                     data = fobj.read() if fobj is not None else b""
                     info = elf_dynamic(data)
                     if info is not None:
-                        out.append((f"{rel_base}:{member.name}", info[0], info[1]))
+                        out.append((f"{rel_base}:{member.name}", info[0], info[1], info[2]))
         elif logical.endswith(".xz"):
             info = elf_dynamic(lzma.LZMAFile(stream).read())
             if info is not None:
-                out.append((rel_base, info[0], info[1]))
+                out.append((rel_base, info[0], info[1], info[2]))
     except (OSError, EOFError, tarfile.TarError, lzma.LZMAError) as exc:
-        out.append((rel_base, None, [f"!unreadable: {exc}"]))
+        out.append((rel_base, None, [f"!unreadable: {exc}"], []))
     finally:
         stream.close()
     return out
@@ -301,8 +335,13 @@ def host_sonames():
 
 def scan_payload():
     artifacts = payload_artifacts()
-    with concurrent.futures.ProcessPoolExecutor(max_workers=min(16, os.cpu_count() or 4)) as pool:
-        results = list(pool.map(scan_artifact, artifacts.keys(), artifacts.values()))
+    try:
+        with concurrent.futures.ProcessPoolExecutor(max_workers=min(16, os.cpu_count() or 4)) as pool:
+            results = list(pool.map(scan_artifact, artifacts.keys(), artifacts.values()))
+    except OSError, PermissionError:
+        # Restricted sandboxes refuse the forkserver socket; the scan is
+        # read-only, so a sequential pass is equivalent (just slower).
+        results = [scan_artifact(k, v) for k, v in artifacts.items()]
     return artifacts, [row for rows in results for row in rows]
 
 
@@ -311,10 +350,10 @@ def who(sonames):
     owners, _disabled, _depends = package_owners()
     host = host_sonames() or set()
     for so in sonames:
-        need = {p for rel, _s, nd in elfs if nd and so in nd for p in (owners_of(rel, owners) or {"(unclaimed)"})}
+        need = {p for rel, _s, nd, _rp in elfs if nd and so in nd for p in (owners_of(rel, owners) or {"(unclaimed)"})}
         prov = {
             p
-            for rel, sn, _nd in elfs
+            for rel, sn, _nd, _rp in elfs
             if so in (sn, os.path.basename(rel.split(":")[-1]).removesuffix(".xz"))
             for p in (owners_of(rel, owners) or {"(unclaimed)"})
         }
@@ -339,7 +378,7 @@ def main():
         print(f"FAIL: @group refs in depends/recommends are not expanded by reach(): {group_refs}", file=sys.stderr)
         return 1
     providers = {}  # soname -> [artifact rel]
-    for rel, soname, _needed in elfs:
+    for rel, soname, _needed, _runpath in elfs:
         for name in {os.path.basename(rel.split(":")[-1]).removesuffix(".xz"), soname}:
             if name:
                 providers.setdefault(name, []).append(rel)
@@ -349,7 +388,7 @@ def main():
     # search, so resolve it against the SAME archive's member list instead of
     # classifying the literal string.
     archive_members = {}
-    for rel, _soname, _needed in elfs:
+    for rel, _soname, _needed, _runpath in elfs:
         if ":" in rel:
             archive, member = rel.split(":", 1)
             archive_members.setdefault(archive, set()).add(member)
@@ -364,8 +403,52 @@ def main():
 
     memo = {}
     unresolved, ceiling_only, uninstallable = {}, {}, {}
-    unreadable = [rel for rel, _s, needed in elfs if needed and needed[0].startswith("!unreadable")]
-    for rel, _soname, needed in elfs:
+    unreadable = [rel for rel, _s, needed, _rp in elfs if needed and needed[0].startswith("!unreadable")]
+    # RUNPATH shape checks (bounded: reachability of the exact directory is
+    # still proven by tests/prebuilt-binaries + Tier 3):
+    #   * no absolute entries -- a baked /usr/lib64 shadows the host stack
+    #     and a build-box path is dead everywhere else;
+    #   * a standalone bin/lib64 ELF's $ORIGIN elements must stay inside the
+    #     prefix (its install dir is exactly one level deep);
+    #   * a standalone bin/lib64 ELF needing a soname that ONLY the bundle
+    #     can supply must carry at least one $ORIGIN element, or the loader
+    #     can never reach it. Runtime-archive members are exempt: they are
+    #     dlopen()ed by their archive's main program (glibc reuses the
+    #     already-loaded soname -- ruby extensions vs libruby), reached via
+    #     a launcher's LD_LIBRARY_PATH (firefox), or loaded by a host
+    #     program -- exact reachability there remains smoke/Tier 3 proof.
+    runpath_fails = []
+    for rel, _soname, needed, runpath in elfs:
+        if needed is None:
+            continue
+        elems = [e for entry in runpath for e in entry.split(":") if e]
+        for elem in elems:
+            if not elem.startswith("$ORIGIN") and (rel, elem) not in RUNPATH_ACCEPTED_ABS:
+                runpath_fails.append(f"{rel}: absolute RUNPATH element {elem!r}")
+        head = rel.split(":", 1)[0]
+        if ":" not in rel and (head.startswith("bin/") or head.startswith("lib64/")):
+            base_dir = posixpath.dirname(head)
+            for elem in elems:
+                if elem.startswith("$ORIGIN/"):
+                    joined = posixpath.normpath(posixpath.join(base_dir, elem[len("$ORIGIN/") :]))
+                    if joined == ".." or joined.startswith("../"):
+                        runpath_fails.append(f"{rel}: RUNPATH element {elem!r} escapes the install prefix")
+        if any(e.startswith("$ORIGIN") for e in elems):
+            continue
+        if ":" in rel:
+            continue  # runtime-archive member: see mechanism note above
+        need_owners = owners_of(rel, owners)
+        if need_owners and all(p in disabled for p in need_owners):
+            continue
+        for so in needed:
+            if so.startswith("!") or so.startswith("$ORIGIN/") or so in HOST_CONTRACT:
+                continue
+            if so not in providers or so in floor and so not in EL8_ONLY:
+                continue
+            if need_owners and all((so, n) in EL8_ONLY_ACCEPTED for n in need_owners):
+                continue
+            runpath_fails.append(f"{rel}: needs bundled {so} but carries no $ORIGIN RUNPATH element")
+    for rel, _soname, needed, _runpath in elfs:
         need_owners = owners_of(rel, owners)
         for so in needed:
             if so.startswith("!") or so in HOST_CONTRACT or origin_target_exists(rel, so):
@@ -397,6 +480,9 @@ def main():
     failed = False
     for rel in unreadable:
         print(f"  FAIL  unreadable payload artifact: {rel}")
+        failed = True
+    for problem in sorted(runpath_fails):
+        print(f"  FAIL  RUNPATH: {problem}")
         failed = True
     for (so, need_owners), rels in sorted(uninstallable.items(), key=lambda kv: (kv[0][0], sorted(kv[0][1]))):
         prov = sorted({p for r in providers[so] for p in owners_of(r, owners)})

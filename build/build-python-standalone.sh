@@ -148,6 +148,23 @@ echo "    max GLIBC $max_glibc"
 
 "$tree/bin/python$minor" -c 'import sys, ssl, sqlite3, zlib; print("    smoke:", sys.version)'
 
+# python-build-standalone bakes its build box's /tools/deps/lib into the Tcl
+# libraries' RUNPATH. The loader falls through the dead path, but an absolute
+# build-box path must never ship (tests/needed-closure fails on it). Repoint
+# the Tcl libs at their own directory; they are co-located in lib/.
+if command -v patchelf >/dev/null 2>&1; then
+    for tcllib in "$tree"/lib/libtcl*.so*; do
+        [ -f "$tcllib" ] || continue
+        case "$(patchelf --print-rpath "$tcllib" 2>/dev/null)" in
+            *'/tools/deps/lib'*|*'/tools/'*)
+                patchelf --set-rpath '$ORIGIN' "$tcllib" \
+                    || die "cannot normalize RUNPATH of $tcllib"
+                echo "    normalized RUNPATH of $(basename "$tcllib") to \$ORIGIN"
+                ;;
+        esac
+    done
+fi
+
 mkdir -p "$RUNTIME_DIR"
 rm -f "$out"
 items="bin include lib share LOADOUT_BUILD"

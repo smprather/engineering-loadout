@@ -139,4 +139,24 @@ out=$(env -i HOME="$clean" PATH="/usr/bin:/bin" TERM=xterm "$repo/loadout" docto
 case "$out" in *"retired setting"*) fail "clean HOME reported a retired setting";; esac
 case "$out" in *"does not resolve"*) fail "clean HOME reported an unresolvable value";; esac
 
+# Host-contract gap: firefox installed but the host has no libasound.so.2
+# (deliberately not bundled; tests/needed-closure HOST_CONTRACT). Doctor
+# must name it, still exit 0; a co-located copy clears the gap.
+ff="$tmp/ffhome"
+mkdir -p "$ff/.local/share/loadout/lib/firefox" "$tmp/fakebin"
+printf '#!/bin/sh\nexit 0\n' >"$tmp/fakebin/ldconfig"
+chmod +x "$tmp/fakebin/ldconfig"
+out=$(env -i HOME="$ff" PATH="$tmp/fakebin:/usr/bin:/bin" TERM=xterm "$repo/loadout" doctor 2>&1) \
+    || fail "doctor exited nonzero with a host-contract gap present:
+$out"
+case "$out" in *"Host-contract gap"*) : ;; *) fail "missing host-contract gap report:
+$out" ;; esac
+case "$out" in *"libasound.so.2"*) : ;; *) fail "host-contract gap should name libasound.so.2:
+$out" ;; esac
+touch "$ff/.local/share/loadout/lib/firefox/libasound.so.2"
+out=$(env -i HOME="$ff" PATH="$tmp/fakebin:/usr/bin:/bin" TERM=xterm "$repo/loadout" doctor 2>&1) \
+    || fail "doctor exited nonzero after co-locating libasound.so.2"
+case "$out" in *"Host-contract gap"*) fail "co-located libasound.so.2 still reported as a gap:
+$out" ;; esac
+
 echo "doctor-shadow-audit: OK"

@@ -127,7 +127,7 @@ sha256  f064642aadd9b24080ed47ca5ea8835dd91298d73f34890484ce020425b37ecf  payloa
 sha256  06f57a917f322d09f458531aa625b39d398412d8a368aa9b6858480253311d08  payload/el8.x86_64.glibc2p28/bin/mlr.xz
 sha256  e838ef1940dd50166dbf88570fe38ccb592d8b7edc8baeec4fe040bb2d1170a7  payload/el8.x86_64.glibc2p28/bin/models.xz
 sha256  4e1612cdd2dc79968d0fd29d55267ce378c69ac22665861645b57951040d337e  payload/el8.x86_64.glibc2p28/bin/mv.xz
-sha256  f55f92720b58b53a3bd742b840b572d9e0df1b04ef4c20a83de2de7c65592d62  payload/el8.x86_64.glibc2p28/bin/ncdu.xz
+sha256  a187e7ae8f54bcc3dbeed2bf1c779116eba7a2bfed006ef8b12b6407e224be33  payload/el8.x86_64.glibc2p28/bin/ncdu.xz
 sha256  295b776fe3c2fc8ec34f573101f269bd63066b1eb92503258e52ffd2ae3f8756  payload/el8.x86_64.glibc2p28/bin/nethogs.xz
 sha256  2873a9c8fc2889ad34a287c96a8407745a21d1426561a6bf178ca59fb566519a  payload/el8.x86_64.glibc2p28/bin/ngspice.bin.xz
 sha256  892af0a5767250b23e5dde5c1560ddd93ef0d0429572dd31dd9cbd18839ff24b  payload/el8.x86_64.glibc2p28/bin/ngspice.xz
@@ -430,7 +430,7 @@ sha256  bf7d6975e31c785df0901fb464e4a45cb1bfc0ec85b7d887d4372bd986cfcd22  payloa
 sha256  b1c896e106d43a1584755fd17591ad86462037c8c7d11213ce986dfcd452b03f  payload/el8.x86_64.glibc2p28/lib64/libtbb.so.2.xz
 sha256  19943c3cf3ff3713a8340df44e12dc4bad7c6bae22c22b239376e379b8eae443  payload/el8.x86_64.glibc2p28/lib64/libtcl8.6.so.xz
 sha256  a3bea28d962be818a0e3d7f4e1ff12fa753cd3fb0a70ef90998bcbe4b182ca77  payload/el8.x86_64.glibc2p28/lib64/libtcl9.0.so.xz
-sha256  d8ad3c6724ef5f5b595908d66272869dec7f9c63de38c9884bd99c837b91caf7  payload/el8.x86_64.glibc2p28/lib64/libtcl9tk9.0.so.xz
+sha256  6040d6c3563cdc29947ab0c901cdc18079d7e256c0e4db57a0446e737c30284d  payload/el8.x86_64.glibc2p28/lib64/libtcl9tk9.0.so.xz
 sha256  acd9057724a8c62e96a3a45192ae39b7cc1c389c7928402bca39abd17c0ec022  payload/el8.x86_64.glibc2p28/lib64/libthai.so.0.xz
 sha256  5cbdf4ec5c96798fbbafcf26b2be683caad6c8f718ca893e1321dd4a5d5a7526  payload/el8.x86_64.glibc2p28/lib64/libtiff.so.5.xz
 sha256  953542edcdd0976aa033736392528ef0ab544a09103a7656e3ca57d558545d93  payload/el8.x86_64.glibc2p28/lib64/libtinfo.so.6.xz

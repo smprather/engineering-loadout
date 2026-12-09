@@ -9186,6 +9186,39 @@ def _doctor_layout_audit(repo_dir, registry, install_root, user_home):
     return findings
 
 
+def _doctor_host_contract_gaps(registry, install_root):
+    """Installed packages whose host-contract soname this host cannot supply.
+
+    tests/needed-closure HOST_CONTRACT lists sonames deliberately left to
+    the host. When the package is installed but ldconfig has no such soname,
+    the package dies at startup with a bare loader error -- doctor should
+    name it instead. A co-located copy in the package's own library dir
+    (the firefox fix shape) clears the gap. Read-only; doctor's exit code
+    is unchanged by design.
+    """
+    # (soname, package, the package's library dir under the install root)
+    contracts = (("libasound.so.2", "firefox", os.path.join("lib", "firefox")),)
+    ldconfig = shutil.which("ldconfig") or _find_tool("/sbin/ldconfig", "/usr/sbin/ldconfig")
+    if not ldconfig:
+        return []
+    try:
+        out = subprocess.run([ldconfig, "-p"], capture_output=True, text=True, timeout=30).stdout
+    except OSError, subprocess.TimeoutExpired:
+        return []
+    host_sonames = {line.split()[0] for line in out.splitlines()[1:] if line.strip()}
+    gaps = []
+    for soname, pkg, lib_dir in contracts:
+        if pkg not in registry or soname in host_sonames:
+            continue
+        pkg_dir = os.path.join(install_root, lib_dir)
+        if not os.path.isdir(pkg_dir):
+            continue  # not installed here; nothing to fail yet
+        if os.path.exists(os.path.join(pkg_dir, soname)):
+            continue  # co-located copy serves it
+        gaps.append((soname, pkg))
+    return gaps
+
+
 def cmd_doctor(args, registry, repo_dir):
     """Platform detection + per-package archive sanity check."""
     print(f"Platform:    {_current_platform()}")
@@ -9266,6 +9299,16 @@ def cmd_doctor(args, registry, repo_dir):
     else:
         print("All bin/lib artifacts present.")
     print()
+
+    contract_gaps = _doctor_host_contract_gaps(registry, _resolve_home(None))
+    for soname, pkg in contract_gaps:
+        print(
+            f"Host-contract gap: {pkg} is installed but this host has no {soname} "
+            f"(left to the host by design) -- {pkg} will fail to start until the "
+            f"host package providing {soname} is installed."
+        )
+    if contract_gaps:
+        print()
 
     # Registry sanity
     unknown_deps = []

@@ -29,7 +29,16 @@ btop; (4) security hardening -- add-only fetched manifest, bare fetch-stash
 re-verifies, FIFO-proof run log, fail-closed pending lock + daemon pid
 cmdline + apply-time rehash, scan digest re-check, tar filter=data,
 gitleaks decompressed-engine pin re-verified per run, vuln-scan stale
-baseline fails.
+baseline fails; (5) resolver/registry -- empty-selection errors, policy-empty
+sweep stays a no-op, positional globs expand, unknown hard deps warn+drop,
+@envs skips disabled bundles, env-btop edge removed, global_hooks
+implemented; (6) build reproducibility -- python-loaded in the grand image,
+pre-commit named-path restaging, strip-all readelf/Go handling, Dockerfile
+pins, sha256-keyed sizes cache, parser-lock tag revisions; (7) payload
+proof gaps -- valgrind memcheck + python-3.12/3.13 FTS5/dynsym smoke probes,
+octave relocated stage-verify, generalized fused-line scan, firefox
+libasound doctor gap + dead ckbi fallback removed, bounded RUNPATH checks
+in needed-closure (ncdu/libtcl9tk9.0 repacked with proper $ORIGIN RPATH).
 
 **Known follow-ups:** (a) older shipped wheels carry advisories fixed in the
 newest shipped versions (anyio 4.14.1/4.14.2, certifi 2026.6.17/2026.7.22,
@@ -39,7 +48,13 @@ versions) -- refresh/prune via build/update, then the all-versions default
 can flip on. (b) Tier 3 and tmux-socket tests could not run in the review
 sandbox (socket/chgrp/forkserver restrictions) -- `tests/run-all --fast`
 shows exactly two sandbox-environment failures there (unit-private-state,
-needed-closure); re-run unsandboxed to confirm.
+needed-closure); re-run unsandboxed to confirm. (c) Runtime-archive members
+rely on loaded-object reuse / launcher LD_LIBRARY_PATH for bundle-only
+sonames (ruby extensions, libyosys.so -> libffi.so.6/libtcl8.6.so): correct
+today via their main programs, but a ceiling host without the floor copy
+would fail differently -- repack candidates if a ceiling report appears.
+(d) Bundled valgrind 3.27.1 cannot initialize on glibc-2.44-class hosts
+(stripped ld.so); smoke SKIPs loudly there, Tier 3 EL8 proves memcheck.
 
 ## 2026-12-09 (1) -- Release 2026.12.2 (trusted)
 

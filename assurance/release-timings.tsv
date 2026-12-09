@@ -20590,3 +20590,7 @@
 2026-12-09T16:07:42Z	phase4-fast-suite	44.1	FAIL	2 sandbox-env failures (unit-private-state, needed-closure); manifest+sizes regenerated for daemon change
 2026-12-09T16:13:24Z	phase5-fast-suite	46.5	FAIL	2 sandbox-env failures (unit-private-state, needed-closure); Tier1 otherwise PASS
 2026-12-09T16:33:28Z	phase6-fast-suite	57.7	FAIL	assurance parser-count record fixed post-run; 2 sandbox-env failures remain
+2026-12-09T17:03:17Z	build:.el-repatch-tmp.sh	2	PASS	build-shell
+2026-12-09T17:04:11Z	build:shell	17	PASS	build-shell
+2026-12-09T17:07:04Z	test:total	68	FAIL	flags=--fast
+2026-12-09T17:07:10Z	phase7-fast-suite	68.9	FAIL	only unit-private-state (sandbox chgrp); needed-closure+smoke probes green

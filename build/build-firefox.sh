@@ -456,25 +456,11 @@ libdir="$prefix/lib/firefox"
 LD_LIBRARY_PATH="$libdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export LD_LIBRARY_PATH
 
-# Platform condition (the ONE spot firefox needs one): the bundle ships no
-# libnssckbi.so -- the trust module must come from the host (bundling EL8's
-# p11-kit proxy broke TLS on every non-EL8 distro; see the NSS_LIBS comment
-# in the staging section).  NSS dlopens it by soname from the loader path, so
-# probe WITHOUT the bundle dir on the path: if the host provides no
-# libnssckbi.so at all (minimal containers, stripped farm nodes), fall back
-# to the loadout-owned copy under <prefix>/lib64 (gui_libs), if present.
-# gui_libs' ckbi has the same distro-proxy problem, so only use it as a
-# better-than-nothing fallback -- a working EL8 node always resolves its own
-# /usr/lib64 ckbi first, and hosts with no NSS at all likely lack the trust
-# paths the proxy wants, so this stays a pragmatic best-effort, not a fix.
-if ! command -v ldconfig >/dev/null 2>&1 \
-   || ! ldconfig -p 2>/dev/null | grep -q 'libnssckbi.so'; then
-    if [ -e "$prefix/lib64/libnssckbi.so" ]; then
-        LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$prefix/lib64"
-        export LD_LIBRARY_PATH
-        printf 'firefox wrapper: host has no libnssckbi.so; using loadout copy\n' >&2
-    fi
-fi
+# The bundle ships no libnssckbi.so and gui_libs carries none either: the
+# trust module must come from the host (bundling EL8's p11-kit proxy broke
+# TLS on every non-EL8 distro; see the NSS_LIBS comment in the staging
+# section). There is deliberately no fallback -- a host without NSS has no
+# working trust path for a bundled proxy to use either.
 
 exec "$libdir/firefox-bin" "$@"
 EOF

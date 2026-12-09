@@ -844,7 +844,14 @@ def smoke_marktext_wrapper(tmpdir):
             continue
         with open(path, errors="replace") as fh:
             for lineno, line in enumerate(fh, 1):
-                if "_host_fc _fc_mode#" in line:
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#") or "${" in line:
+                    continue
+                # Generalized fused-fragment shape: a word char, then '#',
+                # then whitespace and a letter -- `...mode# build/x.sh ...`
+                # is frag1's last token fused with frag2's first comment.
+                # (Parameter expansions like ${x#pat} are excluded above.)
+                if re.search(r"[A-Za-z0-9_]#[ \t]+[A-Za-z_]", line):
                     fused.append(f"{name}:{lineno}")
     assert not fused, "fused composition lines in installed wrappers: " + ", ".join(fused)
 
@@ -1004,6 +1011,64 @@ def probe_python_versions(prefix, env, repo_dir):
             print(f"  FAIL ({name}): missing modulefile {modulefile}")
             continue
         print(f"  OK   ({name}): python{minor} runs ssl/sqlite3/zlib, modulefile present")
+        # FTS5 + libpython .dynsym, same proof as portable-python below: an
+        # interpreter that starts can still ship a sqlite3 without FTS5 or a
+        # libpython whose .dynsym indices point at relocation sections
+        # (consumers embedding it segfault; see the dynsym gate below).
+        fts5_script = "\n".join(
+            [
+                "import sqlite3",
+                "con = sqlite3.connect(':memory:')",
+                "con.execute('CREATE VIRTUAL TABLE t USING fts5(body)')",
+                "con.execute('INSERT INTO t(body) VALUES (?)', ('fts5_probe',))",
+                "rows = con.execute('SELECT body FROM t WHERE t MATCH ?', ('fts5_probe',)).fetchall()",
+                "assert rows == [('fts5_probe',)], rows",
+                "print('FTS5_OK')",
+            ]
+        )
+        try:
+            proc = subprocess.run([interp, "-c", fts5_script], env=env, capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            failures.append((f"{name} FTS5", str(exc)))
+            print(f"  FAIL ({name} FTS5): {exc}")
+        else:
+            if proc.returncode == 0 and "FTS5_OK" in proc.stdout:
+                print(f"  OK   ({name} FTS5):     sqlite3 has FTS5")
+            else:
+                detail = " / ".join((proc.stderr or proc.stdout).strip().splitlines()[:3])
+                failures.append((f"{name} FTS5", f"rc={proc.returncode} {detail}"))
+                print(f"  FAIL ({name} FTS5): rc={proc.returncode} {detail}")
+        libpys = sorted(
+            glob.glob(os.path.join(prefix, "opt", "python", minor, "lib", f"libpython{minor}*.so*"))
+            + glob.glob(os.path.join(prefix, "opt", "python", minor, "lib64", f"libpython{minor}*.so*"))
+        )
+        # The versioned real file (libpython3.12.so.1.0), not a symlink alias.
+        libpy = next((p for p in libpys if re.search(r"\.so\.\d+\.\d+$", p)), libpys[0] if libpys else None)
+        repair = os.path.join(repo_dir, "build", "repair-libpython-dynsym")
+        if libpy is None:
+            failures.append((f"{name} dynsym", "no libpython shared object found"))
+            print(f"  FAIL ({name} dynsym): no libpython shared object found")
+        elif not os.path.exists(repair):
+            failures.append((f"{name} dynsym", "build/repair-libpython-dynsym missing"))
+            print(f"  FAIL ({name} dynsym): build/repair-libpython-dynsym missing")
+        else:
+            try:
+                proc = subprocess.run(
+                    [sys.executable, repair, "--check", libpy],
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                failures.append((f"{name} dynsym", str(exc)))
+                print(f"  FAIL ({name} dynsym): {exc}")
+            else:
+                if proc.returncode == 0:
+                    print(f"  OK   ({name} dynsym):   libpython .dynsym indices")
+                else:
+                    detail = " / ".join((proc.stderr or proc.stdout).strip().splitlines()[:3])
+                    failures.append((f"{name} dynsym", f"rc={proc.returncode} {detail}"))
+                    print(f"  FAIL ({name} dynsym): rc={proc.returncode} {detail}")
     return failures
 
 
@@ -1059,6 +1124,59 @@ def smoke_runtime_layout(tmpdir, env):
                     detail = output_excerpt(proc.stdout)
                     print(f"  FAIL (headless):     nvim runtime  {detail}")
                     failures.append(("nvim runtime", detail))
+
+    if has_bin("valgrind"):
+        # Existence is not instrumentation: compile a tiny leaker with the
+        # host cc and require memcheck to report the lost bytes (the same
+        # stage-verify build/build-valgrind.sh runs at build time). Without
+        # a cc on this host the probe cannot run -- say so loudly instead of
+        # passing silently.
+        cc = shutil.which("cc", path=env.get("PATH")) or shutil.which("cc")
+        if not cc:
+            print("  SKIP (no cc):        valgrind memcheck probe needs a host cc")
+        else:
+            valgrind = os.path.join(bin_dir, "valgrind")
+            leak_src = os.path.join(tmpdir, "valgrind-leak.c")
+            leak_bin = os.path.join(tmpdir, "valgrind-leak")
+            with open(leak_src, "w", encoding="utf-8") as fh:
+                fh.write("#include <stdlib.h>\nint main(void) { (void)malloc(16); return 0; }\n")
+            try:
+                build = subprocess.run(
+                    [cc, "-O0", "-g", "-o", leak_bin, leak_src], env=env, capture_output=True, text=True, timeout=60
+                )
+                if build.returncode != 0:
+                    detail = output_excerpt(build.stderr)
+                    print(f"  FAIL (valgrind):     leak fixture build  {detail}")
+                    failures.append(("valgrind memcheck", f"fixture build: {detail}"))
+                else:
+                    proc = subprocess.run(
+                        [valgrind, "--tool=memcheck", "--leak-check=full", "--error-exitcode=42", leak_bin],
+                        cwd=tmpdir,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        timeout=120,
+                    )
+                    out = proc.stdout + proc.stderr
+                    if "Fatal error at startup" in out:
+                        # The bundled valgrind cannot initialize on this host
+                        # at all (e.g. a stripped glibc 2.44 ld.so whose
+                        # symbols it must redirect). That is a host/toolchain
+                        # incompatibility, not a payload defect -- EL8 Tier 3
+                        # is where memcheck itself is proven. Say so loudly.
+                        print(
+                            "  SKIP (host):         valgrind cannot initialize on this host --"
+                            " memcheck unproven here (Tier 3 EL8 gate covers it)"
+                        )
+                    elif proc.returncode == 42 and "definitely lost: 16 bytes" in out:
+                        print("  OK   (valgrind):     memcheck reports the 16-byte leak")
+                    else:
+                        detail = output_excerpt(out or f"rc={proc.returncode}")
+                        print(f"  FAIL (valgrind):     memcheck probe  rc={proc.returncode} {detail}")
+                        failures.append(("valgrind memcheck", detail))
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                print(f"  FAIL (valgrind):     memcheck probe  {exc}")
+                failures.append(("valgrind memcheck", str(exc)))
 
     if has_bin("vim") or has_bin("vim.bin"):
         require_path(

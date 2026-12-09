@@ -91,6 +91,9 @@ chmod 644 "$BIN_DIR/octave.xz"
 rm -f "$TMP" "${TMP}.xz"
 echo "  binary: $(ls -lh "$BIN_DIR/octave.xz" | awk '{print $5}')"
 
+BUNDLED_LIBS_FILE=/tmp/octave-bundled-libs.txt
+: > "$BUNDLED_LIBS_FILE"
+
 echo '=== Bundling octave core libs (strip + RPATH=$ORIGIN) ==='
 OCTLIB="$INSTALL_PREFIX/lib/octave/$VERSION"
 for lib in liboctave.so.13 liboctinterp.so.15 liboctmex.so.1; do
@@ -101,6 +104,7 @@ for lib in liboctave.so.13 liboctinterp.so.15 liboctmex.so.1; do
     xz -6 -T1 -f -k "$tmp"
     cp "${tmp}.xz" "$LIB_DIR/${lib}.xz"
     chmod 644 "$LIB_DIR/${lib}.xz"
+    echo "$lib" >> "$BUNDLED_LIBS_FILE"
     rm -f "$tmp" "${tmp}.xz"
     echo "  $lib: $(ls -lh "$LIB_DIR/${lib}.xz" | awk '{print $5}')"
 done
@@ -132,6 +136,7 @@ bundle_lib() {
     xz -6 -T1 -f -k "$tmp"
     cp "${tmp}.xz" "$LIB_DIR/${soname}.xz"
     chmod 644 "$LIB_DIR/${soname}.xz"
+    echo "$soname" >> "$BUNDLED_LIBS_FILE"
     rm -f "$tmp" "${tmp}.xz"
     echo "  $soname: $(ls -lh "$LIB_DIR/${soname}.xz" | awk '{print $5}')"
 }
@@ -200,6 +205,31 @@ tar --use-compress-program='xz -6 -T1' -cf /tmp/octave-runtime.tar.xz \
 cp /tmp/octave-runtime.tar.xz "$RUNTIME_DIR/octave.tar.xz"
 chmod 644 "$RUNTIME_DIR/octave.tar.xz"
 echo "  runtime: $(ls -lh "$RUNTIME_DIR/octave.tar.xz" | awk '{print $5}')"
+
+echo "=== Stage-verify (relocated prefix, clean environment) ==="
+# The build tree can satisfy libraries from the build box's own /lib64, which
+# masks a missing bundle entry (the libsz.so.2 class). Assemble the prefix
+# exactly as the installer would -- launcher, bundled lib64 libs, runtime
+# tarball -- at a fresh path, then run octave with an empty environment so
+# only the bundle's own RPATHs can resolve anything.
+VERIFY_PREFIX="$(mktemp -d /tmp/octave-verify.XXXXXX)"
+trap 'rm -rf "$VERIFY_PREFIX"' EXIT
+mkdir -p "$VERIFY_PREFIX/bin" "$VERIFY_PREFIX/lib64"
+xz -dc "$BIN_DIR/octave.xz" > "$VERIFY_PREFIX/bin/octave"
+chmod 755 "$VERIFY_PREFIX/bin/octave"
+while IFS= read -r soname; do
+    xz -dc "$LIB_DIR/${soname}.xz" > "$VERIFY_PREFIX/lib64/$soname"
+    chmod 644 "$VERIFY_PREFIX/lib64/$soname"
+done < "$BUNDLED_LIBS_FILE"
+tar -xf "$RUNTIME_DIR/octave.tar.xz" -C "$VERIFY_PREFIX"
+verify_out="$(env -i PATH=/usr/bin:/bin HOME="$VERIFY_PREFIX" \
+    "$VERIFY_PREFIX/bin/octave" --no-gui --eval 'disp(1+1)' 2>&1)" \
+    || { echo "ERROR: staged octave failed to run:" >&2; printf '%s\n' "$verify_out" >&2; exit 1; }
+case "$verify_out" in
+    *2*) : ;;
+    *) echo "ERROR: staged octave did not evaluate 1+1:" >&2; printf '%s\n' "$verify_out" >&2; exit 1 ;;
+esac
+echo "  staged octave evaluated 1+1 = 2 from $VERIFY_PREFIX"
 
 echo ""
 echo "=== Done. Run next steps: ==="
