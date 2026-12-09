@@ -20602,3 +20602,5 @@
 2026-12-09T17:18:23Z	build:shell	17	PASS	build-shell
 2026-12-09T17:19:16Z	test:total	43	PASS	flags=--fast skipped=1
 2026-12-09T17:19:22Z	phase9-fast-suite	43.4	PASS	unsandboxed Tier 1 green
+2026-12-09T17:29:08Z	test:total	468	PASS	flags=--container-only skipped=0
+2026-12-09T17:29:11Z	final-verification	468	PASS	Tier 3 container-only green; smoke 337 OK unsandboxed
