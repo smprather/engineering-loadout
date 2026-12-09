@@ -76,7 +76,7 @@ done < <(git ls-files --others --exclude-standard --directory)
 staged_strip_candidates=$(
     git diff --cached --name-only --diff-filter=ACM |
         grep -E '(^|/)([^/]+)$' |
-        grep -E '\.(gz|so|tar|tgz|tbz2|txz|tar\.bz2|tar\.gz|tar\.xz)$|(^|/)(bin|lib64|grammars|parser)/' || true
+        grep -E '\.(gz|so|tar|tgz|tbz2|txz|xz|tar\.bz2|tar\.gz|tar\.xz)$|(^|/)(bin|lib64|grammars|parser)/' || true
 )
 
 if [[ -n "$staged_strip_candidates" ]]; then
@@ -98,19 +98,18 @@ if [[ -n "$staged_strip_candidates" ]]; then
         else
             "$script_dir/build/strip-all-elf-binaries"
         fi
-        # Re-stage candidate files, converted tar.bz2 names, removals, and updated manifests
+        # Re-stage candidate files, converted tar.xz names, removals, and updated manifests
         # without sweeping unrelated untracked files into the commit.
         git add -u
         while IFS= read -r candidate; do
             [[ -z "$candidate" ]] && continue
             [[ -e "$candidate" ]] && git add -- "$candidate"
             case "$candidate" in
-            *.tar.gz) converted="${candidate%.tar.gz}.tar.bz2" ;;
-            *.tgz) converted="${candidate%.tgz}.tar.bz2" ;;
-            *.tar.xz) converted="${candidate%.tar.xz}.tar.bz2" ;;
-            *.txz) converted="${candidate%.txz}.tar.bz2" ;;
-            *.tbz2) converted="${candidate%.tbz2}.tar.bz2" ;;
-            *.tar) converted="${candidate%.tar}.tar.bz2" ;;
+            *.tar.gz) converted="${candidate%.tar.gz}.tar.xz" ;;
+            *.tgz) converted="${candidate%.tgz}.tar.xz" ;;
+            *.tar.bz2) converted="${candidate%.tar.bz2}.tar.xz" ;;
+            *.tbz2) converted="${candidate%.tbz2}.tar.xz" ;;
+            *.tar) converted="${candidate%.tar}.tar.xz" ;;
             *) converted="" ;;
             esac
             [[ -n "$converted" && -e "$converted" ]] && git add -- "$converted"

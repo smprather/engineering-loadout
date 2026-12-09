@@ -8,7 +8,7 @@ nor present on a stock EL8 host, invisible on the build box because the box
 had its own copy. libatomic.so.1 (node, twice), libcups.so.2 (marktext),
 libfontenc.so.1 (Xephyr), libjpeg.so.62 (xschem) all went out that way.
 
-This walks EVERY ELF the payload ships -- bin/ and lib64/ bz2 blobs, every
+This walks EVERY ELF the payload ships -- bin/ and lib64/ xz blobs, every
 runtime archive (chunked ones included), the portable-python archive and the
 Tree-sitter parsers -- without extracting anything to disk, and classifies
 each NEEDED soname:
@@ -40,10 +40,10 @@ Usage: tests/needed-closure                  (the gate)
        tests/needed-closure --refresh-el8-sonames
 """
 
-import bz2
 import concurrent.futures
 import glob
 import json
+import lzma
 import os
 import posixpath
 import struct
@@ -199,8 +199,8 @@ def scan_artifact(logical, sources):
     stream = _Chain(sources)
     out = []
     try:
-        if logical.endswith(".tar.bz2"):
-            with tarfile.open(fileobj=bz2.BZ2File(stream), mode="r|") as tf:
+        if logical.endswith(".tar.xz"):
+            with tarfile.open(fileobj=lzma.LZMAFile(stream), mode="r|") as tf:
                 for member in tf:
                     if member.issym():
                         out.append((f"{rel_base}:{member.name}", os.path.basename(member.name), None))
@@ -212,8 +212,8 @@ def scan_artifact(logical, sources):
                     info = elf_dynamic(data)
                     if info is not None:
                         out.append((f"{rel_base}:{member.name}", info[0], info[1]))
-        elif logical.endswith(".bz2"):
-            info = elf_dynamic(bz2.BZ2File(stream).read())
+        elif logical.endswith(".xz"):
+            info = elf_dynamic(lzma.LZMAFile(stream).read())
             if info is not None:
                 out.append((rel_base, info[0], info[1]))
     except (OSError, EOFError, tarfile.TarError) as exc:
@@ -227,9 +227,9 @@ def payload_artifacts():
     paths = []
     for sub in ("bin", "lib64", "runtime"):
         paths += glob.glob(os.path.join(PLATFORM_DIR, sub, "*"))
-    paths += glob.glob(os.path.join(PLATFORM_DIR, "portable-python-*.tar.bz2*"))
-    paths += glob.glob(os.path.join(REPO, "payload", "treesitter", "prebuilt", "*", "parser", "*.so.bz2"))
-    return {k: v for k, v in _logical(p for p in paths if os.path.isfile(p)).items() if ".bz2" in k}
+    paths += glob.glob(os.path.join(PLATFORM_DIR, "portable-python-*.tar.xz*"))
+    paths += glob.glob(os.path.join(REPO, "payload", "treesitter", "prebuilt", "*", "parser", "*.so.xz"))
+    return {k: v for k, v in _logical(p for p in paths if os.path.isfile(p)).items() if ".xz" in k}
 
 
 def package_owners():
@@ -247,9 +247,9 @@ def package_owners():
         if entry.get("archive"):
             owners.setdefault(os.path.basename(entry["archive"]).split(".part-")[0], set()).add(name)
         for stem in entry.get("bins", []) or []:
-            owners.setdefault(f"bin/{stem}.bz2", set()).add(name)
+            owners.setdefault(f"bin/{stem}.xz", set()).add(name)
         for stem in entry.get("libs", []) or []:
-            owners.setdefault(f"lib64/{stem}.bz2", set()).add(name)
+            owners.setdefault(f"lib64/{stem}.xz", set()).add(name)
     return owners, disabled, depends
 
 
@@ -315,7 +315,7 @@ def who(sonames):
         prov = {
             p
             for rel, sn, _nd in elfs
-            if so in (sn, os.path.basename(rel.split(":")[-1]).removesuffix(".bz2"))
+            if so in (sn, os.path.basename(rel.split(":")[-1]).removesuffix(".xz"))
             for p in (owners_of(rel, owners) or {"(unclaimed)"})
         }
         print(f"{so}: this host {'has' if so in host else 'LACKS'} it")
@@ -332,7 +332,7 @@ def main():
     owners, disabled, depends = package_owners()
     providers = {}  # soname -> [artifact rel]
     for rel, soname, _needed in elfs:
-        for name in {os.path.basename(rel.split(":")[-1]).removesuffix(".bz2"), soname}:
+        for name in {os.path.basename(rel.split(":")[-1]).removesuffix(".xz"), soname}:
             if name:
                 providers.setdefault(name, []).append(rel)
     # A NEEDED entry can be a path relative to the referencing object's own

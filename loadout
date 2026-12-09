@@ -10,7 +10,7 @@
 #      trusted ONLY when <repo>/.loadout-bootstrap/.complete names the
 #      current payload archive -- an interrupted extraction or a cache
 #      from an older archive/minor is re-extracted
-#   4. Decompress payload/<platform>/portable-python-*.tar.bz2 into a temp
+#   4. Decompress payload/<platform>/portable-python-*.tar.xz into a temp
 #      dir beside the cache, check the interpreter runs, stamp it, then move
 #      it into place (cold bootstrap; never a half-written cache)
 # A config.toml `dest_dir` root is not probed: reading TOML needs Python.
@@ -19,8 +19,9 @@
 # $HOME, so a fresh extraction of the GitHub release tarball boots
 # without polluting the user's home directory.
 #
-# Decompression requirements: bzip2 and tar in PATH. Both are part of
-# every supported base system (RHEL/Alma/CentOS 7/8/9, Suse, WSL).
+# Decompression requirements: xz and tar in PATH. Both are part of every
+# supported base system (RHEL/Alma/CentOS 7/8/9, Suse, WSL) -- xz ships on
+# stock EL8 while bzip2 does not.
 #
 # Python 3.6 is no longer required. See AGENTS.md "Python bootstrap".
 
@@ -46,7 +47,7 @@ if [ -n "$home" ]; then
     done
 fi
 
-archive=$(ls "$repo_dir"/payload/*/portable-python-*.tar.bz2 2>/dev/null | head -1)
+archive=$(ls "$repo_dir"/payload/*/portable-python-*.tar.xz 2>/dev/null | head -1)
 archive_name=${archive##*/}
 
 # 3. Warm bootstrap cache, only when stamped for the current archive.
@@ -61,14 +62,14 @@ if [ -z "$archive" ]; then
     echo "Expected one of:" >&2
     echo "  ${XDG_DATA_HOME:-${home:-~}/.local/share}/loadout/bin/python3.15   (installed via 'loadout install portable-python')" >&2
     echo "  $boot_dir/bin/python3.15       (warm bootstrap cache)" >&2
-    echo "  $repo_dir/payload/<platform>/portable-python-*.tar.bz2  (release tarball)" >&2
+    echo "  $repo_dir/payload/<platform>/portable-python-*.tar.xz  (release tarball)" >&2
     exit 1
 fi
 
-archive_root=${archive_name%.tar.bz2}
+archive_root=${archive_name%.tar.xz}
 
-if ! command -v bzip2 >/dev/null 2>&1; then
-    echo "loadout: bzip2 not found; cannot decompress $archive" >&2
+if ! command -v xz >/dev/null 2>&1; then
+    echo "loadout: xz not found; cannot decompress $archive" >&2
     exit 1
 fi
 if ! command -v tar >/dev/null 2>&1; then
@@ -200,11 +201,11 @@ mkdir -p "$tmp"
 # directly. The archive's install.sh is intentionally NOT executed --
 # we use the python interpreter in-place; loadout_main.py later installs
 # the real copy via the install_portable_python phase. POSIX sh has no
-# pipefail, so bzip2's status is checked through a marker file.
-{ bzip2 -dc "$archive" || echo fail >"$tmp/.bzip2-failed"; } \
+# pipefail, so xz's status is checked through a marker file.
+{ xz -dc "$archive" || echo fail >"$tmp/.xz-failed"; } \
     | tar xf - -C "$tmp" --strip-components=2 "$archive_root/local"
-if [ -e "$tmp/.bzip2-failed" ]; then
-    echo "loadout: bzip2 failed decompressing $archive" >&2
+if [ -e "$tmp/.xz-failed" ]; then
+    echo "loadout: xz failed decompressing $archive" >&2
     exit 1
 fi
 if ! "$tmp/bin/python3.15" -c 'import sys' >/dev/null 2>&1; then

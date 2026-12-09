@@ -11,7 +11,7 @@
 /hooks                          export-ignore
 
 # Build and maintenance scripts (payload/ ships; build tooling does not).
-# update, release, strip-all-elf-binaries, scan-for-malware, split-bz2,
+# update, release, strip-all-elf-binaries, scan-for-malware, split-payload,
 # dev-onboard and export all live under build/ now, so this one line covers
 # them -- they used to need an entry each, at the cost of cluttering the repo
 # root that GitHub shows first.

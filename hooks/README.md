@@ -22,7 +22,7 @@ the paths it means, so untracked files stay out of the commit.
 2. **Strip ELF payloads.** When staged paths look like binaries or archives
    (`bin/`, `lib64/`, `parser/`, `*.so`, tarballs), runs
    `build/strip-all-elf-binaries` with the bundled interpreter on `PATH` and
-   re-stages the candidates, converted `.tar.bz2` names and `.strip-manifest`.
+   re-stages the candidates, converted `.tar.xz` names and `.strip-manifest`.
 3. **Python syntax + format.** Staged Python files (`.py` and extensionless
    files with a python shebang, excluding `installer_vendor/`) are compiled
    with the bundled interpreter (the label shows its real version; the error

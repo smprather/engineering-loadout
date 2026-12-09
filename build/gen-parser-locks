@@ -5,7 +5,7 @@ hashes into assurance/treesitter-parser-locks.json.
 Grammars are already commit-pinned by the vendored nvim-treesitter parsers.lua
 (each language's install_info.url + install_info.revision); build_parsers builds
 at those revisions. This distills, per language: the grammar repo URL, the
-pinned commit, and the SHA-256 of the shipped prebuilt parser (<lang>.so.bz2 as
+pinned commit, and the SHA-256 of the shipped prebuilt parser (<lang>.so.xz as
 stored, per TS platform). The ledger then ties 'which upstream grammar commit'
 -> 'which shipped bytes', made tamper-evident by the signed release tag.
 
@@ -69,7 +69,7 @@ def _build_lock():
         artifacts = {}
         for pdir in parser_dirs:
             plat = os.path.basename(os.path.dirname(pdir))
-            so = os.path.join(pdir, lang + ".so.bz2")
+            so = os.path.join(pdir, lang + ".so.xz")
             if os.path.isfile(so):
                 artifacts[plat] = _sha256(so)
         parsers[lang] = {
@@ -80,7 +80,7 @@ def _build_lock():
     return {
         "_note": (
             "grammar url+revision from the vendored nvim-treesitter parsers.lua; "
-            "artifacts[platform] = sha256 of the shipped <lang>.so.bz2 as stored"
+            "artifacts[platform] = sha256 of the shipped <lang>.so.xz as stored"
         ),
         "parsers": parsers,
     }

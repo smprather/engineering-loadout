@@ -2,7 +2,7 @@
 """
 content-verify -- unit test for install-time content verification.
 
-Confirms that _Bz2Store.resolve() refuses a payload whose bytes do not match
+Confirms that _ArchiveStore.resolve() refuses a payload whose bytes do not match
 the committed .content-manifest, accepts one that does, and honours the
 verification-disabled switch. Uses a synthetic repo + manifest (no real
 payload touched). Runs under the bundled Python 3.14.
@@ -104,7 +104,7 @@ def main():
         # 5. resolve() enforces on the real chokepoint (restore the good blob)
         with open(blob, "wb") as fh:
             fh.write(b"not-really-bz2-but-fine-for-hashing")
-        store = m._Bz2Store()
+        store = m._ArchiveStore()
         resolve_ok = store.resolve(blob) == blob
         check("resolve() returns a verified file unchanged", resolve_ok)
         with open(blob, "ab") as fh:
@@ -179,7 +179,7 @@ def _manifest_then_tamper(m, repo, files):
 
 def test_every_payload_phase_verifies(m):
     """Every phase that installs payload bytes must hash them first -- not only
-    the bz2 artifacts that go through _Bz2Store.resolve()."""
+    the archive artifacts that go through _ArchiveStore.resolve()."""
     print("-- every payload phase verifies its sources")
     with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as home:
         plat = m.prebuilt_exact_platform_ids()[0]
@@ -193,7 +193,7 @@ def test_every_payload_phase_verifies(m):
         _write(query, b"; q")
         wheel = os.path.join(pdir, "wheels", "faketool-1.0-py3-none-any.whl")
         _write(wheel, b"PK-not-really")
-        archive = os.path.join(pdir, "portable-python-3.15.0-test.tar.bz2")
+        archive = os.path.join(pdir, "portable-python-3.15.0-test.tar.xz")
         _write(archive, b"BZh-not-really")
         _manifest_then_tamper(m, repo, [typelib, parser, query, wheel, archive])
 

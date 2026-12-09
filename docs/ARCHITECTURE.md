@@ -262,13 +262,13 @@ binaries being installed.
 
 **Atomic writes:** Every installed file is replaced by an inode swap -- a temp file
 in the same directory, then `os.rename`/`os.replace` -- never truncated in place.
-bz2 artifacts use `write_bz2_atomic`; runtime archives are extracted into a
+xz artifacts use `write_archive_atomic`; runtime archives are extracted into a
 dot-hidden `.loadout-stage.*` dir inside the destination and moved into place
 entry by entry (`extract_tar_replacing`); Tree-sitter parsers, typelibs and the
-nvim-qt shim use `_copy_atomic`/`write_bz2_atomic`. A running process that has a
+nvim-qt shim use `_copy_atomic`/`write_archive_atomic`. A running process that has a
 library mmap'd keeps the old inode (no SIGBUS, no mixed pages), and a running
 executable is replaced without ETXTBSY. Rejoined chunked archives are deleted as
-soon as extraction ends, failed or not (`_Bz2Store.release`), not held until exit; chunked
+soon as extraction ends, failed or not (`_ArchiveStore.release`), not held until exit; chunked
 font zips are read in place from their parts (`_PartsReader`) and never
 rejoined.
 

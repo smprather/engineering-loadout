@@ -19,7 +19,7 @@
 #
 # The archive is large (~360 MB extracted); this script pre-splits it into
 # rust.tar.bz2.part-NNN so no committed file trips GitHub's 50 MB warning. The
-# installer's runtime loop rejoins the chunks via _bz2.resolve(). Because the
+# installer's runtime loop rejoins the chunks via _archive.resolve(). Because the
 # chunks live under payload/, "rust.tar.bz2" is added to
 # strip-all-elf-binaries' NOSTRIP list so the strip pass never re-tars and
 # strips the rustc/LLVM shared objects (which would corrupt the compiler).

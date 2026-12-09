@@ -157,7 +157,6 @@ def _show_cursor():
 
 
 import atexit
-import bz2
 import contextlib
 import datetime
 import errno
@@ -169,6 +168,7 @@ import grp
 import hashlib
 import io
 import json
+import lzma
 import pwd
 import types
 
@@ -287,8 +287,8 @@ def _load_tool_registry(repo_dir):
                      resolver.
       recommends   -- list of soft-dependency package names. Reserved for the
                      resolver.
-      bins         -- bin/*.bz2 stems exclusively owned by this entry.
-      libs         -- lib64/*.bz2 stems exclusively owned by this entry.
+      bins         -- bin/*.xz stems exclusively owned by this entry.
+      libs         -- lib64/*.xz stems exclusively owned by this entry.
                      Omit or leave empty for libs shared by multiple tools.
       typelibs     -- typelibs/*.typelib files documented as required.
       wheels       -- Python wheel basenames bundled offline.
@@ -1184,17 +1184,17 @@ def _find_tool(*candidates):
     return None
 
 
-def _bz2_matches_dest(bz2_file, dest_file):
-    """True iff decompressed bz2_file is byte-identical to dest_file.
+def _archive_matches_dest(archive_file, dest_file):
+    """True iff decompressed archive_file is byte-identical to dest_file.
 
-    Used to skip deferred-binary install when the bundled bz2 matches what's
-    already on disk (avoids spawning the pending-ops daemon for a no-op).
-    Returns False on any I/O error rather than raising.
+    Used to skip deferred-binary install when the bundled archive matches
+    what's already on disk (avoids spawning the pending-ops daemon for a
+    no-op). Returns False on any I/O error rather than raising.
     """
     if not os.path.isfile(dest_file):
         return False
     try:
-        with bz2.open(bz2_file, "rb") as src, open(dest_file, "rb") as dst:
+        with lzma.open(archive_file, "rb") as src, open(dest_file, "rb") as dst:
             while True:
                 a = src.read(64 * 1024)
                 b = dst.read(64 * 1024)
@@ -1202,14 +1202,14 @@ def _bz2_matches_dest(bz2_file, dest_file):
                     return False
                 if not a:
                     return True
-    except OSError, EOFError:
+    except OSError, EOFError, lzma.LZMAError:
         return False
 
 
 # --- install stamps (ROB-6) --------------------------------------------------
 # A no-op `install @shared --dest-dir` over a tree it had just installed took
 # 207 s (2026-10-28; the fresh install took 202 s): every runtime archive was
-# re-extracted, every bin/lib bz2 decompressed just to compare it with the
+# re-extracted, every bin/lib archive decompressed just to compare it with the
 # installed copy, and the plugin stash re-extracted. A step that placed files
 # now leaves a stamp, and a later install whose stamp still matches skips it.
 #
@@ -1259,7 +1259,7 @@ class _InstallStamps:
     touched them since.
 
     files.json maps each single installed file (bins, libs, parsers, fonts) to
-    a digest of its source (the bz2's sha256; for a font, the zip's plus the
+    a digest of its source (the archive's sha256; for a font, the zip's plus the
     member name) and the dest's _file_state() right after it was written. <group>/<name>.json
     covers one multi-file step (a runtime archive, the plugin stash): a
     _stamp_key() plus every placed entry's state once the step finished
@@ -1363,21 +1363,21 @@ class _InstallStamps:
             self._store(self._step_path(group, name), {"key": key, "tree": state})
 
 
-def _dest_current(bz2_src, dest_file, stamps):
-    """True iff dest_file already holds bz2_src's decompressed bytes. A stamp
+def _dest_current(archive_src, dest_file, stamps):
+    """True iff dest_file already holds archive_src's decompressed bytes. A stamp
     answers without decompressing; a miss falls back to the byte compare and,
     on a match, seeds the stamp for next time."""
-    digest = _sha256_file(bz2_src)
+    digest = _sha256_file(archive_src)
     if stamps.file_current(dest_file, digest):
         return True
-    if _bz2_matches_dest(bz2_src, dest_file):
+    if _archive_matches_dest(archive_src, dest_file):
         stamps.record_file(dest_file, digest)
         return True
     return False
 
 
-def write_bz2_atomic(bz2_file, dest_file, mode):
-    """Decompress bz2_file into dest_file via an atomic rename.
+def write_archive_atomic(archive_file, dest_file, mode):
+    """Decompress archive_file into dest_file via an atomic rename.
 
     Writing through a temp file in the same directory means the rename is
     always on the same filesystem (no EXDEV) and the running process keeps
@@ -1385,9 +1385,9 @@ def write_bz2_atomic(bz2_file, dest_file, mode):
     shared libraries.
     """
     dest_dir = os.path.dirname(dest_file)
-    fd, tmp_path = tempfile.mkstemp(dir=dest_dir, prefix=".bz2tmp.")
+    fd, tmp_path = tempfile.mkstemp(dir=dest_dir, prefix=".archive-tmp.")
     try:
-        with os.fdopen(fd, "wb") as tmp_fh, bz2.open(bz2_file, "rb") as src_fh:
+        with os.fdopen(fd, "wb") as tmp_fh, lzma.open(archive_file, "rb") as src_fh:
             shutil.copyfileobj(src_fh, tmp_fh)
         os.chmod(tmp_path, mode)
         os.rename(tmp_path, dest_file)
@@ -1402,7 +1402,7 @@ def write_bz2_atomic(bz2_file, dest_file, mode):
 
 def _write_stream_atomic(fileobj, dest, mode):
     """Write fileobj's bytes to dest by inode swap: a same-directory temp file,
-    then os.replace. The write_bz2_atomic rule for every installed file: a
+    then os.replace. The write_archive_atomic rule for every installed file: a
     process holding the old file mmap'd keeps the old inode (no SIGBUS, no
     mixed pages), and a running executable is replaced without ETXTBSY. A
     directory in the way is removed first."""
@@ -1592,8 +1592,8 @@ class _PartsReader(io.RawIOBase):
         super().close()
 
 
-class _Bz2Store:
-    """Transparent split-bz2 resolver and directory scanner.
+class _ArchiveStore:
+    """Transparent split-archive resolver and directory scanner.
 
     Tracks temp files created when rejoining split parts and removes them
     on process exit.
@@ -1604,7 +1604,7 @@ class _Bz2Store:
         atexit.register(self._cleanup)
 
     def resolve(self, path):
-        """Return real filesystem path for logical bz2 path.
+        """Return real filesystem path for logical archive path.
 
         Returns *path* directly when it exists as a plain file.
         When *path* does not exist but ``path + ".part-000"`` does, rejoins
@@ -1678,18 +1678,18 @@ class _Bz2Store:
                 pass
 
     def find(self, dir_path):
-        """Return sorted list of logical .bz2 paths in *dir_path*.
+        """Return sorted list of logical .xz paths in *dir_path*.
 
-        Includes both real .bz2 files and virtual .bz2 paths synthesised from
-        ``.bz2.part-000`` sentinels.  Deduplicates when both exist (real wins).
+        Includes both real .xz files and virtual .xz paths synthesised from
+        ``.xz.part-000`` sentinels.  Deduplicates when both exist (real wins).
         """
         seen = set()
         results = []
         for name in sorted(os.listdir(dir_path)):
-            if name.endswith(".bz2") and ".part-" not in name:
+            if name.endswith(".xz") and ".part-" not in name:
                 results.append(os.path.join(dir_path, name))
                 seen.add(name)
-            elif name.endswith(".bz2.part-000"):
+            elif name.endswith(".xz.part-000"):
                 base = name[: -len(".part-000")]
                 if base not in seen:
                     results.append(os.path.join(dir_path, base))
@@ -1704,7 +1704,7 @@ class _Bz2Store:
                 pass
 
 
-_bz2 = _Bz2Store()
+_archive = _ArchiveStore()
 
 
 def _prepare_wheels_dir(wheels_dir):
@@ -2890,23 +2890,23 @@ def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
         return
 
     # Decompress staged files outside the lock (potentially slow I/O).
-    # Record the compressed source .bz2 hash at staging time so a later run can
-    # tell that an old pending entry's payload went stale (source changed or
+    # Record the compressed source archive hash at staging time so a later run
+    # can tell that an old pending entry's payload went stale (source changed or
     # vanished) and prune it, rather than letting the daemon apply an outdated
     # binary.
-    staged_map = {}  # name -> (staged_path, bz2_path, src_bz2_sha256)
+    staged_map = {}  # name -> (staged_path, archive_path, src_archive_sha256)
     for name in sorted(blocked_binaries):
-        bz2_path = os.path.join(bin_dir, name + ".bz2")
-        if not os.path.isfile(bz2_path):
+        archive_path = os.path.join(bin_dir, name + ".xz")
+        if not os.path.isfile(archive_path):
             continue
         staged = os.path.join(files_dir, name)
         try:
-            write_bz2_atomic(bz2_path, staged, 0o755)
+            write_archive_atomic(archive_path, staged, 0o755)
         except OSError as exc:
             warn(f"could not stage {name}: {exc}")
             continue
         try:
-            src_sha = _sha256_file(bz2_path)
+            src_sha = _sha256_file(archive_path)
         except OSError as exc:
             warn(f"could not hash staged source for {name}: {exc}")
             try:
@@ -2914,7 +2914,7 @@ def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
             except OSError:
                 pass
             continue
-        staged_map[name] = (staged, bz2_path, src_sha)
+        staged_map[name] = (staged, archive_path, src_sha)
         print(f"  staged pending op: {staged} -> {os.path.join(dest_bin_dir, name)}")
 
     if not staged_map:
@@ -2922,10 +2922,10 @@ def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
 
     # Merge into pending.json under lock; new entry supersedes old by dest path.
     # Prune stale entries first: an install_binary entry whose staged file or
-    # recorded source .bz2 has disappeared, or whose source .bz2 no longer
+    # recorded source archive has disappeared, or whose source archive no longer
     # hashes to what was staged, would otherwise let the daemon eventually
     # install an outdated build. Entries written by older installers (no
-    # src_bz2 field) are left untouched -- the daemon drops them itself when
+    # src_archive field) are left untouched -- the daemon drops them itself when
     # their staged file goes away.
     now = _now_utc_iso()
     with _pending_lock():
@@ -2933,14 +2933,16 @@ def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
         for dest, op in list(existing.items()):
             if op.get("type") != "install_binary":
                 continue
-            src_bz2 = op.get("src_bz2")
-            if not src_bz2:
+            # src_bz2 is the pre-xz field name: read it so an entry staged by an
+            # older installer is still pruned when its payload goes stale.
+            src_archive = op.get("src_archive") or op.get("src_bz2")
+            if not src_archive:
                 continue
             staged = op.get("staged", "")
-            stale = not os.path.isfile(staged) or not os.path.isfile(src_bz2)
+            stale = not os.path.isfile(staged) or not os.path.isfile(src_archive)
             if not stale:
                 try:
-                    stale = _sha256_file(src_bz2) != op.get("src_sha256")
+                    stale = _sha256_file(src_archive) != op.get("src_sha256")
                 except OSError:
                     stale = True
             if stale:
@@ -2951,14 +2953,14 @@ def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
                     except OSError:
                         pass
                 warn(f"pruned stale pending op for {os.path.basename(dest)} (payload changed)")
-        for name, (staged, bz2_path, src_sha) in staged_map.items():
+        for name, (staged, archive_path, src_sha) in staged_map.items():
             dest = os.path.join(dest_bin_dir, name)
             existing[dest] = {
                 "type": "install_binary",
                 "dest": dest,
                 "staged": staged,
                 "mode": 0o755,
-                "src_bz2": bz2_path,
+                "src_archive": archive_path,
                 "src_sha256": src_sha,
                 "block": {"type": "proc_exe_absent", "path": dest},
             }
@@ -3067,8 +3069,8 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
         return stem not in _registered_libs or stem in _allowed_libs
 
     bin_dir = os.path.join(src_dir, "bin")
-    _bin_bz2_files = []
-    _lib64_bz2_files = []
+    _bin_archive_files = []
+    _lib64_archive_files = []
     _bins_unchanged = 0
     _libs_unchanged = 0
     stamps = _InstallStamps(_local_root(home))
@@ -3079,18 +3081,20 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
         # the pending-ops daemon so the user never has to manually re-run the installer.
         # tmux: server/client must be same version; NFS atomic rename still leaves old
         #       server running with the old inode while new clients exec the new binary.
-        # bash: safe to replace live -- write_bz2_atomic uses os.rename (atomic inode swap),
+        # bash: safe to replace live -- write_archive_atomic uses os.rename (atomic inode swap),
         #       so the running shell keeps its old inode and new shells get the new binary.
         #       No bash->bash IPC, so no version-mismatch risk.
         _DEFERRED_BINARIES = {"tmux"}
 
-        _bin_bz2_files = sorted(f for f in _bz2.find(bin_dir) if _bin_selected(os.path.basename(f)[:-4]))
+        _bin_archive_files = sorted(
+            f for f in _archive.find(bin_dir) if _bin_selected(os.path.basename(f).removesuffix(".xz"))
+        )
 
         # Don't silently "succeed" when a selected package has no built artifact.
         # Only flag genuine bin packages: skip those whose bins come from a runtime
-        # archive (e.g. nodejs -> node.tar.bz2) and python-tools (uv launchers).
+        # archive (e.g. nodejs -> node.tar.xz) and python-tools (uv launchers).
         if selected_tools is not None:
-            _present_stems = {os.path.basename(f)[:-4] for f in _bz2.find(bin_dir)}
+            _present_stems = {os.path.basename(f).removesuffix(".xz") for f in _archive.find(bin_dir)}
             for _pname in sorted(selected_tools):
                 _e = _registry.get(_pname, {})
                 if _e.get("kind") != "bin" or _e.get("archive") or "uv_tool" in _e or "uv_tools" in _e:
@@ -3102,14 +3106,16 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
                             _pname, "/".join(_claimed[:3]) + ("..." if len(_claimed) > 3 else "")
                         )
                     )
-        _bp = _ItemProgress("Installing binaries", (os.path.basename(f[:-4]) for f in _bin_bz2_files))
+        _bp = _ItemProgress(
+            "Installing binaries", (os.path.basename(f).removesuffix(".xz") for f in _bin_archive_files)
+        )
 
-        for bz2_file in _bin_bz2_files:
-            dest_file = os.path.join(dest_bin_dir, os.path.basename(bz2_file[:-4]))
+        for archive_file in _bin_archive_files:
+            dest_file = os.path.join(dest_bin_dir, os.path.basename(archive_file).removesuffix(".xz"))
             name = os.path.basename(dest_file)
-            bz2_src = _bz2.resolve(bz2_file)
-            if bz2_src is None:
-                warn(f"skipping {name} -- bz2 or split parts missing at {bz2_file}")
+            archive_src = _archive.resolve(archive_file)
+            if archive_src is None:
+                warn(f"skipping {name} -- archive or split parts missing at {archive_file}")
                 continue
 
             _bp.step(name)
@@ -3117,10 +3123,10 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
             if name in _DEFERRED_BINARIES:
                 pids = _exes_by_path(dest_file)
                 if pids:
-                    # Only defer if the bundled bz2 actually differs from what's
+                    # Only defer if the bundled archive actually differs from what's
                     # already installed. Otherwise a no-op rerun would needlessly
                     # spawn a daemon + ask the user to restart their tmux server.
-                    if _dest_current(bz2_src, dest_file, stamps):
+                    if _dest_current(archive_src, dest_file, stamps):
                         print(f"  {name} already current, skipping")
                         _bp.advance()
                         continue
@@ -3135,10 +3141,10 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
                 # Not running from this path; attempt install normally and fall through.
 
             # Skip no-op installs: when dest already byte-identical to the bundled
-            # bz2, avoid the decompress + atomic-rename + chmod + fsync. Cuts disk
+            # archive, avoid the decompress + atomic-rename + chmod + fsync. Cuts disk
             # churn on re-runs (matters for restic/rsync delta noise downstream).
             # A stamp answers without decompressing (_dest_current).
-            if _dest_current(bz2_src, dest_file, stamps):
+            if _dest_current(archive_src, dest_file, stamps):
                 _bins_unchanged += 1
                 _vprint(f"  unchanged: {name}")
                 _bp.advance()
@@ -3146,7 +3152,7 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
 
             try:
                 require_writable_parent(dest_file, "pre-built binaries")
-                write_bz2_atomic(bz2_src, dest_file, 0o755)
+                write_archive_atomic(archive_src, dest_file, 0o755)
             except OSError as exc:
                 if exc.errno != errno.ETXTBSY:
                     _bp.stop()
@@ -3162,7 +3168,7 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
                 for _attempt in range(10):
                     time.sleep(1)
                     try:
-                        write_bz2_atomic(bz2_src, dest_file, 0o755)
+                        write_archive_atomic(archive_src, dest_file, 0o755)
                         replaced = True
                         break
                     except OSError as retry_exc:
@@ -3177,9 +3183,9 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
                     warn(f"could not replace {dest_file} after 10s: in use (PIDs: {pid_str})")
                     _bp.advance()
                     continue
-            stamps.record_file(dest_file, _sha256_file(bz2_src))
+            stamps.record_file(dest_file, _sha256_file(archive_src))
             if not _bp.active:
-                print(f"  bzip2: {bz2_file} -> {dest_file}")
+                print(f"  xz: {archive_file} -> {dest_file}")
             _bp.advance()
 
         _bp.stop()
@@ -3196,25 +3202,29 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
             if os.path.isfile(_glib_path):
                 os.remove(_glib_path)
                 print(f"  removed stale glibc lib: {_glib_path}")
-        _lib64_bz2_files = sorted(f for f in _bz2.find(lib64_dir) if _lib_selected(os.path.basename(f)[:-4]))
-        _lp = _ItemProgress("Installing libraries", (os.path.basename(f[:-4]) for f in _lib64_bz2_files))
-        for bz2_file in _lib64_bz2_files:
-            dest_file = os.path.join(dest_lib64_dir, os.path.basename(bz2_file[:-4]))
-            bz2_src = _bz2.resolve(bz2_file)
-            if bz2_src is None:
-                warn(f"skipping {os.path.basename(dest_file)} -- bz2 or split parts missing at {bz2_file}")
+        _lib64_archive_files = sorted(
+            f for f in _archive.find(lib64_dir) if _lib_selected(os.path.basename(f).removesuffix(".xz"))
+        )
+        _lp = _ItemProgress(
+            "Installing libraries", (os.path.basename(f).removesuffix(".xz") for f in _lib64_archive_files)
+        )
+        for archive_file in _lib64_archive_files:
+            dest_file = os.path.join(dest_lib64_dir, os.path.basename(archive_file).removesuffix(".xz"))
+            archive_src = _archive.resolve(archive_file)
+            if archive_src is None:
+                warn(f"skipping {os.path.basename(dest_file)} -- archive or split parts missing at {archive_file}")
                 continue
             _lp.step(os.path.basename(dest_file))
-            # Skip no-op installs: dest already byte-identical to bundled bz2.
-            if _dest_current(bz2_src, dest_file, stamps):
+            # Skip no-op installs: dest already byte-identical to bundled archive.
+            if _dest_current(archive_src, dest_file, stamps):
                 _libs_unchanged += 1
                 _vprint(f"  unchanged: {os.path.basename(dest_file)}")
                 _lp.advance()
                 continue
             require_writable_parent(dest_file, "pre-built libraries")
-            write_bz2_atomic(bz2_src, dest_file, 0o644)
-            stamps.record_file(dest_file, _sha256_file(bz2_src))
-            _vprint(f"  bzip2: {bz2_file} -> {dest_file}")
+            write_archive_atomic(archive_src, dest_file, 0o644)
+            stamps.record_file(dest_file, _sha256_file(archive_src))
+            _vprint(f"  xz: {archive_file} -> {dest_file}")
             _lp.advance()
         _lp.stop()
 
@@ -3227,10 +3237,10 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
     stamps.save()
     # Test-only dep capture: the ACTUAL bin/lib files this phase processed,
     # including unclaimed lib stems no package declares. See _record_install_deps.
-    _dep_capture_add(_bin_bz2_files + _lib64_bz2_files, repo_dir)
+    _dep_capture_add(_bin_archive_files + _lib64_archive_files, repo_dir)
 
-    _bin_count = len(_bin_bz2_files)
-    _lib_count = len(_lib64_bz2_files)
+    _bin_count = len(_bin_archive_files)
+    _lib_count = len(_lib64_archive_files)
     _unchanged_note = ""
     if _bins_unchanged or _libs_unchanged:
         _unchanged_note = f" ({_bins_unchanged} binaries + {_libs_unchanged} libraries already current, skipped)"
@@ -3244,7 +3254,7 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
         record_result("pre-built binaries", "FAIL", "in use: {}".format(", ".join(sorted(blocked_all))))
     # The binaries this run placed (written or already current), for the
     # end-of-install shared-library check.
-    installed_bins = {os.path.basename(f)[:-4] for f in _bin_bz2_files} - blocked_all
+    installed_bins = {os.path.basename(f).removesuffix(".xz") for f in _bin_archive_files} - blocked_all
     return blocked_deferred, blocked_failed, installed_bins
 
 
@@ -3265,15 +3275,15 @@ def install_portable_python(repo_dir, home, selected_tools=None):
         record_result("portable Python", "SKIP", "no matching platform")
         return
 
-    archives = sorted(f for f in os.listdir(src_dir) if f.startswith("portable-python-") and f.endswith(".tar.bz2"))
+    archives = sorted(f for f in os.listdir(src_dir) if f.startswith("portable-python-") and f.endswith(".tar.xz"))
     if not archives:
-        skipped(f"portable Python (no portable-python-*.tar.bz2 in {src_dir})", "")
+        skipped(f"portable Python (no portable-python-*.tar.xz in {src_dir})", "")
         record_result("portable Python", "SKIP", "no archive found")
         return
 
     # Through the store so the archive is hashed against the manifest before
     # anything extracts or runs it (its install.sh is executed below).
-    archive = _bz2.resolve(os.path.join(src_dir, archives[-1]))
+    archive = _archive.resolve(os.path.join(src_dir, archives[-1]))
     tmp_dir = tempfile.mkdtemp(prefix=".loadout-python-install.", dir=_tmp_root())
     try:
         print(f"  extracting {archive}...")
@@ -4587,7 +4597,7 @@ def font_zip_members(zip_src):
 
 def extract_font_zip(zip_src, user_fonts_dir, members=None, progress=None, stamps=None, zip_digest=None):
     """Extract the font members of `zip_src` (a path or a seekable file
-    object, e.g. _Bz2Store.open_logical()) flat into user_fonts_dir. With
+    object, e.g. _ArchiveStore.open_logical()) flat into user_fonts_dir. With
     `stamps` and the zip's `zip_digest`, a member whose installed copy is
     untouched since this installer wrote it is not decompressed again."""
     if progress is None:
@@ -4663,7 +4673,7 @@ def _bundled_font_names(repo_dir):
         return names
     logical = {os.path.join(fonts, n[: -len(".part-000")] if n.endswith(".part-000") else n) for n in entries}
     for path in sorted(p for p in logical if p.endswith(".zip")):
-        src = _bz2.open_logical(path)
+        src = _archive.open_logical(path)
         if src is None:
             continue
         try:
@@ -4857,7 +4867,7 @@ def install_fonts(repo_dir, home, selected_tools=None, registry=None, no_backup=
     ensure_dir(fonts_dir, "fonts")
 
     # Handles whole zips and chunked zips (.zip.part-000 sentinel). A chunked
-    # zip is read in place through _bz2.open_logical() -- never rejoined into
+    # zip is read in place through _archive.open_logical() -- never rejoined into
     # the temp root (the zips run to ~1 GB on what is often a tmpfs /tmp).
     # Each archive is verified once, when opened. Filter to the selected font
     # archives when a selection was given.
@@ -4878,12 +4888,12 @@ def install_fonts(repo_dir, home, selected_tools=None, registry=None, no_backup=
             seen_zips.add(zip_logical)
             if selected_zip_names is not None and os.path.basename(zip_logical) not in selected_zip_names:
                 continue
-            zip_src = _bz2.open_logical(zip_logical)
+            zip_src = _archive.open_logical(zip_logical)
             if zip_src is None:
                 continue
             # open_logical verified the sources, so these hashes are memoized.
             zip_digest = hashlib.sha256(
-                "".join(_sha256_file(p) for p in _bz2.sources(zip_logical)).encode()
+                "".join(_sha256_file(p) for p in _archive.sources(zip_logical)).encode()
             ).hexdigest()
             zip_jobs.append((zip_src, font_zip_members(zip_src), zip_digest))
 
@@ -5387,11 +5397,11 @@ def install_runtime_archives(repo_dir, home, selected_tools, registry):
     """Generic runtime archive installer driven by packages.json metadata.
 
     Handles packages where 'sentinel' + 'install_to' are set, following the
-    standard pattern: find runtime/<archive_name>.tar.bz2, extract to
+    standard pattern: find runtime/<archive_name>.tar.xz, extract to
     install_to, verify sentinel path.
 
     Optional fields per package entry:
-      archive_name: filename override (default: "<pkg_name>.tar.bz2")
+      archive_name: filename override (default: "<pkg_name>.tar.xz")
       remove_before_extract: str or list of paths (relative to install_to) to
                              remove before extracting (avoids stale files)
       chmod_sentinel: bool -- chmod 755 on sentinel file after extraction
@@ -5441,9 +5451,9 @@ def install_runtime_archives(repo_dir, home, selected_tools, registry):
 def _install_runtime_archive(pkg_name, entry, platform_dir, home, sentinel_rel, install_to_raw):
     """One package of install_runtime_archives: resolve, extract, relocate,
     check the sentinel, record the row. Returns its <prefix>/bin names."""
-    archive_name = entry.get("archive_name", f"{pkg_name}.tar.bz2")
+    archive_name = entry.get("archive_name", f"{pkg_name}.tar.xz")
     archive_logical = os.path.join(platform_dir, "runtime", archive_name)
-    sources = _bz2.sources(archive_logical)
+    sources = _archive.sources(archive_logical)
     if sources is None:
         hint = entry.get("missing_hint", "")
         skipped(
@@ -5462,7 +5472,7 @@ def _install_runtime_archive(pkg_name, entry, platform_dir, home, sentinel_rel, 
         _vprint(f"  unchanged: {pkg_name} runtime")
         return _prefix_bin_names(home, install_to, stamps.step_rels("runtime", pkg_name))
     stamps.forget_step("runtime", pkg_name)
-    archive = _bz2.resolve(archive_logical)
+    archive = _archive.resolve(archive_logical)
     # finally: a rejoined chunked archive is not kept until exit, even when
     # extraction fails and the phase moves on to the next archive.
     try:
@@ -5477,7 +5487,7 @@ def _install_runtime_archive(pkg_name, entry, platform_dir, home, sentinel_rel, 
 
         placed = pv_extract_tar(archive, install_to)
     finally:
-        _bz2.release(archive)
+        _archive.release(archive)
     bins = _prefix_bin_names(home, install_to, placed)
 
     if pkg_name == "pyright":
@@ -5776,7 +5786,7 @@ def install_python_modulefiles(repo_dir, home, selected_tools, registry):
 def _prefix_bin_names(home, root, rels):
     """Names of the entries in rels (relative to root) that sit directly in
     <prefix>/bin: a runtime archive's share of the end-of-install ldd check
-    (node from node.tar.bz2 is the libatomic.so.1 case)."""
+    (node from node.tar.xz is the libatomic.so.1 case)."""
     bin_dir = os.path.normpath(os.path.join(_local_root(home), "bin"))
     return {
         os.path.basename(rel) for rel in rels if os.path.dirname(os.path.normpath(os.path.join(root, rel))) == bin_dir
@@ -5800,12 +5810,12 @@ def install_vim_runtime(repo_dir, home, selected_tools=None, registry=None):
         skipped("Vim runtime (vim/gvim not selected)", "")
         record_result("Vim runtime", "SKIP", "vim/gvim not in selected tools")
         return
-    archive_name = _registry_archive_name(registry, "vim", "vim92.tar.bz2")
+    archive_name = _registry_archive_name(registry, "vim", "vim92.tar.xz")
     sources = None
     platform_dir = select_prebuilt_platform_dir(os.path.join(repo_dir, PAYLOAD_DIR))
     if platform_dir:
         archive_logical = os.path.join(platform_dir, "runtime", archive_name)
-        sources = _bz2.sources(archive_logical)
+        sources = _archive.sources(archive_logical)
     if sources is None:
         skipped(
             f"Vim runtime (no {archive_name} in payload/<platform>/runtime/)",
@@ -5824,7 +5834,7 @@ def install_vim_runtime(repo_dir, home, selected_tools=None, registry=None):
         _vprint("  unchanged: Vim runtime")
         return
     stamps.forget_step("runtime", "vim")
-    archive = _bz2.resolve(archive_logical)
+    archive = _archive.resolve(archive_logical)
     try:
         ensure_dir(vim_share_dir, "Vim runtime")
         remove_if_exists(runtime_dir)
@@ -5832,7 +5842,7 @@ def install_vim_runtime(repo_dir, home, selected_tools=None, registry=None):
 
         pv_extract_tar(archive, vim_share_dir)
     finally:
-        _bz2.release(archive)  # a rejoined chunked archive is not kept until exit
+        _archive.release(archive)  # a rejoined chunked archive is not kept until exit
 
     if os.path.isdir(runtime_dir):
         os.rename(runtime_dir, vim92_dir)
@@ -5850,7 +5860,7 @@ def install_vim_runtime(repo_dir, home, selected_tools=None, registry=None):
 def install_mate_terminal_runtime(repo_dir, home, selected_tools, registry=None):
     """Install the mate-terminal shanghai bundle.
 
-    Bundle (from `payload/<platform>/runtime/mate-terminal.tar.bz2`) contains:
+    Bundle (from `payload/<platform>/runtime/mate-terminal.tar.xz`) contains:
       bin/mate-terminal            POSIX-sh launcher (sets XDG_DATA_DIRS +
                                     GSETTINGS_BACKEND=keyfile, then execs the ELF)
       bin/mate-terminal.bin        the actual ELF, RPATH=$ORIGIN/../lib64
@@ -5862,17 +5872,17 @@ def install_mate_terminal_runtime(repo_dir, home, selected_tools, registry=None)
     to launch -- preferences persist to `~/.config/glib-2.0/settings/keyfile`.
 
     The two non-gui_libs NEEDED libs (libvte-2.91.so.0, libdconf.so.1) ship
-    separately as `lib64/*.bz2` payloads listed in the package entry.
+    separately as `lib64/*.xz` payloads listed in the package entry.
     """
     if selected_tools is not None and "mate-terminal" not in selected_tools:
         skipped("mate-terminal runtime (mate-terminal not selected)", "")
         record_result("mate-terminal runtime", "SKIP", "mate-terminal not in selected tools")
         return
-    archive_name = _registry_archive_name(registry, "mate-terminal", "mate-terminal.tar.bz2")
+    archive_name = _registry_archive_name(registry, "mate-terminal", "mate-terminal.tar.xz")
     archive = None
     platform_dir = select_prebuilt_platform_dir(os.path.join(repo_dir, PAYLOAD_DIR))
     if platform_dir:
-        archive = _bz2.resolve(os.path.join(platform_dir, "runtime", archive_name))
+        archive = _archive.resolve(os.path.join(platform_dir, "runtime", archive_name))
     if archive is None:
         skipped(
             f"mate-terminal runtime (no {archive_name} in payload/<platform>/runtime/)",
@@ -5896,7 +5906,7 @@ def install_mate_terminal_runtime(repo_dir, home, selected_tools, registry=None)
 
         placed = pv_extract_tar(archive, local_dir)
     finally:
-        _bz2.release(archive)  # a rejoined chunked archive is not kept until exit
+        _archive.release(archive)  # a rejoined chunked archive is not kept until exit
     bins = _prefix_bin_names(home, local_dir, placed)  # mate-terminal.bin, for the ldd check
 
     # Ensure launcher is executable.
@@ -5944,11 +5954,11 @@ def install_nvim_qt_runtime(repo_dir, home, selected_tools, registry=None):
         skipped("nvim-qt runtime (nvim-qt not selected)", "")
         record_result("nvim-qt runtime", "SKIP", "nvim-qt not in selected tools")
         return
-    archive_name = _registry_archive_name(registry, "nvim-qt", "nvim-qt-runtime.tar.bz2")
+    archive_name = _registry_archive_name(registry, "nvim-qt", "nvim-qt-runtime.tar.xz")
     archive = None
     platform_dir = select_prebuilt_platform_dir(os.path.join(repo_dir, PAYLOAD_DIR))
     if platform_dir:
-        archive = _bz2.resolve(os.path.join(platform_dir, "runtime", archive_name))
+        archive = _archive.resolve(os.path.join(platform_dir, "runtime", archive_name))
     if archive is None:
         skipped(
             f"nvim-qt runtime (no {archive_name} in payload/<platform>/runtime/)",
@@ -5969,7 +5979,7 @@ def install_nvim_qt_runtime(repo_dir, home, selected_tools, registry=None):
 
         pv_extract_tar(archive, nvim_qt_share)
     finally:
-        _bz2.release(archive)  # a rejoined chunked archive is not kept until exit
+        _archive.release(archive)  # a rejoined chunked archive is not kept until exit
 
     shim_src = os.path.join(runtime_dir, "plugin", "nvim_gui_shim.vim")
     if not os.path.isfile(shim_src):
@@ -6019,27 +6029,27 @@ def install_treesitter_parsers(repo_dir, home, selected_tools=None):
     parser_files = [
         n
         for n in sorted(os.listdir(parser_src))
-        if os.path.isfile(os.path.join(parser_src, n)) and (n.endswith(".so.bz2") or n.endswith(".so"))
+        if os.path.isfile(os.path.join(parser_src, n)) and (n.endswith(".so.xz") or n.endswith(".so"))
     ]
     _p = _ItemProgress(
         "Tree-sitter parsers",
-        (n.replace(".so.bz2", "").replace(".so", "") for n in parser_files),
+        (n.replace(".so.xz", "").replace(".so", "") for n in parser_files),
     )
     stamps = _InstallStamps(_local_root(home))
     unchanged = 0
     for name in parser_files:
         src = os.path.join(parser_src, name)
-        _p.step(name.replace(".so.bz2", "").replace(".so", ""))
-        dest = os.path.join(parser_dest, name[:-4] if name.endswith(".so.bz2") else name)
+        _p.step(name.replace(".so.xz", "").replace(".so", ""))
+        dest = os.path.join(parser_dest, name.removesuffix(".xz") if name.endswith(".so.xz") else name)
         digest = _sha256_file(src)  # hashed once by _verify_tree above
         if stamps.file_current(dest, digest):
             unchanged += 1
-        elif name.endswith(".so.bz2"):
+        elif name.endswith(".so.xz"):
             require_writable_parent(dest, "Tree-sitter parsers")
             # Inode swap: a running nvim keeps its mmap of the old parser.
-            write_bz2_atomic(src, dest, 0o644)
+            write_archive_atomic(src, dest, 0o644)
             stamps.record_file(dest, digest)
-            _vprint(f"  bzip2: {src} -> {dest}")
+            _vprint(f"  xz: {src} -> {dest}")
         else:
             require_writable_parent(dest, "Tree-sitter parsers")
             _copy_atomic(src, dest, 0o644)
@@ -6230,7 +6240,7 @@ def install_nvim_plugin_stash(repo_dir, home, selected_tools=None):
         record_result("nvim plugin stash", "SKIP", "nvim-plugin-stash not in selected packages")
         return
     stash_logical = os.path.join(repo_dir, "envs", "nvim", "vendor", "plugins", "nvim-plugin-stash.tar.bz2")
-    sources = _bz2.sources(stash_logical)
+    sources = _archive.sources(stash_logical)
     if sources is None:
         skipped("nvim plugin stash (no stash archive in envs/nvim/vendor/plugins/)", "")
         record_result("nvim plugin stash", "SKIP", "no stash archive")
@@ -6246,7 +6256,7 @@ def install_nvim_plugin_stash(repo_dir, home, selected_tools=None):
         _vprint("  unchanged: nvim plugin stash")
         return
     stamps.forget_step("data", "nvim-plugin-stash")
-    archive = _bz2.resolve(stash_logical)
+    archive = _archive.resolve(stash_logical)
     require_writable_parent(dest, "nvim plugin stash")
     ensure_dir(os.path.dirname(dest), "nvim plugin stash")
     staging = dest + ".new"
@@ -6258,7 +6268,7 @@ def install_nvim_plugin_stash(repo_dir, home, selected_tools=None):
         remove_if_exists(dest)
         os.rename(staging, dest)
     finally:
-        _bz2.release(archive)
+        _archive.release(archive)
         remove_if_exists(staging)
 
     placed = [os.path.relpath(os.path.join(r, f), dest) for r, _dirs, files in os.walk(dest) for f in files]
@@ -8939,29 +8949,29 @@ def cmd_doctor(args, registry, repo_dir):
     print()
 
     # Bin/lib artifact check. doctor previously only validated runtime archives, so a
-    # registry entry whose bin/*.bz2 or lib64/*.bz2 was never built passed silently --
+    # registry entry whose bin/*.xz or lib64/*.xz was never built passed silently --
     # and --only <pkg> "succeeded" while installing nothing. Verify them here.
     def _artifact_present(sub, stem):
         if not platform_dir:
             return True  # can't verify without a platform dir; not this check's job
-        base = os.path.join(platform_dir, sub, stem + ".bz2")
+        base = os.path.join(platform_dir, sub, stem + ".xz")
         return os.path.exists(base) or os.path.exists(base + ".part-000")
 
     missing_artifacts = []
     for name in sorted(registry):
         entry = registry[name]
         kind = entry.get("kind")
-        # bins are bin/*.bz2 ONLY for bin-kind packages that are not python-tools
+        # bins are bin/*.xz ONLY for bin-kind packages that are not python-tools
         # (uv-created launchers) and do not unpack from a runtime archive (e.g.
-        # nodejs node/npm live inside node.tar.bz2, already checked above).
+        # nodejs node/npm live inside node.tar.xz, already checked above).
         if kind == "bin" and not entry.get("archive"):
             for b in entry.get("bins", []):
                 if not _artifact_present("bin", b):
-                    missing_artifacts.append((name, "bin/" + b + ".bz2"))
-        # libs are real lib64/*.bz2 artifacts regardless of kind.
+                    missing_artifacts.append((name, "bin/" + b + ".xz"))
+        # libs are real lib64/*.xz artifacts regardless of kind.
         for lib in entry.get("libs", []):
             if not _artifact_present("lib64", lib):
-                missing_artifacts.append((name, "lib64/" + lib + ".bz2"))
+                missing_artifacts.append((name, "lib64/" + lib + ".xz"))
     if missing_artifacts:
         bypkg = {}
         for n, art in missing_artifacts:
@@ -9019,7 +9029,7 @@ def cmd_doctor(args, registry, repo_dir):
         print(f"All env packages installable on {current_plat}.")
     print()
 
-    # Unregistered payload stems: bin/lib64 .bz2 files no package claims.
+    # Unregistered payload stems: bin/lib64 .xz files no package claims.
     # They install with EVERY selection (unregistered = always installed), so
     # a forgotten registry entry silently bloats all installs -- warn here.
     unregistered = []
@@ -9032,13 +9042,13 @@ def cmd_doctor(args, registry, repo_dir):
                 continue
             stems = set()
             for f in os.listdir(subdir):
-                if f.endswith(".bz2"):
-                    stems.add(f[: -len(".bz2")])
-                elif f.endswith(".bz2.part-000"):
-                    stems.add(f[: -len(".bz2.part-000")])
+                if f.endswith(".xz"):
+                    stems.add(f[: -len(".xz")])
+                elif f.endswith(".xz.part-000"):
+                    stems.add(f[: -len(".xz.part-000")])
             for stem in sorted(stems - registered):
                 if sub == "bin":
-                    unregistered.append(f"{sub}/{stem}.bz2")
+                    unregistered.append(f"{sub}/{stem}.xz")
     if unregistered:
         print(f"Unregistered bin payloads ({len(unregistered)}) -- installed with every selection:")
         for art in unregistered:
@@ -9144,16 +9154,16 @@ def _artifact_paths(entry, repo_dir, platform_dir):
         _add(os.path.join(repo_dir, resolved))
 
     if platform_dir:
-        # Count bin/*.bz2 whenever the file EXISTS, rather than only for
+        # Count bin/*.xz whenever the file EXISTS, rather than only for
         # archive-less packages the way doctor does. gtkwave has both: 16
-        # separate bin/*.bz2 AND an archive carrying only share/, so doctor's
+        # separate bin/*.xz AND an archive carrying only share/, so doctor's
         # carve-out silently dropped all 16 and reported gtkwave as 444 k.
         # Packages whose bins really do live inside the archive (nodejs) have no
-        # bin/*.bz2 to glob, so this cannot double-count them.
+        # bin/*.xz to glob, so this cannot double-count them.
         for b in entry.get("bins", []):
-            _add(os.path.join(platform_dir, "bin", b + ".bz2"))
+            _add(os.path.join(platform_dir, "bin", b + ".xz"))
         for lib in entry.get("libs", []):
-            _add(os.path.join(platform_dir, "lib64", lib + ".bz2"))
+            _add(os.path.join(platform_dir, "lib64", lib + ".xz"))
         for dist in entry.get("wheels", []):
             # Wheel filenames normalise '-' and '.' to '_'; try both spellings.
             _add(os.path.join(platform_dir, "wheels", dist + "-*.whl"))
@@ -9288,7 +9298,7 @@ _PART_SUFFIX_RE = re.compile(r"\.part-\d+$")
 def _load_installed_sizes(repo_dir):
     """Load payload/installed-sizes.json (path -> uncompressed bytes).
 
-    Precomputed by build/gen-installed-sizes because bzip2 carries no
+    Precomputed by build/gen-installed-sizes because xz carries no
     uncompressed length: learning it means decompressing, and doing that for
     ~3 GB on every install is not acceptable. Same reason DEB bakes
     Installed-Size and RPM bakes RPMTAG_SIZE at package time.
@@ -9418,7 +9428,7 @@ def cmd_install(args, registry, selected_tools, repo_dir, home):
 
     # Content verification: hash every payload archive against the committed,
     # signed .content-manifest before extracting it. Default-on; --no-verify
-    # escapes. Load the manifest here so _bz2.resolve() can enforce it.
+    # escapes. Load the manifest here so _archive.resolve() can enforce it.
     _VERIFY_CONTENT = not getattr(args, "no_verify", False)
     if _VERIFY_CONTENT:
         _load_content_manifest(repo_dir)
@@ -9554,7 +9564,7 @@ def cmd_install(args, registry, selected_tools, repo_dir, home):
     # Shared-library (ldd) check runs LAST, after every runtime archive has extracted.
     # Doing it in the binary phase warned falsely about libs a later runtime provides
     # (e.g. zsh's libzsh-5.9.so from the zsh runtime's lib/zsh/). Only this run's
-    # binaries -- payload bin/*.bz2 plus what runtime archives put in bin/ (node,
+    # binaries -- payload bin/*.xz plus what runtime archives put in bin/ (node,
     # whose libatomic.so.1 RUNPATH was lost twice) -- and as a step so a failure
     # is a row, not a traceback.
     run_install_step(

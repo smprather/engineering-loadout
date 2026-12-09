@@ -186,9 +186,9 @@ def _runtime_fixture(m, tmp, names_good_bad):
     os.makedirs(rt)
     registry = {}
     for name, good in names_good_bad:
-        archive = os.path.join(rt, f"{name}.tar.bz2")
+        archive = os.path.join(rt, f"{name}.tar.xz")
         if good:
-            with tarfile.open(archive, "w:bz2") as tf:
+            with tarfile.open(archive, "w:xz") as tf:
                 data = b"sentinel"
                 info = tarfile.TarInfo(f"share/{name}/sentinel")
                 info.size = len(data)
@@ -236,7 +236,7 @@ def test_vim_missing_sentinel_is_fail(m, tmp):
     os.makedirs(home)
     rt = os.path.join(repo, "payload", m.prebuilt_exact_platform_ids()[0], "runtime")
     os.makedirs(rt)
-    with tarfile.open(os.path.join(rt, "vim92.tar.bz2"), "w:bz2") as tf:
+    with tarfile.open(os.path.join(rt, "vim92.tar.xz"), "w:xz") as tf:
         info = tarfile.TarInfo("runtime/syntax/x.vim")
         info.size = 1
         tf.addfile(info, io.BytesIO(b"x"))
@@ -278,15 +278,15 @@ def test_ldd_only_checks_written_bins(m, tmp):
 
 
 def test_runtime_archives_report_placed_bins(m, tmp):
-    """A runtime archive's <prefix>/bin entries (node from node.tar.bz2) must
+    """A runtime archive's <prefix>/bin entries (node from node.tar.xz) must
     reach the end-of-install ldd check -- on the extract path and on the
     unchanged-stamp path, like prebuilt bins that are already current."""
     import io
     import tarfile
 
     repo, home, registry = _runtime_fixture(m, tmp, [("tool", True)])
-    archive = os.path.join(repo, "payload", m.prebuilt_exact_platform_ids()[0], "runtime", "tool.tar.bz2")
-    with tarfile.open(archive, "w:bz2") as tf:
+    archive = os.path.join(repo, "payload", m.prebuilt_exact_platform_ids()[0], "runtime", "tool.tar.xz")
+    with tarfile.open(archive, "w:xz") as tf:
         for name in ("share/tool/sentinel", "bin/tool", "lib/tool/helper"):
             info = tarfile.TarInfo(name)
             info.size = 1
@@ -323,8 +323,8 @@ def test_extract_refuses_non_directory_over_real_dir(m, tmp):
         fh.write("user data")
 
     for kind in ("file", "symlink"):
-        archive = os.path.join(tmp, f"clash-{kind}.tar.bz2")
-        with tarfile.open(archive, "w:bz2") as tf:
+        archive = os.path.join(tmp, f"clash-{kind}.tar.xz")
+        with tarfile.open(archive, "w:xz") as tf:
             info = tarfile.TarInfo("clash")
             if kind == "file":
                 info.size = 1
@@ -382,7 +382,7 @@ def test_failed_extract_releases_rejoined_archive(m, tmp):
     os.makedirs(home)
     rt = os.path.join(repo, "payload", m.prebuilt_exact_platform_ids()[0], "runtime")
     os.makedirs(rt)
-    for name in ("bad.tar.bz2", "vim92.tar.bz2", "mate-terminal.tar.bz2", "nvim-qt-runtime.tar.bz2"):
+    for name in ("bad.tar.xz", "vim92.tar.xz", "mate-terminal.tar.xz", "nvim-qt-runtime.tar.xz"):
         with open(os.path.join(rt, name + ".part-000"), "wb") as fh:
             fh.write(b"this is not a tar archive")
     registry = {"bad": {"kind": "bin", "platforms": ["linux"], "install_to": "~/.local", "sentinel": "bin/bad"}}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3.15
 
-import bz2
 import hashlib
+import lzma
 import os
 import shutil
 import stat
@@ -32,9 +32,9 @@ ARCHIVE_SUFFIXES = (
 # Archives whose ELF payloads must not be stripped (e.g. LLVM BOLT-optimized
 # binaries; the Rust toolchain's rustc_driver/LLVM shared objects, which carry
 # compiler-internal symbols that stripping would corrupt -- build-rust.sh
-# pre-chunks rust.tar.bz2 itself).
+# pre-chunks rust.tar.xz itself).
 # portable-python: BOLT-optimized, must never be stripped/repacked.
-# rust.tar.bz2: repacked rustup toolchain, kept verbatim.
+# rust.tar.xz: repacked rustup toolchain, kept verbatim.
 # python-3.*: python-build-standalone `install_only_stripped` archives -- the
 #   EL8 build script already stripped them; repacking here would churn the
 #   committed bytes for no gain.
@@ -42,7 +42,7 @@ ARCHIVE_SUFFIXES = (
 #   mirrors -- strip must not extract/repack it. Doing so renormalized it away from the
 #   released asset hash AND chunked it locally, so the installer (which verifies against
 #   the single-file hash in .content-manifest.fetched) then refused the chunks.
-NOSTRIP_ARCHIVE_PREFIXES = ("portable-python-", "rust.tar.bz2", "python-3.", "nvim-plugin-stash")
+NOSTRIP_ARCHIVE_PREFIXES = ("portable-python-", "rust.tar.xz", "python-3.", "nvim-plugin-stash")
 
 # Files larger than this are split into .part-NNN chunks so no single file
 # exceeds GitHub's 50 MB hard limit or the 40 MB soft recommendation.
@@ -103,14 +103,14 @@ def is_tar_path(path):
         return False
 
 
-def tar_bz2_path(path):
-    for suffix in (".tar.gz", ".tar.xz", ".tar.bz2"):
+def tar_xz_path(path):
+    for suffix in (".tar.gz", ".tar.bz2", ".tar.xz"):
         if path.endswith(suffix):
-            return path[: -len(suffix)] + ".tar.bz2"
+            return path[: -len(suffix)] + ".tar.xz"
     for suffix in (".tgz", ".tbz2", ".txz", ".tar"):
         if path.endswith(suffix):
-            return path[: -len(suffix)] + ".tar.bz2"
-    return path + ".tar.bz2"
+            return path[: -len(suffix)] + ".tar.xz"
+    return path + ".tar.xz"
 
 
 # Directories the walker must never descend into. `.git` is git plumbing;
@@ -184,8 +184,8 @@ class Manifest:
         tmp = tempfile.NamedTemporaryFile("w", delete=False, dir=self.repo_dir, prefix=".strip-manifest.")
         try:
             tmp.write("# strip manifest\n")
-            tmp.write("# sha256 entries skip unchanged stripped raw/bzip2 payloads\n")
-            tmp.write("# tar-meta entries skip unchanged processed tar.bz2 archives by size+mtime\n")
+            tmp.write("# sha256 entries skip unchanged stripped raw/xz payloads\n")
+            tmp.write("# tar-meta entries skip unchanged processed tar.xz archives by size+mtime\n")
             for key in sorted(self.entries):
                 if not os.path.exists(os.path.join(self.repo_dir, key)):
                     continue
@@ -257,66 +257,66 @@ def elf_has_zipfs_tail(path):
         return False
 
 
-def bzip2_write(src_path, dest_path):
+def xz_write(src_path, dest_path):
     with open(src_path, "rb") as src:
-        with bz2.open(dest_path, "wb", compresslevel=9) as dest:
+        with lzma.open(dest_path, "wb", preset=6) as dest:
             shutil.copyfileobj(src, dest)
 
 
-def process_bzip2(repo_dir, manifest, strip_bin, bz2_path, tmp_dir, dry_run, stats):
-    rel = repo_rel(repo_dir, bz2_path)
-    if manifest.sha_hit(rel, bz2_path):
-        print(f"manifest hit (already stripped): {bz2_path}")
+def process_archive(repo_dir, manifest, strip_bin, archive_path, tmp_dir, dry_run, stats):
+    rel = repo_rel(repo_dir, archive_path)
+    if manifest.sha_hit(rel, archive_path):
+        print(f"manifest hit (already stripped): {archive_path}")
         stats["skipped_manifest"] += 1
         return
 
     stats["processed"] += 1
-    payload = os.path.join(tmp_dir, os.path.basename(bz2_path[:-4]) + ".payload")
-    with bz2.open(bz2_path, "rb") as src, open(payload, "wb") as dest:
+    payload = os.path.join(tmp_dir, os.path.basename(archive_path).removesuffix(".xz") + ".payload")
+    with lzma.open(archive_path, "rb") as src, open(payload, "wb") as dest:
         shutil.copyfileobj(src, dest)
 
     if not is_elf_file(payload):
-        print(f"skip non-ELF bzip2 payload: {bz2_path}")
+        print(f"skip non-ELF archive payload: {archive_path}")
         stats["skipped_nonelf"] += 1
         os.unlink(payload)
-        manifest.record_sha(rel, bz2_path)
+        manifest.record_sha(rel, archive_path)
         return
 
     if elf_has_rpath(payload):
         # RPATH present means patchelf already ran; strip must precede patchelf
         # (strip after patchelf corrupts .dynstr placement). Binary was already
         # stripped as part of the bundle workflow -- do not strip again.
-        print(f"skip patchelf'd payload (RPATH set): {bz2_path}")
+        print(f"skip patchelf'd payload (RPATH set): {archive_path}")
         stats["skipped_nonelf"] += 1
         os.unlink(payload)
-        manifest.record_sha(rel, bz2_path)
+        manifest.record_sha(rel, archive_path)
         return
 
     if elf_has_zipfs_tail(payload):
         # Appended zipfs archive (Tcl/Tk script library): strip truncates the
         # tail, any rewrite stales the zip offset. Never touch these.
-        print(f"skip zipfs-tailed payload (embedded script library): {bz2_path}")
+        print(f"skip zipfs-tailed payload (embedded script library): {archive_path}")
         stats["skipped_nonelf"] += 1
         os.unlink(payload)
-        manifest.record_sha(rel, bz2_path)
+        manifest.record_sha(rel, archive_path)
         return
 
     if dry_run:
-        print(f"would strip bzip2 payload: {bz2_path}")
+        print(f"would strip archive payload: {archive_path}")
         os.unlink(payload)
         return
 
-    before_size = file_size(bz2_path)
-    mode = stat.S_IMODE(os.stat(bz2_path).st_mode)
+    before_size = file_size(archive_path)
+    mode = stat.S_IMODE(os.stat(archive_path).st_mode)
     strip_file(strip_bin, payload)
-    tmp_bz2 = bz2_path + ".tmp"
-    bzip2_write(payload, tmp_bz2)
-    os.chmod(tmp_bz2, mode)
-    os.rename(tmp_bz2, bz2_path)
-    after_size = file_size(bz2_path)
-    print(f"stripped bzip2 payload: {bz2_path} ({before_size} -> {after_size} bytes)")
+    tmp_archive = archive_path + ".tmp"
+    xz_write(payload, tmp_archive)
+    os.chmod(tmp_archive, mode)
+    os.rename(tmp_archive, archive_path)
+    after_size = file_size(archive_path)
+    print(f"stripped archive payload: {archive_path} ({before_size} -> {after_size} bytes)")
     stats["stripped"] += 1
-    manifest.record_sha(rel, bz2_path)
+    manifest.record_sha(rel, archive_path)
     os.unlink(payload)
 
 
@@ -327,7 +327,7 @@ def process_raw_elf(repo_dir, manifest, strip_bin, path, dry_run, stats):
         stats["skipped_manifest"] += 1
         return
 
-    # Same patchelf guard as process_bzip2/process_tar: a raw ELF with an
+    # Same patchelf guard as process_archive/process_tar: a raw ELF with an
     # RPATH/RUNPATH was already patchelf'd+stripped; re-stripping corrupts it.
     if elf_has_rpath(path):
         print(f"skip patchelf'd raw ELF (RPATH set): {path}")
@@ -359,7 +359,7 @@ def process_raw_elf(repo_dir, manifest, strip_bin, path, dry_run, stats):
 # (and identical sha256). Without this, strip_file() stamps every stripped ELF with
 # the wall-clock time it ran, so each strip run produced different tar bytes -- which
 # churned unrelated tarballs into commits and broke the assurance ledger's pinned
-# hashes (three runs of git.tar.bz2 gave three different hashes).
+# hashes (three runs of one tar archive gave three different hashes).
 #
 # Honors SOURCE_DATE_EPOCH (the reproducible-builds convention) when set; otherwise a
 # fixed constant, so the payload is reproducible BY DEFAULT without requiring the env
@@ -425,7 +425,7 @@ def split_large_file(path, chunk_size=CHUNK_THRESHOLD):
 def chunk_large_payload(repo_dir, dry_run=False):
     """Split any file >CHUNK_THRESHOLD under payload/ that is not already chunked.
 
-    Handles non-bz2 large files (wheels, etc.) that strip-all-elf-binaries does
+    Handles non-archive large files (wheels, etc.) that strip-all-elf-binaries does
     not otherwise process.  Skips NOSTRIP archives and existing chunk files.
     Returns the number of files split.
     """
@@ -480,7 +480,7 @@ def safe_extractall(tf, dest_dir):
 
 
 def process_tar(repo_dir, manifest, strip_bin, tar_path, tmp_dir, dry_run, stats):
-    out_path = tar_bz2_path(tar_path)
+    out_path = tar_xz_path(tar_path)
     out_rel = repo_rel(repo_dir, out_path)
     # Already processed and chunked -- first part stands in for the whole archive.
     chunk0 = out_path + ".part-000"
@@ -516,7 +516,7 @@ def process_tar(repo_dir, manifest, strip_bin, tar_path, tmp_dir, dry_run, stats
         # was patchelf'd (and stripped first) in its build script. Stripping AFTER
         # patchelf corrupts .dynstr/.gnu.version placement, producing "no version
         # information available" / "undefined symbol: , version" at runtime. This is
-        # the same guard process_bzip2 applies; runtime tars (node, octave .oct libs,
+        # the same guard process_archive applies; runtime tars (node, octave .oct libs,
         # lua-language-server, nvim-qt, ...) are full of patchelf'd binaries.
         # Same for an appended zipfs archive (Tcl/Tk script libraries): strip
         # truncates the tail outright.
@@ -528,7 +528,7 @@ def process_tar(repo_dir, manifest, strip_bin, tar_path, tmp_dir, dry_run, stats
         tar_stripped += 1
 
     tmp_out = out_path + ".tmp"
-    with tarfile.open(tmp_out, "w:bz2") as tf:
+    with tarfile.open(tmp_out, "w:xz") as tf:
         add_tree_to_tar(tf, work_dir)
     os.rename(tmp_out, out_path)
     if tar_path != out_path:
@@ -536,7 +536,7 @@ def process_tar(repo_dir, manifest, strip_bin, tar_path, tmp_dir, dry_run, stats
 
     after_size = file_size(out_path)
     print(
-        f"rewrote tar.bz2: {tar_path} -> {out_path} ({before_size} -> {after_size} bytes, stripped {tar_stripped} ELF files)"
+        f"rewrote tar.xz: {tar_path} -> {out_path} ({before_size} -> {after_size} bytes, stripped {tar_stripped} ELF files)"
     )
     stats["rewritten_tar"] += 1
     stats["stripped"] += tar_stripped
@@ -575,8 +575,8 @@ def main(dry_run, strip_bin, no_manifest, chunk_only):
 
     Behaviour:
       - Raw ELF files are stripped in place.
-      - Standalone *.bz2 files are stripped if their decompressed payload is ELF.
-      - Tar archives are rewritten as *.tar.bz2 after stripping ELF contents.
+      - Standalone *.xz files are stripped if their decompressed payload is ELF.
+      - Tar archives are rewritten as *.tar.xz after stripping ELF contents.
       - .git is skipped.
     """
     repo_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -611,12 +611,12 @@ def main(dry_run, strip_bin, no_manifest, chunk_only):
                 process_tar(repo_dir, manifest, strip_bin, path, tmp_dir, dry_run, stats)
 
         for path in list(walk_files(repo_dir)):
-            if path.endswith(".bz2") and not path.endswith(".tar.bz2"):
-                process_bzip2(repo_dir, manifest, strip_bin, path, tmp_dir, dry_run, stats)
+            if path.endswith(".xz") and not path.endswith(".tar.xz"):
+                process_archive(repo_dir, manifest, strip_bin, path, tmp_dir, dry_run, stats)
 
         manifest_names = {manifest.path, manifest.legacy_path}
         for path in list(walk_files(repo_dir)):
-            if path in manifest_names or path.endswith(".bz2") or is_archive_name(path):
+            if path in manifest_names or path.endswith(".xz") or is_archive_name(path):
                 continue
             if is_elf_file(path):
                 process_raw_elf(repo_dir, manifest, strip_bin, path, dry_run, stats)
@@ -630,7 +630,7 @@ def main(dry_run, strip_bin, no_manifest, chunk_only):
 
     skipped = stats["skipped_manifest"] + stats["skipped_nonelf"]
     print(
-        "Processed: {processed}, stripped ELF files: {stripped}, rewritten tar archives: {rewritten_tar}, skipped: {skipped} (manifest: {skipped_manifest}, non-ELF bzip2: {skipped_nonelf})".format(
+        "Processed: {processed}, stripped ELF files: {stripped}, rewritten tar archives: {rewritten_tar}, skipped: {skipped} (manifest: {skipped_manifest}, non-ELF archive: {skipped_nonelf})".format(
             skipped=skipped, **stats
         )
     )

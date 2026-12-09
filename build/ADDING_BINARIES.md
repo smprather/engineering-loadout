@@ -2599,7 +2599,7 @@ rustc_driver/LLVM corrupts the compiler).
   derives its sysroot from `bin/..`. The script smoke-compiles a binary from the
   staged tree (isolated PATH) before packing. ~554 MB staged -> ~171 MB bz2 ->
   5 `.part-NNN` chunks (build-rust.sh pre-splits at 40 MiB since NOSTRIP archives
-  are not chunked by the strip pass; installer rejoins via `_bz2.resolve`).
+  are not chunked by the strip pass; installer rejoins via `_archive.resolve`).
 - Host prerequisite at compile time: a C toolchain (`cc`/`ld`) -- rustc shells
   out to a linker driver for the final link. Loadout can supply that itself from
   2026-11-07: `clang` + `clang-headers` + `lld`/`llvm-ar`, driven with

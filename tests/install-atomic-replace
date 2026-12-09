@@ -6,7 +6,7 @@ by an inode swap (write a sibling, then rename), never truncated in place.
 A running process that has a library mmap'd (a GUI holding mesa or firefox
 libs, nvim holding parsers) keeps the OLD inode across a rename. Truncating
 and rewriting the same inode instead gives that process SIGBUS or a mix of old
-and new pages, and a running executable fails with ETXTBSY. write_bz2_atomic
+and new pages, and a running executable fails with ETXTBSY. write_archive_atomic
 already did this for bin/ and lib64/; runtime archives, Tree-sitter parsers
 and typelibs did not.
 
@@ -14,10 +14,10 @@ Synthetic fixtures only. Must run under the bundled Python (PEP 758).
 Exits 0 if all cases pass, 1 otherwise.
 """
 
-import bz2
 import importlib.machinery
 import importlib.util
 import io
+import lzma
 import os
 import subprocess
 import sys
@@ -139,7 +139,7 @@ def test_parser_reinstall_swaps_inode(m, tmp):
     os.makedirs(home)
     pdir = os.path.join(repo, "payload", "treesitter", "prebuilt", m.treesitter_platform_id(), "parser")
     os.makedirs(pdir)
-    with bz2.open(os.path.join(pdir, "fake.so.bz2"), "wb") as fh:
+    with lzma.open(os.path.join(pdir, "fake.so.xz"), "wb") as fh:
         fh.write(b"\x7fELF-parser")
     m._VERIFY_CONTENT = False
     try:
@@ -156,14 +156,14 @@ def test_parser_reinstall_swaps_inode(m, tmp):
         m._IGNORE_INSTALL_STAMPS = False
 
 
-def test_bz2store_release_removes_temp(m, tmp):
-    logical = os.path.join(tmp, "big.tar.bz2")
+def test_archivestore_release_removes_temp(m, tmp):
+    logical = os.path.join(tmp, "big.tar.xz")
     for i, chunk in enumerate((b"part-one-", b"part-two")):
         with open(f"{logical}.part-{i:03d}", "wb") as fh:
             fh.write(chunk)
     m._VERIFY_CONTENT = False
     try:
-        store = m._Bz2Store()
+        store = m._ArchiveStore()
         joined = store.resolve(logical)
         existed = os.path.isfile(joined)
         store.release(joined)
@@ -180,7 +180,7 @@ TESTS = (
     test_extract_mapped_reader_survives,
     test_extract_unsafe_member_leaves_no_stage,
     test_parser_reinstall_swaps_inode,
-    test_bz2store_release_removes_temp,
+    test_archivestore_release_removes_temp,
 )
 
 

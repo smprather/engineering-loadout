@@ -9,7 +9,7 @@
 #
 # The old shim probed only ~/.local/bin (so a default install's interpreter was
 # never used), and accepted any cache that had bin/python3.15 -- including one
-# left half-extracted by an interrupted bzip2|tar, or one from an older archive.
+# left half-extracted by an interrupted xz|tar, or one from an older archive.
 #
 # Uses a copy of the shim with a stub interpreter; nothing real is extracted.
 set -eu
@@ -30,7 +30,7 @@ stage="$T/stage/portable-python-T/local/bin"
 mkdir -p "$stage"
 printf '#!/bin/sh\necho STUB "$0" "$@"\n' >"$stage/python3.15"
 chmod 755 "$stage/python3.15"
-(cd "$T/stage" && tar cf - portable-python-T | bzip2 >"$R/payload/x/portable-python-T.tar.bz2")
+(cd "$T/stage" && tar cf - portable-python-T | xz -6 -T1 >"$R/payload/x/portable-python-T.tar.xz")
 
 shim() { env -i HOME="$H" PATH=/usr/bin:/bin "$R/loadout" "$@" 2>"$T/stderr"; }
 boot="$R/.loadout-bootstrap"
@@ -38,7 +38,7 @@ boot="$R/.loadout-bootstrap"
 # cold: extract, stamp, no temp left behind
 out=$(shim hello)
 case $out in STUB*) ;; *) fail "cold: did not run the bootstrapped interpreter: $out" ;; esac
-[ "$(cat "$boot/.complete" 2>/dev/null)" = "portable-python-T.tar.bz2" ] \
+[ "$(cat "$boot/.complete" 2>/dev/null)" = "portable-python-T.tar.xz" ] \
     || fail "cold: .complete stamp is '$(cat "$boot/.complete" 2>/dev/null)'"
 if ls -d "$R"/.loadout-bootstrap.tmp.* >/dev/null 2>&1; then
     fail "cold: a .loadout-bootstrap.tmp.* dir was left behind"
@@ -92,7 +92,7 @@ fi
 mkdir -p "$boot/bin"
 printf '#!/bin/sh\necho WINNER\n' >"$boot/bin/python3.15"
 chmod 755 "$boot/bin/python3.15"
-echo portable-python-T.tar.bz2 >"$boot/.complete"
+echo portable-python-T.tar.xz >"$boot/.complete"
 wait "$waiter" || rc=$?
 [ "$rc" = 0 ] || fail "claim: the waiter exited $rc: $(cat "$T/waiter.err")"
 [ "$(cat "$T/waiter.out")" = WINNER ] || fail "claim: the waiter did not exec the published cache: $(cat "$T/waiter.out")"
@@ -179,10 +179,10 @@ echo "  PASS  an unstamped (interrupted) cache is re-extracted"
 
 # stale: a stamp naming another archive is not trusted
 printf '#!/bin/sh\necho OLDCACHE\n' >"$boot/bin/python3.15"
-echo "portable-python-OLD.tar.bz2" >"$boot/.complete"
+echo "portable-python-OLD.tar.xz" >"$boot/.complete"
 out=$(shim)
 case $out in STUB*) ;; *) fail "stale: ran a cache stamped for another archive: $out" ;; esac
-[ "$(cat "$boot/.complete")" = "portable-python-T.tar.bz2" ] || fail "stale: stamp not refreshed"
+[ "$(cat "$boot/.complete")" = "portable-python-T.tar.xz" ] || fail "stale: stamp not refreshed"
 echo "  PASS  a cache stamped for another archive is re-extracted"
 
 # no-home: no HOME and nothing to extract -> clean error, not a set -u crash

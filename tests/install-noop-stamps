@@ -18,10 +18,10 @@ Every case runs in its own temp dir; nothing touches the real HOME or payload.
 Must run under the bundled Python (PEP 758). Exits 0 if all cases pass.
 """
 
-import bz2
 import importlib.machinery
 import importlib.util
 import io
+import lzma
 import os
 import sys
 import tarfile
@@ -53,9 +53,9 @@ def check(name, cond, detail=""):
         print(f"  FAIL  {name}\n        {detail}")
 
 
-def write_tar_bz2(path, files, links=None):
+def write_tar_xz(path, files, links=None, mode="w:xz"):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with tarfile.open(path, "w:bz2") as tf:
+    with tarfile.open(path, mode) as tf:
         for rel, data in files.items():
             info = tarfile.TarInfo(rel)
             info.size = len(data)
@@ -100,12 +100,12 @@ def test_runtime_archive(m):
     print("runtime archive")
     with tempfile.TemporaryDirectory() as tmp:
         platform_dir = os.path.join(tmp, "payload", "el8")
-        archive = os.path.join(platform_dir, "runtime", "demo.tar.bz2")
+        archive = os.path.join(platform_dir, "runtime", "demo.tar.xz")
         files = {"share/demo/sentinel": b"s", "share/demo/a.txt": b"alpha", "bin/demo": b"#!/bin/sh\n"}
-        write_tar_bz2(archive, files, links={"share/demo/link": "a.txt"})
+        write_tar_xz(archive, files, links={"share/demo/link": "a.txt"})
         root = os.path.join(tmp, "root")
         os.makedirs(root)
-        entry = {"archive_name": "demo.tar.bz2"}
+        entry = {"archive_name": "demo.tar.xz"}
         spy = Spy(m, "pv_extract_tar")
 
         def install():
@@ -150,7 +150,7 @@ def test_runtime_archive(m):
             install()
             check("a retargeted symlink forces the extract", spy.calls == 4 and os.readlink(link) == "a.txt", spy.calls)
 
-            write_tar_bz2(archive, {**files, "share/demo/a.txt": b"alpha v2"})
+            write_tar_xz(archive, {**files, "share/demo/a.txt": b"alpha v2"})
             install()
             check("a changed archive forces the extract", spy.calls == 5 and read(target) == b"alpha v2", spy.calls)
 
@@ -163,30 +163,30 @@ def test_runtime_archive(m):
 
 
 def test_binary(m):
-    print("bin/lib bz2")
+    print("bin/lib archive")
     with tempfile.TemporaryDirectory() as tmp:
-        src = os.path.join(tmp, "tool.bz2")
+        src = os.path.join(tmp, "tool.xz")
         with open(src, "wb") as fh:
-            fh.write(bz2.compress(b"\x7fELF fake tool"))
+            fh.write(lzma.compress(b"\x7fELF fake tool"))
         dest = os.path.join(tmp, "prefix", "bin", "tool")
         os.makedirs(os.path.dirname(dest))
         stamps = m._InstallStamps(os.path.join(tmp, "prefix"))
-        spy = Spy(m, "_bz2_matches_dest")
+        spy = Spy(m, "_archive_matches_dest")
         try:
             check("a missing dest is not current", not m._dest_current(src, dest, stamps))
-            m.write_bz2_atomic(src, dest, 0o755)
+            m.write_archive_atomic(src, dest, 0o755)
             stamps.record_file(dest, m._sha256_file(src))
             stamps.save()
             calls = spy.calls
             fresh = m._InstallStamps(os.path.join(tmp, "prefix"))
             check("a stamped dest is current", m._dest_current(src, dest, fresh))
-            check("... without decompressing the bz2", spy.calls == calls, spy.calls - calls)
+            check("... without decompressing the archive", spy.calls == calls, spy.calls - calls)
 
             with open(dest, "ab") as fh:
                 fh.write(b"x")
             check("an edited dest is not current", not m._dest_current(src, dest, fresh))
 
-            m.write_bz2_atomic(src, dest, 0o755)
+            m.write_archive_atomic(src, dest, 0o755)
             unstamped = m._InstallStamps(os.path.join(tmp, "elsewhere"))
             check("no stamp: the byte compare still answers", m._dest_current(src, dest, unstamped))
             calls = spy.calls
@@ -207,13 +207,13 @@ def test_parsers(m):
         repo = os.path.join(tmp, "repo")
         parser_src = os.path.join(repo, "payload", "treesitter", "prebuilt", m.treesitter_platform_id(), "parser")
         os.makedirs(parser_src)
-        with open(os.path.join(parser_src, "lua.so.bz2"), "wb") as fh:
-            fh.write(bz2.compress(b"\x7fELF lua parser"))
+        with open(os.path.join(parser_src, "lua.so.xz"), "wb") as fh:
+            fh.write(lzma.compress(b"\x7fELF lua parser"))
         with open(os.path.join(parser_src, "c.so"), "wb") as fh:
             fh.write(b"\x7fELF c parser")
         root = os.path.join(tmp, "root")
         os.makedirs(root)
-        bz = Spy(m, "write_bz2_atomic")
+        bz = Spy(m, "write_archive_atomic")
         cp = Spy(m, "_copy_atomic")
         try:
             m.install_treesitter_parsers(repo, root)
@@ -262,8 +262,8 @@ def test_vim_runtime(m):
     print("vim runtime")
     with tempfile.TemporaryDirectory() as tmp:
         repo = os.path.join(tmp, "repo")
-        archive = os.path.join(repo, "payload", "el8.x86_64.glibc2p28", "runtime", "vim92.tar.bz2")
-        write_tar_bz2(archive, {"runtime/filetype.vim": b"ft", "runtime/syntax/c.vim": b"syn"})
+        archive = os.path.join(repo, "payload", "el8.x86_64.glibc2p28", "runtime", "vim92.tar.xz")
+        write_tar_xz(archive, {"runtime/filetype.vim": b"ft", "runtime/syntax/c.vim": b"syn"})
         root = os.path.join(tmp, "root")
         os.makedirs(root)
         spy = Spy(m, "pv_extract_tar")
@@ -285,7 +285,7 @@ def test_plugin_stash(m):
     with tempfile.TemporaryDirectory() as tmp:
         repo = os.path.join(tmp, "repo")
         stash = os.path.join(repo, "envs", "nvim", "vendor", "plugins", "nvim-plugin-stash.tar.bz2")
-        write_tar_bz2(stash, {"folke/lazy.nvim.git/HEAD": b"ref: refs/heads/main\n"})
+        write_tar_xz(stash, {"folke/lazy.nvim.git/HEAD": b"ref: refs/heads/main\n"}, mode="w:bz2")
         root = os.path.join(tmp, "root")
         os.makedirs(root)
         spy = Spy(m, "safe_extract_tar")

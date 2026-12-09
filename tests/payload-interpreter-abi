@@ -42,11 +42,11 @@ derivation changes, so stale findings are discarded.
 Exits 0 when the payload is consistent, 1 otherwise.
 """
 
-import bz2
 import concurrent.futures
 import glob
 import io
 import json
+import lzma
 import os
 import re
 import subprocess
@@ -80,7 +80,7 @@ PICK = re.compile(
 # outside the repo; the payload stays the source of truth. Bump
 # ANALYSE_VERSION when the derivation itself changes, so old findings are
 # discarded rather than trusted.
-ANALYSE_VERSION = 1
+ANALYSE_VERSION = 2
 SCAN_CACHE = os.path.join(
     os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
     "engineering-loadout",
@@ -101,7 +101,7 @@ def ok(msg):
 
 def shipped_python_version():
     """The interpreter version the payload ships, from the archive name."""
-    archives = [f for f in os.listdir(PLATFORM_DIR) if f.startswith("portable-python-") and f.endswith(".tar.bz2")]
+    archives = [f for f in os.listdir(PLATFORM_DIR) if f.startswith("portable-python-") and f.endswith(".tar.xz")]
     if not archives:
         return None
     m = re.search(r"portable-python-(\d+\.\d+\.\d+)", archives[0])
@@ -154,8 +154,8 @@ def payload_sources():
 
 def artifact_members(key, path):
     """[(relpath, bytes)] for one artifact, without extracting to disk."""
-    if key.startswith("runtime/") and path.endswith(".tar.bz2"):
-        with bz2.open(path, "rb") as fh:
+    if key.startswith("runtime/") and path.endswith(".tar.xz"):
+        with lzma.open(path, "rb") as fh:
             data = fh.read()
         out = []
         with tarfile.open(fileobj=io.BytesIO(data)) as tf:
@@ -167,8 +167,8 @@ def artifact_members(key, path):
                     continue
                 out.append((f"{key}:{member.name}", fobj.read()))
         return out
-    if path.endswith(".bz2"):
-        with bz2.open(path, "rb") as fh:
+    if path.endswith(".xz"):
+        with lzma.open(path, "rb") as fh:
             return [(key, fh.read())]
     with open(path, "rb") as fh:
         return [(key, fh.read())]
@@ -356,9 +356,9 @@ def disabled_artifacts(disabled):
             if archive:
                 owned[f"runtime/{os.path.basename(archive)}"] = name
         for stem in entry.get("bins", []):
-            owned[f"bin/{stem}.bz2"] = name
+            owned[f"bin/{stem}.xz"] = name
         for stem in entry.get("libs", []):
-            owned[f"lib64/{stem}.bz2"] = name
+            owned[f"lib64/{stem}.xz"] = name
     return owned
 
 
