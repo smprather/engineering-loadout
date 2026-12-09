@@ -258,7 +258,43 @@ def test_scan_identity_grouping():
         assert SCAN._logical_abs(full) == full
 
 
+def _write_fake_engine(root, name, body):
+    path = os.path.join(root, name)
+    with open(path, "w") as fh:
+        fh.write("#!/bin/sh\n" + body)
+    os.chmod(path, 0o755)
+    return path
+
+
+def test_engine_crash_is_error_not_clean():
+    """A crashed scan engine must surface as an error, never as zero hits.
+
+    YARA is invoked over stdout only, so rc != 0/1 with empty stdout used to
+    read as CLEAN and persist verdicts. A clamscan rc=2 likewise used to warn
+    and still report a completed ClamAV layer.
+    """
+    with tempfile.TemporaryDirectory(prefix="incr-enginefail-") as tmp:
+        dead_yara = _write_fake_engine(tmp, "yara", 'echo "yara died" >&2\nexit 2\n')
+        rules = os.path.join(tmp, "rules.yar")
+        scan_list = os.path.join(tmp, "list.txt")
+        for p in (rules, scan_list):
+            with open(p, "w") as fh:
+                fh.write("x\n")
+        hits, error = SCAN._run_yara(dead_yara, rules, scan_list)
+        assert hits == [], hits
+        assert error and "rc=2" in error, error
+
+        ok_yara = _write_fake_engine(tmp, "yara-ok", 'echo "RULE  /tmp/x"\nexit 1\n')
+        hits, error = SCAN._run_yara(ok_yara, rules, scan_list)
+        assert error is None and hits == ["RULE  /tmp/x"], (hits, error)
+
+        dead_clam = _write_fake_engine(tmp, "clamscan", 'echo "clam died" >&2\nexit 2\n')
+        infected, errored, err = SCAN._sharded_clamscan(dead_clam, [os.path.join(tmp, "a.txt")])
+        assert infected == [] and errored and err, (infected, errored, err)
+
+
 def main():
+    check("engine crash is an error, not CLEAN", test_engine_crash_is_error_not_clean)
     check("scan verdict matching", test_scan_verdict_matching)
     check("scanner fingerprint sensitivity", test_scan_scanner_fingerprint)
     check("scan end-to-end incremental + watch rows", test_scan_end_to_end_incremental)

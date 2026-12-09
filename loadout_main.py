@@ -3269,8 +3269,16 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
     blocked_all = blocked_deferred | set(blocked_failed.keys())
     if blocked_deferred:
         stage_pending_ops(blocked_deferred, bin_dir, dest_bin_dir, repo_dir)
-    if blocked_all:
-        record_result("pre-built binaries", "FAIL", "in use: {}".format(", ".join(sorted(blocked_all))))
+        # Staged for the pending daemon: a successful deferral, not a failure.
+        # print_install_results reports it as DEFERRED and cmd_install still
+        # exits 0 -- only genuine FAIL rows make the install exit nonzero.
+        record_result(
+            "pre-built binaries",
+            "DEFERRED",
+            "in use, staged for later install: {}".format(", ".join(sorted(blocked_deferred))),
+        )
+    if blocked_failed:
+        record_result("pre-built binaries", "FAIL", "in use: {}".format(", ".join(sorted(blocked_failed))))
     # The binaries this run placed (written or already current), for the
     # end-of-install shared-library check.
     installed_bins = {os.path.basename(f).removesuffix(".xz") for f in _bin_archive_files} - blocked_all
@@ -4495,18 +4503,25 @@ def print_final_notices():
 
 def print_install_results():
     # Report what was actually done and any failures -- not what was skipped.
+    # Returns the FAIL count: cmd_install maps any FAIL row to a nonzero exit
+    # so automation can see a failed install. DEFERRED rows (binaries staged
+    # for the pending daemon because a process is running them) are shown but
+    # are not failures and do not affect the exit code.
     if not INSTALL_RESULTS:
-        return
+        return 0
     rows = []
     for thing, status, detail in INSTALL_RESULTS:
         if status == "FAIL":
             rows.append((thing, "FAILED", detail or ""))
+        elif status == "DEFERRED":
+            rows.append((thing, "deferred", detail or ""))
         elif status == "OK":
             if thing in _SILENT_AREAS:
                 continue
             rows.append((thing, "done", detail or ""))
         # SKIP (and anything else) is omitted -- a not-selected phase is not news.
     n_fail = sum(1 for r in rows if r[1] == "FAILED")
+    n_deferred = sum(1 for r in rows if r[1] == "deferred")
 
     # Phase rows can be re-labelled as package names for small selections
     # (see install_prebuilt_binaries): "ruff" instead of "pre-built binaries",
@@ -4529,14 +4544,14 @@ def print_install_results():
 
     if not rows:
         _final("Nothing to do.", error=False)
-        return
+        return 0
 
     if _RICH:
         t = _RichTable(title="Summary", show_lines=False, highlight=False)
         t.add_column(first_header, style="cyan", no_wrap=True)
         t.add_column("Result", justify="center")
         t.add_column("Detail", style="dim")
-        _status_style = {"done": "green", "FAILED": "bold red"}
+        _status_style = {"done": "green", "FAILED": "bold red", "deferred": "yellow"}
         for thing, result, detail in rows:
             style = _status_style.get(result, "")
             t.add_row(thing, f"[{style}]{result}[/{style}]", detail)
@@ -4558,8 +4573,11 @@ def print_install_results():
 
     if n_fail:
         _final(f"Completed with {n_fail} problem(s) -- see above.", error=True)
+    elif n_deferred:
+        _final(f"Complete. {n_deferred} item(s) deferred -- see above.", error=False)
     else:
         _final("Complete.", error=False)
+    return n_fail
 
 
 def print_install_blockers():
@@ -9613,7 +9631,7 @@ def cmd_install(args, registry, selected_tools, repo_dir, home):
     if backup_dir:
         run_install_step("compress backup", compress_backup, backup_dir)
     print_final_notices()
-    print_install_results()
+    n_fail = print_install_results()
     print_install_blockers()
     # When a shared tree (non-env content) lands in a --dest-dir, tell the admin
     # the exact prefix to export so per-user `@envs` installs resolve against it.
@@ -9624,7 +9642,10 @@ def cmd_install(args, registry, selected_tools, repo_dir, home):
         print("")
         print("Shared tree installed. For per-user shells, run each user's env install with:")
         print(f"  LOADOUT_CFG_SHARED_PREFIX={shlex.quote(shared_root)} loadout install @envs")
-    return 0
+    # Any FAIL row fails the install: automation must not see rc 0 for a
+    # corrupt archive or a refused phase. DEFERRED rows (staged binaries) do
+    # not count -- they are a successful outcome, reported in the summary.
+    return 1 if n_fail else 0
 
 
 def _adapt_install_args(args):

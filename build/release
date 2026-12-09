@@ -84,6 +84,62 @@ class StepResult:
     data: object = None
 
 
+# Pre-release steps whose failure blocks tag/publish, in check order. The
+# "version table" step is deliberately advisory (notes only) and absent:
+# a registry it cannot read degrades the notes, never the release. EVERY
+# other step that runs gates the release -- a step that runs and logs but
+# whose result nobody checks is a gate in name only (payload consistency
+# shipped exactly that bug: its failure was printed and ignored).
+BLOCKING_GATES = (
+    "malware scan",
+    "binary smoke test",
+    "payload consistency",
+    "checksums",
+    "manifest export",
+    "secret scan",
+    "vulnerability scan",
+)
+
+_BLOCKING_MESSAGES = {
+    "malware scan": (
+        "\nRelease blocked: malware scan reported detections (or failed).\n"
+        "Investigate every hit before releasing. Override with --skip-scan only\n"
+        "if you have confirmed it is a YARA false positive."
+    ),
+    "binary smoke test": "\nRelease blocked: binary smoke test failed.\nFix failing binaries before releasing.",
+    "payload consistency": (
+        "\nRelease blocked: payload consistency check failed.\n"
+        "The payload disagrees with the shipped interpreter (ABI, wheels, or\n"
+        "suite lock). Fix the payload before releasing."
+    ),
+    "checksums": "\nRelease blocked: checksum/SBOM generation failed.",
+    "manifest export": (
+        "\nRelease blocked: .content-manifest does not match the git export.\n"
+        "The tag would publish a manifest that cannot be verified from a clean\n"
+        "checkout. Regenerate it with build/gen-content-manifest and commit."
+    ),
+    "secret scan": (
+        "\nRelease blocked: secret scan found committed secrets.\n"
+        "Rotate the credential, then allowlist only reviewed false positives in\n"
+        "build/gitleaks/loadout.toml."
+    ),
+    "vulnerability scan": (
+        "\nRelease blocked: vulnerability scan has unbaselined findings.\n"
+        "Refresh the affected wheel or add a reviewed entry to assurance/vuln-baseline.json\n"
+        "(./build/vuln-scan explains both paths)."
+    ),
+}
+
+
+def _first_blocking_gate(results):
+    """(gate_name, message) for the first blocking gate that failed, else None."""
+    for name in BLOCKING_GATES:
+        result = results.get(name)
+        if result is not None and result.returncode != 0:
+            return name, _BLOCKING_MESSAGES[name]
+    return None
+
+
 def _signing_configured():
     """True when git has a signing key configured (SSH or GPG)."""
     r = subprocess.run(["git", "config", "--get", "user.signingkey"], capture_output=True, text=True)
@@ -1359,44 +1415,13 @@ def main(tag, dry_run, skip_scan, allow_unsigned, no_cache, clear_cache):
         script_dir, smoke_test, registry_path, malware_scan, tag, skip_scan, use_smoke_cache, scan_flags, smoke_flags
     )
 
-    scan_result = results["malware scan"]
-    if scan_result.returncode != 0:
-        print("\nRelease blocked: malware scan reported detections (or failed).", file=sys.stderr)
-        print("Investigate every hit before releasing. Override with --skip-scan only", file=sys.stderr)
-        print("if you have confirmed it is a YARA false positive.", file=sys.stderr)
-        sys.exit(1)
-
-    smoke_result = results["binary smoke test"]
-    if smoke_result.returncode != 0:
-        print("\nRelease blocked: binary smoke test failed.", file=sys.stderr)
-        print("Fix failing binaries before releasing.", file=sys.stderr)
+    blocker = _first_blocking_gate(results)
+    if blocker is not None:
+        _gate_name, message = blocker
+        print(message, file=sys.stderr)
         sys.exit(1)
 
     checksum_result = results["checksums"]
-    if checksum_result.returncode != 0:
-        print("\nRelease blocked: checksum/SBOM generation failed.", file=sys.stderr)
-        sys.exit(1)
-
-    manifest_result = results["manifest export"]
-    if manifest_result.returncode != 0:
-        print("\nRelease blocked: .content-manifest does not match the git export.", file=sys.stderr)
-        print("The tag would publish a manifest that cannot be verified from a clean", file=sys.stderr)
-        print("checkout. Regenerate it with build/gen-content-manifest and commit.", file=sys.stderr)
-        sys.exit(1)
-
-    secret_result = results["secret scan"]
-    if secret_result.returncode != 0:
-        print("\nRelease blocked: secret scan found committed secrets.", file=sys.stderr)
-        print("Rotate the credential, then allowlist only reviewed false positives in", file=sys.stderr)
-        print("build/gitleaks/loadout.toml.", file=sys.stderr)
-        sys.exit(1)
-
-    vuln_result = results["vulnerability scan"]
-    if vuln_result.returncode != 0:
-        print("\nRelease blocked: vulnerability scan has unbaselined findings.", file=sys.stderr)
-        print("Refresh the affected wheel or add a reviewed entry to assurance/vuln-baseline.json", file=sys.stderr)
-        print("(./build/vuln-scan explains both paths).", file=sys.stderr)
-        sys.exit(1)
 
     if dry_run:
         print("\nDry run -- pre-release gates passed. Skipping tag and GitHub release.")

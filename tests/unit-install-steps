@@ -951,7 +951,32 @@ def test_python_modulefiles_hierarchy_and_em_compat(m, tmp):
         )
 
 
+def test_install_results_exit_code(m, tmp):
+    import io
+    from contextlib import redirect_stdout
+
+    def run(rows):
+        m.INSTALL_RESULTS.clear()
+        m._SILENT_AREAS.clear()
+        m.INSTALL_RESULTS.extend(rows)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            rc = m.print_install_results()
+        return rc, out.getvalue()
+
+    rc, _out = run([("x", "FAIL", "bad archive")])
+    check("a FAIL row makes print_install_results return nonzero", rc == 1, repr(rc))
+    rc, out = run([("pre-built binaries", "DEFERRED", "in use, staged: tmux")])
+    check("a DEFERRED-only install report returns 0", rc == 0, repr(rc))
+    check("a DEFERRED row is shown, not omitted", "deferred" in out.lower(), out)
+    rc, _out = run([("x", "OK", "")])
+    check("an all-OK install report returns 0", rc == 0, repr(rc))
+    rc, _out = run([])
+    check("an empty install report returns 0", rc == 0, repr(rc))
+
+
 TESTS = (
+    test_install_results_exit_code,
     test_rmtree_healing_sealed_tree,
     test_sync_dir_delete_sealed_subdir,
     test_snapshot_targets_cover_env_handlers,

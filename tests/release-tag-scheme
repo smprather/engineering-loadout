@@ -161,6 +161,26 @@ def main():
         (ok, detail), log = publish(edit_rc=0, upload_rc=1)
         check("a failed small-asset upload blocks the publish", not ok and "upload" in detail, f"{ok!r} {detail!r}")
 
+    print("pre-release blocking gates")
+    ok = {name: rel.StepResult(name=name, title=name, returncode=0) for name in rel.BLOCKING_GATES}
+    check("all gates green -> no blocker", rel._first_blocking_gate(ok) is None)
+
+    def with_rc(name, rc):
+        results = dict(ok)
+        results[name] = rel.StepResult(name=name, title=name, returncode=rc)
+        return results
+
+    blocker = rel._first_blocking_gate(with_rc("payload consistency", 1))
+    check(
+        "a payload-consistency failure blocks the release",
+        blocker is not None and blocker[0] == "payload consistency",
+        repr(blocker),
+    )
+    blocker = rel._first_blocking_gate(with_rc("malware scan", 1))
+    check("a malware-scan failure still blocks", blocker is not None and blocker[0] == "malware scan", repr(blocker))
+    blocker = rel._first_blocking_gate(with_rc("version table", 1))
+    check("the advisory version table never blocks", blocker is None, repr(blocker))
+
     print()
     if FAILURES:
         print(f"release-tag-scheme: {len(FAILURES)} FAILED")
