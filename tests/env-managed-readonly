@@ -5,9 +5,10 @@
 #   * user-owned -> writable (seed-once files and the corp..user layers).
 #
 # This is the guard against agentic experiments silently editing a file that
-# `loadout install` will overwrite. xfce4-terminal is the deliberate app-owned
+# `loadout install` will overwrite. xfce4-terminal is a deliberate app-owned
 # exception: the terminal rewrites its files, and its gtk.css padding block is
-# merged into the user's GTK CSS.
+# merged into the user's GTK CSS. btop is the other: it rewrites btop.conf on
+# options/theme changes, so env-btop seeds it once, user-owned, unsealed.
 set -eu
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -50,7 +51,6 @@ for f in \
     "$H/.config/helix/languages.toml" \
     "$H/.config/editorconfig/editorconfig" \
     "$H/.config/pip/pip.conf" \
-    "$H/.config/btop/btop.conf" \
     "$H/.config/wezterm/wezterm.lua"; do
     assert_ro "$f" 444
 done
@@ -83,7 +83,8 @@ for f in \
     "$H/.config/nvim/lazy-lock.json" \
     "$H/.config/xfce4/terminal/terminalrc" \
     "$H/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-terminal.xml" \
-    "$H/.config/gtk-3.0/gtk.css"; do
+    "$H/.config/gtk-3.0/gtk.css" \
+    "$H/.config/btop/btop.conf"; do
     assert_user_writable "$f"
 done
 

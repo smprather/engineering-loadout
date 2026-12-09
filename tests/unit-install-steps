@@ -975,7 +975,116 @@ def test_install_results_exit_code(m, tmp):
     check("an empty install report returns 0", rc == 0, repr(rc))
 
 
+def test_record_step_missing_entry_not_stamped(m, tmp):
+    prefix = os.path.join(tmp, "prefix")
+    root = os.path.join(prefix, "root")
+    os.makedirs(root)
+    with open(os.path.join(root, "present.txt"), "w") as fh:
+        fh.write("here")
+    stamps = m._InstallStamps(prefix)
+    stamps.record_step("runtime", "x", "k", root, ["present.txt"])
+    check("a complete step stamp is current", stamps.step_current("runtime", "x", "k", root))
+    stamps.record_step("runtime", "y", "k", root, ["present.txt", "missing.txt"])
+    check(
+        "a step whose placed entry vanished is NOT stamped",
+        not stamps.step_current("runtime", "y", "k", root),
+    )
+
+
+def test_compress_backup_empty_skipped(m, tmp):
+    empty = os.path.join(tmp, "backup.1")
+    os.makedirs(empty)
+    rc = m.compress_backup(empty)
+    check("an empty backup dir compresses to nothing (no empty archive)", rc == "" and not os.path.lexists(empty))
+    check("no empty .tar.bz2 is left behind", not os.path.exists(empty + ".tar.bz2"))
+    full = os.path.join(tmp, "backup.2")
+    os.makedirs(full)
+    with open(os.path.join(full, "f.txt"), "w") as fh:
+        fh.write("data")
+    rc = m.compress_backup(full)
+    check(
+        "a non-empty backup still compresses", bool(rc) and os.path.isfile(rc) and not os.path.lexists(full), repr(rc)
+    )
+
+
+def test_restore_only_copies_targets(m, tmp):
+    import io
+    from contextlib import redirect_stderr, redirect_stdout
+
+    backup = os.path.join(tmp, "backup")
+    home = os.path.join(tmp, "home")
+    os.makedirs(os.path.join(backup, ".config", "bash", "global"))
+    os.makedirs(os.path.join(backup, ".ssh"))
+    os.makedirs(home)
+    with open(os.path.join(backup, ".config", "bash", "global", "g.txt"), "w") as fh:
+        fh.write("global")
+    with open(os.path.join(backup, ".ssh", "id_rsa"), "w") as fh:
+        fh.write("hostile")
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        m._restore_backup_dir(backup, home, registry={})
+    combined = out.getvalue() + err.getvalue()
+    check("a managed target is restored", os.path.isfile(os.path.join(home, ".config", "bash", "global", "g.txt")))
+    check("a non-target entry is NOT planted into HOME", not os.path.lexists(os.path.join(home, ".ssh")))
+    check("the ignored entries are reported loudly", "ignoring" in combined.lower(), combined)
+
+
+def test_font_dir_collision_refused(m, tmp):
+    import zipfile
+
+    fonts_dir = os.path.join(tmp, "fonts")
+    member_dir = os.path.join(fonts_dir, "Demo.ttf")
+    os.makedirs(member_dir)
+    with open(os.path.join(member_dir, "keep.txt"), "w") as fh:
+        fh.write("mine")
+    zip_path = os.path.join(tmp, "Demo.zip")
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("Demo.ttf", b"fontbytes")
+    err = None
+    try:
+        m.extract_font_zip(zip_path, fonts_dir)
+    except Exception as exc:  # noqa: BLE001 - any loud refusal is correct here
+        err = exc
+    check("a font member colliding with a real directory is refused", err is not None, "no error raised")
+    check("the user's directory is left intact", os.path.isfile(os.path.join(member_dir, "keep.txt")))
+
+
+def test_btop_seed_once_unsealed(m, tmp):
+    home = os.path.join(tmp, "home")
+    os.makedirs(home)
+    dest = os.path.join(home, ".config", "btop", "btop.conf")
+    m._install_env_btop(REPO, home)
+    check("env-btop seeds btop.conf on first install", os.path.isfile(dest))
+    check("the seeded config is owner-writable (btop rewrites it)", bool(os.stat(dest).st_mode & 0o200))
+    with open(dest, "w") as fh:
+        fh.write("user settings\n")
+    m._install_env_btop(REPO, home)
+    with open(dest, encoding="utf-8") as fh:
+        check("a reinstall does not clobber user btop settings", fh.read() == "user settings\n")
+
+
+def test_stash_missing_warns(m, tmp):
+    import io
+    from contextlib import redirect_stderr, redirect_stdout
+
+    repo = os.path.join(tmp, "repo")
+    home = os.path.join(tmp, "home")
+    os.makedirs(repo)
+    os.makedirs(home)
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        m.install_nvim_plugin_stash(repo, home)
+    combined = out.getvalue() + err.getvalue()
+    check("a missing stash archive warns loudly (names fetch-stash)", "fetch-stash" in combined, combined[:300])
+
+
 TESTS = (
+    test_record_step_missing_entry_not_stamped,
+    test_compress_backup_empty_skipped,
+    test_restore_only_copies_targets,
+    test_font_dir_collision_refused,
+    test_btop_seed_once_unsealed,
+    test_stash_missing_warns,
     test_install_results_exit_code,
     test_rmtree_healing_sealed_tree,
     test_sync_dir_delete_sealed_subdir,

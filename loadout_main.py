@@ -1341,8 +1341,14 @@ class _InstallStamps:
         entries = {}
         for rel in rels:
             state = _file_state(os.path.join(root, rel))
-            if state is not None:
-                entries[rel] = state
+            if state is None:
+                # A placed entry is gone (or not a file/link): the step did
+                # not fully land. Stamping the surviving subset would let a
+                # later install skip a step whose tree is incomplete --
+                # forget any prior stamp and record nothing.
+                self.forget_step(group, name)
+                return
+            entries[rel] = state
         if entries:
             self._store(self._step_path(group, name), {"key": key, "files": entries})
 
@@ -1363,17 +1369,44 @@ class _InstallStamps:
             self._store(self._step_path(group, name), {"key": key, "tree": state})
 
 
-def _dest_current(archive_src, dest_file, stamps):
-    """True iff dest_file already holds archive_src's decompressed bytes. A stamp
-    answers without decompressing; a miss falls back to the byte compare and,
-    on a match, seeds the stamp for next time."""
+def _dest_current(archive_src, dest_file, stamps, mode):
+    """True iff dest_file already holds archive_src's bytes at the intended
+    mode. A stamp answers without decompressing; a miss falls back to the
+    byte compare and, on a match AT THE INTENDED MODE, seeds the stamp.
+
+    The mode condition is load-bearing: the fallback used to re-stamp a
+    hand-chmod'ed dest as current (recording its wrong mode), so mode
+    healing -- and `reinstall`, which must rewrite everything -- silently
+    stopped applying to that file forever. Under _IGNORE_INSTALL_STAMPS
+    neither the stamp nor the byte compare answers."""
+    if _IGNORE_INSTALL_STAMPS:
+        return False
     digest = _sha256_file(archive_src)
     if stamps.file_current(dest_file, digest):
         return True
-    if _archive_matches_dest(archive_src, dest_file):
-        stamps.record_file(dest_file, digest)
-        return True
-    return False
+    if not _archive_matches_dest(archive_src, dest_file):
+        return False
+    try:
+        if stat.S_IMODE(os.lstat(dest_file).st_mode) != mode:
+            return False
+    except OSError:
+        return False
+    stamps.record_file(dest_file, digest)
+    return True
+
+
+def _fsync_dir(dirpath):
+    """fsync a directory so a rename into it is durable across power loss."""
+    try:
+        fd = os.open(dirpath, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
 
 
 def write_archive_atomic(archive_file, dest_file, mode):
@@ -1389,9 +1422,12 @@ def write_archive_atomic(archive_file, dest_file, mode):
     try:
         with os.fdopen(fd, "wb") as tmp_fh, lzma.open(archive_file, "rb") as src_fh:
             shutil.copyfileobj(src_fh, tmp_fh)
+            tmp_fh.flush()
+            os.fsync(tmp_fh.fileno())
         os.chmod(tmp_path, mode)
         os.rename(tmp_path, dest_file)
         tmp_path = None
+        _fsync_dir(dest_dir)
     finally:
         if tmp_path is not None:
             try:
@@ -1410,11 +1446,14 @@ def _write_stream_atomic(fileobj, dest, mode):
     try:
         with os.fdopen(fd, "wb") as out:
             shutil.copyfileobj(fileobj, out)
+            out.flush()
+            os.fsync(out.fileno())
         os.chmod(tmp, mode)
         if os.path.isdir(dest) and not os.path.islink(dest):
             remove_path(dest)
         os.replace(tmp, dest)
         tmp = None
+        _fsync_dir(os.path.dirname(dest) or ".")
     finally:
         if tmp is not None:
             try:
@@ -2427,19 +2466,15 @@ def _copy_tree_item(src, dest, excludes=(), rel_path=""):
         # leave the target un-enterable for later writes. Enforce intent.
         _grant_owner_write(dest)
         return
-    if os.path.lexists(dest):
-        remove_path(dest)
+    # Inode swap, never remove-then-copy at the final path: an interrupt
+    # mid-copy2 used to leave the dest absent or truncated. Mode is the
+    # source's bits plus owner-write (the installer rewrites some installed
+    # files in place afterwards: shared-prefix bake, relocation tokens).
     ensure_dir(os.path.dirname(dest))
     try:
-        shutil.copy2(src, dest, follow_symlinks=False)
+        _copy_atomic(src, dest, stat.S_IMODE(os.lstat(src).st_mode) | 0o200)
     except FileNotFoundError:
         return
-    # The installer rewrites some installed files in place afterwards (shared
-    # prefix bake, relocation tokens). A read-only install source would make
-    # those targets read-only too (copy2 preserves mode), so enforce the
-    # intended permission here: our own files must stay editable regardless
-    # of source modes. Executable and group/other bits are preserved.
-    _grant_owner_write(dest)
 
 
 def _capture_source_dep(src):
@@ -2516,15 +2551,12 @@ def install_path(src, dest, links_mode):
         sync_dir(src, dest, delete=True)
         _vprint(f"  copy: {src}/ -> {dest}/")
     else:
-        if os.path.lexists(dest):
-            remove_path(dest)
         parent = os.path.dirname(dest)
         if parent:
             ensure_dir(parent)
-        shutil.copy2(src, dest)
-        # Same intended-permission rule as _copy_tree_item: copy2 preserves
-        # source modes, so enforce owner-write on our own installed file.
-        _grant_owner_write(dest)
+        # Inode swap (same rule as _copy_tree_item): never remove-then-copy
+        # at the final path. Mode is the source's bits plus owner-write.
+        _copy_atomic(src, dest, stat.S_IMODE(os.lstat(src).st_mode) | 0o200)
         _vprint(f"  cp: {src} -> {dest}")
 
 
@@ -3128,7 +3160,7 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
                     # Only defer if the bundled archive actually differs from what's
                     # already installed. Otherwise a no-op rerun would needlessly
                     # spawn a daemon + ask the user to restart their tmux server.
-                    if _dest_current(archive_src, dest_file, stamps):
+                    if _dest_current(archive_src, dest_file, stamps, 0o755):
                         print(f"  {name} already current, skipping")
                         _bp.advance()
                         continue
@@ -3146,7 +3178,7 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
             # archive, avoid the decompress + atomic-rename + chmod + fsync. Cuts disk
             # churn on re-runs (matters for restic/rsync delta noise downstream).
             # A stamp answers without decompressing (_dest_current).
-            if _dest_current(archive_src, dest_file, stamps):
+            if _dest_current(archive_src, dest_file, stamps, 0o755):
                 _bins_unchanged += 1
                 _vprint(f"  unchanged: {name}")
                 _bp.advance()
@@ -3228,7 +3260,7 @@ def install_prebuilt_binaries(repo_dir, home, selected_tools=None):
                 continue
             _lp.step(os.path.basename(dest_file))
             # Skip no-op installs: dest already byte-identical to bundled archive.
-            if _dest_current(archive_src, dest_file, stamps):
+            if _dest_current(archive_src, dest_file, stamps, 0o644):
                 _libs_unchanged += 1
                 _vprint(f"  unchanged: {os.path.basename(dest_file)}")
                 _lp.advance()
@@ -4648,6 +4680,13 @@ def extract_font_zip(zip_src, user_fonts_dir, members=None, progress=None, stamp
             digest = f"{zip_digest}:{member}" if zip_digest else None
             if stamps is None or digest is None or not stamps.file_current(dest, digest):
                 require_writable_parent(dest, "fonts")
+                if os.path.isdir(dest) and not os.path.islink(dest):
+                    # _write_stream_atomic would rmtree a real directory in
+                    # the way: a user directory that merely shares a font
+                    # member's name must survive (decision D-B).
+                    raise InstallRefused(
+                        f"font member {os.path.basename(member)} collides with existing directory {dest}; leaving it alone"
+                    )
                 with zf.open(member) as src:
                     _write_stream_atomic(src, dest, 0o644)
                 if stamps is not None and digest is not None:
@@ -5874,20 +5913,28 @@ def install_vim_runtime(repo_dir, home, selected_tools=None, registry=None):
         return
     stamps.forget_step("runtime", "vim")
     archive = _archive.resolve(archive_logical)
+    # Stage beside the live tree and swap only after the sentinel proves
+    # out in staging: deleting vim92 first (the old flow) left NO vim
+    # runtime behind when the extract failed halfway.
+    ensure_dir(vim_share_dir, "Vim runtime")
+    remove_if_exists(runtime_dir)  # stale staging name from the pre-staging flow
+    stage_dir = tempfile.mkdtemp(dir=vim_share_dir, prefix=".vim-stage.")
+    swapped = False
     try:
-        ensure_dir(vim_share_dir, "Vim runtime")
-        remove_if_exists(runtime_dir)
-        remove_if_exists(vim92_dir)
-
-        pv_extract_tar(archive, vim_share_dir)
+        pv_extract_tar(archive, stage_dir)
+        staged_runtime = os.path.join(stage_dir, "runtime")
+        if os.path.isfile(os.path.join(staged_runtime, "filetype.vim")):
+            remove_if_exists(vim92_dir)
+            os.rename(staged_runtime, vim92_dir)
+            swapped = True
     finally:
         _archive.release(archive)  # a rejoined chunked archive is not kept until exit
-
-    if os.path.isdir(runtime_dir):
-        os.rename(runtime_dir, vim92_dir)
+        remove_path(stage_dir)
 
     sentinel = os.path.join(vim92_dir, "filetype.vim")
-    if os.path.isfile(sentinel):
+    # The sentinel must prove THIS archive, in staging -- checking only the
+    # final path would pass on the surviving old tree after a bad swap.
+    if swapped and os.path.isfile(sentinel):
         placed = [os.path.relpath(os.path.join(r, f), vim92_dir) for r, _d, files in os.walk(vim92_dir) for f in files]
         stamps.record_step("runtime", "vim", key, vim92_dir, placed)
         print(f"  Installed: {archive} -> {vim92_dir}/")
@@ -6035,6 +6082,19 @@ def install_nvim_qt_runtime(repo_dir, home, selected_tools, registry=None):
     print(f"  Installed: {shim_src} -> {shim_dest}")
 
 
+def _prune_stale_parsers(parser_dest, wanted):
+    """Remove installed parsers whose language the payload no longer ships."""
+    pruned = 0
+    if not os.path.isdir(parser_dest):
+        return 0
+    for name in sorted(os.listdir(parser_dest)):
+        path = os.path.join(parser_dest, name)
+        if name.endswith(".so") and name not in wanted and not os.path.isdir(path):
+            remove_path(path)
+            pruned += 1
+    return pruned
+
+
 def install_treesitter_parsers(repo_dir, home, selected_tools=None):
     if selected_tools is not None and "treesitter-parsers" not in selected_tools:
         skipped("Tree-sitter parsers (treesitter-parsers not selected)", "")
@@ -6060,7 +6120,9 @@ def install_treesitter_parsers(repo_dir, home, selected_tools=None):
         if os.path.isdir(src):
             dest = os.path.join(dest_dir, subdir)
             ensure_dir(dest, "Tree-sitter parsers")
-            sync_dir(src, dest)
+            # Loadout-owned trees: delete=True so queries for languages the
+            # payload dropped do not accumulate and shadow current ones.
+            sync_dir(src, dest, delete=True)
 
     parser_src = os.path.join(src_dir, "parser")
     parser_dest = os.path.join(dest_dir, "parser")
@@ -6104,8 +6166,14 @@ def install_treesitter_parsers(repo_dir, home, selected_tools=None):
             _vprint(f"  cp: {src} -> {dest}")
         _p.advance()
     _p.stop()
+    # Prune parsers for languages the payload no longer ships: without this
+    # they accumulate forever and can shadow updated ones.
+    wanted = {n.removesuffix(".xz") if n.endswith(".so.xz") else n for n in parser_files}
+    pruned = _prune_stale_parsers(parser_dest, wanted)
     stamps.save()
     note = f" ({unchanged} already current)" if unchanged else ""
+    if pruned:
+        note += f" ({pruned} stale pruned)"
     print(f"  Installed {len(parser_files)} parsers -> {parser_dest}/{note}")
 
 
@@ -6289,6 +6357,14 @@ def install_nvim_plugin_stash(repo_dir, home, selected_tools=None):
     stash_logical = os.path.join(repo_dir, "envs", "nvim", "vendor", "plugins", "nvim-plugin-stash.tar.bz2")
     sources = _archive.sources(stash_logical)
     if sources is None:
+        # Loud, not console-silent: a split @shared-only install used to skip
+        # the stash invisibly, and the per-user stage then had no offline
+        # plugin source -- exactly the silent-empty-editor case the bundle
+        # phase warns about.
+        warn(
+            "nvim plugin stash archive not found in this checkout (release asset, not git payload) "
+            "-- offline Neovim plugins will NOT be available; run ./tools/fetch-stash to fetch and verify it"
+        )
         skipped("nvim plugin stash (no stash archive in envs/nvim/vendor/plugins/)", "")
         record_result("nvim plugin stash", "SKIP", "no stash archive")
         return
@@ -6662,6 +6738,7 @@ _ENV_SNAPSHOT_STATIC = (
     ".config/helix/config.toml",
     ".config/helix/languages.toml",
     ".config/pip/pip.conf",
+    ".config/btop/btop.conf",
 )
 
 
@@ -6703,21 +6780,42 @@ def _restore_backup_dir(backup_dir, home, source_display=None, registry=None):
 
     print("")
     print("Restoring files from backup...")
-    entries = os.listdir(backup_dir)
-    if not entries:
+    # Copy ONLY the managed targets present in this snapshot, per target.
+    # The removal pass above already bounds deletes to the same table; the
+    # copy must be bounded too -- copying every top-level entry let a
+    # hostile snapshot archive plant arbitrary HOME paths (~/.ssh, ...)
+    # that safe_extract_tar's traversal filter cannot see. Non-target
+    # entries are reported and left in the backup, not restored.
+    targets = _env_snapshot_targets(registry)
+    present = [rel for rel in targets if os.path.lexists(os.path.join(backup_dir, rel))]
+    if not present:
         eprint("Error: Backup directory is empty")
         sys.exit(1)
-    # cp -rPp . home refuses when a top-level backup directory lands on a
-    # symlink to one (a symlinked ~/.config): "cannot overwrite non-directory
-    # with directory". Copy source/. into dest/ for that shape; every other
+    ignored = [
+        name
+        for name in sorted(os.listdir(backup_dir))
+        if not any(rel == name or rel.startswith(name + "/") for rel in present)
+    ]
+    if ignored:
+        warn(
+            "snapshot restore: ignoring {} entr{} not in the managed target set: {}".format(
+                len(ignored), "y" if len(ignored) == 1 else "ies", ", ".join(ignored)
+            )
+        )
+    # cp -rPp . home refuses when a backup directory lands on a symlink to
+    # one (a symlinked ~/.config): "cannot overwrite non-directory with
+    # directory". Copy source/. into dest/ for that shape; every other
     # entry keeps the plain cp form.
-    for name in sorted(entries):
-        src = os.path.join(backup_dir, name)
-        dest = os.path.join(home, name)
+    for rel in present:
+        src = os.path.join(backup_dir, rel)
+        dest = os.path.join(home, rel)
+        parent = os.path.dirname(dest)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
         if os.path.isdir(src) and not os.path.islink(src) and os.path.islink(dest) and os.path.isdir(dest):
             run([_CP, "-rPp", os.path.join(src, "."), dest + os.sep])
         else:
-            run([_CP, "-rPp", src, home])
+            run([_CP, "-rPp", src, parent + os.sep])
     print("")
     print("Backup restored successfully!")
     print("")
@@ -6865,6 +6963,12 @@ def compress_backup(backup_dir):
     if not backup_dir or not os.path.isdir(backup_dir):
         skipped("compress backup (no backup dir)", "")
         return ""
+    if not os.listdir(backup_dir):
+        # Nothing was backed up (fresh HOME): an empty .tar.bz2 only
+        # happened to look like a snapshot. Drop the empty dir instead.
+        skipped("compress backup (empty backup dir)", "")
+        remove_path(backup_dir)
+        return ""
     archive_path = backup_dir + ".tar.bz2"
     if os.path.exists(archive_path):
         i = 1
@@ -6873,8 +6977,13 @@ def compress_backup(backup_dir):
         archive_path = f"{backup_dir}.{i}.tar.bz2"
     base = os.path.basename(backup_dir)
     print(f"Compressing backup: {backup_dir} -> {archive_path}")
-    with tarfile.open(archive_path, "w:bz2") as tf:
+    # Write beside the target and rename: an interrupted compress must not
+    # leave a truncated archive that looks complete.
+    tmp_path = archive_path + ".tmp"
+    with tarfile.open(tmp_path, "w:bz2") as tf:
         tf.add(backup_dir, arcname=base)
+    os.replace(tmp_path, archive_path)
+    _fsync_dir(os.path.dirname(archive_path) or ".")
     shutil.rmtree(backup_dir)
     return archive_path
 
@@ -7148,7 +7257,19 @@ def _install_env_nvim(repo_dir, home):
         install_path(_lock_src, os.path.join(nvim_config, "lazy-lock.json"), False)
     install_path(os.path.join(nvim_src, "lua", "global"), os.path.join(nvim_config, "lua", "global"), False)
     sync_dir(os.path.join(nvim_src, "lsp"), os.path.join(nvim_config, "lsp"), delete=True)
-    sync_dir(os.path.join(nvim_src, "after", "ftplugin"), os.path.join(nvim_config, "after", "ftplugin"), delete=True)
+    # after/ftplugin is user-adjacent (users add their own ftplugins there):
+    # install the shipped files individually, never sync delete=True, which
+    # deleted user-added ftplugins on every reinstall. (The vim handler's
+    # after/ rule; a shipped ftplugin removed upstream simply stays behind
+    # as a user file.)
+    _ftplugin_src = os.path.join(nvim_src, "after", "ftplugin")
+    if os.path.isdir(_ftplugin_src):
+        for _ft_name in sorted(os.listdir(_ftplugin_src)):
+            install_path(
+                os.path.join(_ftplugin_src, _ft_name),
+                os.path.join(nvim_config, "after", "ftplugin", _ft_name),
+                False,
+            )
     sync_dir(os.path.join(nvim_src, "after", "lsp"), os.path.join(nvim_config, "after", "lsp"), delete=True)
     for layer in NVIM_LAYERS:
         ensure_dir(os.path.join(nvim_config, "lua", layer), f"Neovim {layer} layer")
@@ -7705,6 +7826,22 @@ def _install_env_xfce4_terminal(repo_dir, home):
     # rewrites them), so the read-only rule for managed config does not apply.
 
 
+def _install_env_btop(repo_dir, home):
+    """Seed ~/.config/btop/btop.conf once, user-owned (not sealed).
+
+    btop rewrites its config whenever options or themes change, so the
+    generic handler's read-only seal made user settings unpersistable --
+    and a reinstall must not clobber current settings either. Seed-once
+    like env-xfce4-terminal; deliberately not sealed.
+    """
+    src = os.path.join(repo_dir, "envs", "btop", "btop.conf")
+    dest = os.path.join(home, ".config", "btop", "btop.conf")
+    if os.path.lexists(dest) or not os.path.isfile(src):
+        return
+    ensure_dir(os.path.dirname(dest), "btop config")
+    install_path(src, dest, False)
+
+
 def _install_env_tcsh(repo_dir, home):
     """Install the tcsh config layers and point ~/.tcshrc at them.
 
@@ -7795,6 +7932,7 @@ ENV_HANDLERS = {
     "env-tcsh": _install_env_tcsh,
     "env-zsh": _install_env_zsh,
     "env-xfce4-terminal": _install_env_xfce4_terminal,
+    "env-btop": _install_env_btop,
 }
 
 
@@ -7812,6 +7950,7 @@ ENV_INSTALL_ORDER = (
     "env-tcsh",
     "env-zsh",
     "env-xfce4-terminal",
+    "env-btop",
 )
 
 # Package names hardcoded as phase gates elsewhere in this file (per-phase

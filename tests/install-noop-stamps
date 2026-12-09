@@ -173,29 +173,42 @@ def test_binary(m):
         stamps = m._InstallStamps(os.path.join(tmp, "prefix"))
         spy = Spy(m, "_archive_matches_dest")
         try:
-            check("a missing dest is not current", not m._dest_current(src, dest, stamps))
+            check("a missing dest is not current", not m._dest_current(src, dest, stamps, 0o755))
             m.write_archive_atomic(src, dest, 0o755)
             stamps.record_file(dest, m._sha256_file(src))
             stamps.save()
             calls = spy.calls
             fresh = m._InstallStamps(os.path.join(tmp, "prefix"))
-            check("a stamped dest is current", m._dest_current(src, dest, fresh))
+            check("a stamped dest is current", m._dest_current(src, dest, fresh, 0o755))
             check("... without decompressing the archive", spy.calls == calls, spy.calls - calls)
 
             with open(dest, "ab") as fh:
                 fh.write(b"x")
-            check("an edited dest is not current", not m._dest_current(src, dest, fresh))
+            check("an edited dest is not current", not m._dest_current(src, dest, fresh, 0o755))
 
             m.write_archive_atomic(src, dest, 0o755)
             unstamped = m._InstallStamps(os.path.join(tmp, "elsewhere"))
-            check("no stamp: the byte compare still answers", m._dest_current(src, dest, unstamped))
+            check("no stamp: the byte compare still answers", m._dest_current(src, dest, unstamped, 0o755))
             calls = spy.calls
-            check("... and seeds the stamp", m._dest_current(src, dest, unstamped) and spy.calls == calls)
+            check("... and seeds the stamp", m._dest_current(src, dest, unstamped, 0o755) and spy.calls == calls)
+
+            # A hand chmod'ed dest: bytes match, mode is not the installer's.
+            # The byte-compare fallback must NOT re-stamp it current -- that
+            # defeated mode healing forever (the stamp then vouched for 0444).
+            os.chmod(dest, 0o444)
+            check("a wrong-mode dest is not current", not m._dest_current(src, dest, unstamped, 0o755))
+            check(
+                "... and stays not-current on a second look (no re-stamp)",
+                not m._dest_current(src, dest, unstamped, 0o755),
+            )
+            os.chmod(dest, 0o755)
 
             m._IGNORE_INSTALL_STAMPS = True
             calls = spy.calls
-            m._dest_current(src, dest, unstamped)
-            check("reinstall (stamps ignored) byte-compares", spy.calls == calls + 1)
+            check(
+                "reinstall ignores stamps AND the byte compare",
+                not m._dest_current(src, dest, unstamped, 0o755) and spy.calls == calls,
+            )
         finally:
             m._IGNORE_INSTALL_STAMPS = False
             spy.restore()
@@ -224,6 +237,11 @@ def test_parsers(m):
             os.unlink(dest)
             m.install_treesitter_parsers(repo, root)
             check("a deleted parser is rewritten", bz.calls == 2 and os.path.isfile(dest), bz.calls)
+            stale = os.path.join(root, "share", "nvim", "tree-sitter-parsers", "parser", "gone.so")
+            with open(stale, "wb") as fh:
+                fh.write(b"stale parser from a removed language")
+            m.install_treesitter_parsers(repo, root)
+            check("a parser the payload no longer ships is pruned", not os.path.exists(stale))
         finally:
             bz.restore()
             cp.restore()
@@ -276,6 +294,19 @@ def test_vim_runtime(m):
             os.unlink(syn)
             m.install_vim_runtime(repo, root)
             check("a deleted runtime file forces the extract", spy.calls == 2 and os.path.isfile(syn), spy.calls)
+            # A replacement archive without the sentinel must FAIL without
+            # deleting the live runtime: extraction stages beside it and
+            # only swaps after the sentinel proves out in staging.
+            write_tar_xz(archive, {"runtime/syntax/c.vim": b"syn2"})
+            m.install_vim_runtime(repo, root)
+            row = last_row(m, "Vim runtime")
+            check(
+                "a sentinel-less replacement archive is a FAIL row",
+                row is not None and row[1] == "FAIL",
+                repr(row),
+            )
+            ft = os.path.join(m._local_root(root), "share", "vim", "vim92", "filetype.vim")
+            check("... and the live runtime survives it", os.path.isfile(ft) and read(ft) == b"ft")
         finally:
             spy.restore()
 
