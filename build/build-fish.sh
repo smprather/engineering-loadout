@@ -192,7 +192,7 @@ fi
 echo "Packaging runtime..."
 echo "  share/fish contents: $(find "$INSTALL_PREFIX/share/fish" -mindepth 1 -maxdepth 1 -printf '%f ' 2>/dev/null)"
 echo "  ($(find "$INSTALL_PREFIX/share/fish" -type f 2>/dev/null | wc -l) files; 0 is expected on fish >= 4.8 -- see the header)"
-tar -cJf /tmp/fish_runtime_"${tag}".tar.xz \
+tar --use-compress-program='xz -6 -T1' -cf /tmp/fish_runtime_"${tag}".tar.xz \
     -C "$INSTALL_PREFIX" \
     --exclude='./share/fish/man' \
     --exclude='./share/doc' \

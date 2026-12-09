@@ -374,7 +374,7 @@ rm -rf "${tree:?}/usr/share/doc" "${tree:?}/usr/share/man" "${tree:?}/usr/share/
 # Those escape the archive root, so safe_extract_tar rejects the whole tarball
 # (correctly). They are debug metadata with no runtime purpose -- drop them.
 rm -rf "${tree:?}/usr/lib/.build-id"
-tar cJf "$RUNTIME_DIR/ruby.tar.xz" -C "$tree/usr" .
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/ruby.tar.xz" -C "$tree/usr" .
 echo "  runtime/ruby.tar.xz ($(du -h "$RUNTIME_DIR/ruby.tar.xz" | cut -f1))"
 
 loadout_stamp_version ruby "$version"

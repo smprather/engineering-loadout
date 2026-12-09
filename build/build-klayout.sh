@@ -725,7 +725,7 @@ echo "$KL_VER" | grep -qF "$VERSION" || {
 
 echo "==> Packaging klayout runtime ..."
 rm -f "$RUNTIME_DIR/klayout.tar.xz" "$RUNTIME_DIR"/klayout.tar.xz.part-*
-tar cJf "$RUNTIME_DIR/klayout.tar.xz" -C "$STAGE" \
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/klayout.tar.xz" -C "$STAGE" \
     --owner=0 --group=0 --numeric-owner \
     ./bin ./lib
 echo "  Wrote: $RUNTIME_DIR/klayout.tar.xz ($(wc -c < "$RUNTIME_DIR/klayout.tar.xz" | tr -d ' ') bytes)"

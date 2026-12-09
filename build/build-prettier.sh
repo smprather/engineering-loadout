@@ -143,7 +143,7 @@ fi
 echo "  OK: launcher resolves its prefix and formats via stdin like conform"
 
 echo "==> Packaging runtime archive ..."
-tar cJf "$RUNTIME_DIR/prettier.tar.xz" -C "$STAGE" ./bin ./lib
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/prettier.tar.xz" -C "$STAGE" ./bin ./lib
 echo "  Wrote: $RUNTIME_DIR/prettier.tar.xz ($(wc -c < "$RUNTIME_DIR/prettier.tar.xz" | tr -d ' ') bytes)"
 
 echo ""

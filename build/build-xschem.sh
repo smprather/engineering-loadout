@@ -420,7 +420,7 @@ cp "$WORK_DIR/xschem.launcher.xz" "$BIN_DIR/xschem.xz"
 
 # Runtime archive: private Tcl/Tk + real ELF + share tree. Prune the doc trees
 # already removed from the stage (defence in depth) and the .1 man page stays.
-tar cJf "$RUNTIME_DIR/xschem.tar.xz" \
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/xschem.tar.xz" \
     -C "$STAGE" \
     ./lib/xschem \
     ./share/xschem \

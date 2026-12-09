@@ -19765,3 +19765,8 @@
 2026-12-08T22:30:33Z	test:completion in sync	0	CACHED	mode=loader+payload+envs
 2026-12-08T22:30:33Z	test:total	618	PASS	flags= skipped=1
 2026-12-09T05:39:00Z	build:build-magic.sh	29	PASS	build-shell
+2026-12-09T05:58:56Z	build:shell	1	PASS	build-shell
+2026-12-09T06:00:42Z	build:build-magic.sh	29	PASS	build-shell
+2026-12-09T06:01:51Z	build:shell	1	PASS	build-shell
+2026-12-09T06:02:22Z	build:shell	1	PASS	build-shell
+2026-12-09T06:02:39Z	build:build-simple-c.sh	11	FAIL	build-shell

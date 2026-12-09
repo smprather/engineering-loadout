@@ -122,7 +122,7 @@ echo "  staged rustc compiles + runs a binary."
 mkdir -p "$RUNTIME_DIR"
 rm -f "$OUT_ARCHIVE" "$OUT_ARCHIVE".part-*
 echo "Packing -> $OUT_ARCHIVE ..."
-tar -cJf "$OUT_ARCHIVE" -C "$STAGE" ./bin ./lib
+tar --use-compress-program='xz -6 -T1' -cf "$OUT_ARCHIVE" -C "$STAGE" ./bin ./lib
 packed_bytes="$(wc -c < "$OUT_ARCHIVE" | tr -d ' ')"
 echo "  packed: $(du -sh "$OUT_ARCHIVE" | cut -f1)"
 

@@ -286,7 +286,7 @@ chmod 755 "$STAGE/bin/valgrind"
 # Tar it up.
 VALGRIND_TAR="$PLATFORM_DIR/runtime/valgrind.tar.xz"
 rm -f "$VALGRIND_TAR"
-tar -C "$STAGE" -cJf "$VALGRIND_TAR" .
+tar -C "$STAGE" --use-compress-program='xz -6 -T1' -cf "$VALGRIND_TAR" .
 chmod 644 "$VALGRIND_TAR"
 echo "  staged: $VALGRIND_TAR ($(du -h "$VALGRIND_TAR" | cut -f1))"
 

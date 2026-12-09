@@ -554,7 +554,7 @@ trap - EXIT
 # -- package ------------------------------------------------------------------
 echo "==> Packaging ..."
 mkdir -p "$RUNTIME_DIR"
-tar cJf "$RUNTIME_DIR/magic.tar.xz" -C "$STAGE" ./bin ./lib/magic ./share/man
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/magic.tar.xz" -C "$STAGE" ./bin ./lib/magic ./share/man
 echo "  Wrote $RUNTIME_DIR/magic.tar.xz ($(wc -c < "$RUNTIME_DIR/magic.tar.xz" | tr -d ' ') bytes)"
 
 tar tJf "$RUNTIME_DIR/magic.tar.xz" > "$WORK_DIR/archive-list.txt"

@@ -677,7 +677,7 @@ ARCHIVE="$RUNTIME_DIR/marktext.tar.xz"
 # Wipe stale shards first so strip-all-elf-binaries' chunker cannot leave a
 # mixed-generation set behind.
 rm -f "$ARCHIVE" "$ARCHIVE".part-*
-tar cJf "$ARCHIVE" -C "$STAGE" .
+tar --use-compress-program='xz -6 -T1' -cf "$ARCHIVE" -C "$STAGE" .
 echo "  Wrote: $ARCHIVE ($(wc -c < "$ARCHIVE" | tr -d ' ') bytes)"
 
 # --- 12. registry --------------------------------------------------------

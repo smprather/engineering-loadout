@@ -214,7 +214,7 @@ mkdir -p "$MODULES_STAGE/share/licenses/modules" "$RUNTIME_DIR"
 install -m 644 COPYING.GPLv2 "$MODULES_STAGE/share/licenses/modules/COPYING.GPLv2"
 
 ARCHIVE="$RUNTIME_DIR/modules.tar.xz"
-tar cJf "$ARCHIVE" -C "$STAGE_ROOT" lib/modules
+tar --use-compress-program='xz -6 -T1' -cf "$ARCHIVE" -C "$STAGE_ROOT" lib/modules
 echo "  Wrote: $ARCHIVE ($(wc -c < "$ARCHIVE" | tr -d ' ') bytes)"
 
 # Update packages.json version.

@@ -183,7 +183,7 @@ cp "$helper" "$stage/libexec/gnuplot/$series/gnuplot_x11"
 strip "$stage/libexec/gnuplot/$series/gnuplot_x11" 2>/dev/null || true
 chmod 755 "$stage/libexec/gnuplot/$series/gnuplot_x11"
 mkdir -p "$PLATFORM_DIR/runtime"
-tar cJf "$PLATFORM_DIR/runtime/$PKG.tar.xz" -C "$stage" ./libexec
+tar --use-compress-program='xz -6 -T1' -cf "$PLATFORM_DIR/runtime/$PKG.tar.xz" -C "$stage" ./libexec
 echo "  runtime/$PKG.tar.xz (libexec/gnuplot/$series/gnuplot_x11)"
 
 loadout_stamp_version "$PKG" "$tag"

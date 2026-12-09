@@ -205,7 +205,7 @@ rm -f "$STAGE/bin/node"
 
 echo "==> Packaging (tar.xz) ..."
 rm -f "$RUNTIME_DIR/netlistsvg.tar.xz"
-tar cJf "$RUNTIME_DIR/netlistsvg.tar.xz" -C "$STAGE" bin lib 2>/dev/null \
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/netlistsvg.tar.xz" -C "$STAGE" bin lib 2>/dev/null \
     || tar -cf - -C "$STAGE" bin lib | "$XZ" -6 -T1 >"$RUNTIME_DIR/netlistsvg.tar.xz"
 chmod 644 "$RUNTIME_DIR/netlistsvg.tar.xz"
 echo "  staged: $RUNTIME_DIR/netlistsvg.tar.xz ($(du -h "$RUNTIME_DIR/netlistsvg.tar.xz" | cut -f1))"

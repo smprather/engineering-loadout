@@ -292,7 +292,7 @@ rm -f "$STAGE/bin/node"
 
 echo "==> Packaging (tar.xz) ..."
 rm -f "$RUNTIME_DIR/typescript-language-server.tar.xz"
-tar cJf "$RUNTIME_DIR/typescript-language-server.tar.xz" -C "$STAGE" bin lib 2>/dev/null \
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/typescript-language-server.tar.xz" -C "$STAGE" bin lib 2>/dev/null \
     || tar -cf - -C "$STAGE" bin lib | "$XZ" -6 -T1 >"$RUNTIME_DIR/typescript-language-server.tar.xz"
 chmod 644 "$RUNTIME_DIR/typescript-language-server.tar.xz"
 echo "  staged: $RUNTIME_DIR/typescript-language-server.tar.xz ($(du -h "$RUNTIME_DIR/typescript-language-server.tar.xz" | cut -f1))"

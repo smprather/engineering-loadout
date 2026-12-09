@@ -303,7 +303,7 @@ done
 echo "  Wrote $NUM_BINS *.xz to $BIN_DIR"
 
 echo "==> Packaging verilator runtime (include tree, shims, examples, man, .pc) ..."
-tar cJf "$RUNTIME_DIR/verilator.tar.xz" \
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/verilator.tar.xz" \
     -C "$INST_DIR" \
     "./share/verilator" \
     "./share/man" \

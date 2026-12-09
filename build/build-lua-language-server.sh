@@ -136,7 +136,7 @@ chmod 755 "$workdir/wrapper"
 
 echo "Packaging ..."
 mkdir -p "$PLATFORM_DIR/bin" "$PLATFORM_DIR/runtime"
-tar cJf "$PLATFORM_DIR/runtime/$PKG.tar.xz" -C "$stage" ./share
+tar --use-compress-program='xz -6 -T1' -cf "$PLATFORM_DIR/runtime/$PKG.tar.xz" -C "$stage" ./share
 echo "  runtime/$PKG.tar.xz"
 xz -6 -T1 -c "$workdir/wrapper" > "$PLATFORM_DIR/bin/$PKG.xz"
 chmod 644 "$PLATFORM_DIR/bin/$PKG.xz"

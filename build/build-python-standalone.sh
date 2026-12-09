@@ -153,7 +153,7 @@ rm -f "$out"
 items="bin include lib share LOADOUT_BUILD"
 [ -f "$tree/BUILD" ] && items="$items BUILD"
 # shellcheck disable=SC2086  # items is a deliberate word list
-tar -C "$tree" -cJf "$out" $items || die "cannot write $out"
+tar -C "$tree" --use-compress-program='xz -6 -T1' -cf "$out" $items || die "cannot write $out"
 
 loadout_stamp_version "$pkg" "$version"
 echo "    archive $(stat -c%s "$out") bytes sha256 $(sha256sum "$out" | cut -d' ' -f1)"

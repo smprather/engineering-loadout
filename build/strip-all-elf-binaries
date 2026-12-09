@@ -67,9 +67,12 @@ GCC_TOOLSET_STRIP = "/opt/rh/gcc-toolset-14/root/usr/bin/strip"
 
 
 def default_strip():
+    explicit = os.environ.get("STRIP")
+    if explicit:
+        return explicit
     if os.access(GCC_TOOLSET_STRIP, os.X_OK):
         return GCC_TOOLSET_STRIP
-    return os.environ.get("STRIP", "strip")
+    return "strip"
 
 
 def repo_rel(repo_dir, path):
@@ -575,7 +578,7 @@ def process_tar(repo_dir, manifest, strip_bin, tar_path, tmp_dir, dry_run, stats
     "--strip",
     "strip_bin",
     default=default_strip,
-    show_default="gcc-toolset-14 strip if installed, else $STRIP or strip",
+    show_default="explicit $STRIP, else gcc-toolset-14 strip if installed, else strip",
     help="Path to the strip executable.",
 )
 @click.option("--no-manifest", "no_manifest", is_flag=True, help="Ignore manifest and strip unconditionally.")

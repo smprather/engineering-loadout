@@ -152,7 +152,7 @@ RUNTIME_SRC="$INSTALL_PREFIX/share/nvim"
     echo "ERROR: runtime/filetype.lua not found in $RUNTIME_SRC" >&2
     exit 1
 }
-tar -cJf /tmp/nvim_runtime_"${tag}".tar.xz -C "$RUNTIME_SRC" ./runtime
+tar --use-compress-program='xz -6 -T1' -cf /tmp/nvim_runtime_"${tag}".tar.xz -C "$RUNTIME_SRC" ./runtime
 cp /tmp/nvim_runtime_"${tag}".tar.xz "$RUNTIME_DIR/nvim.tar.xz"
 rm -f /tmp/nvim_runtime_"${tag}".tar.xz
 

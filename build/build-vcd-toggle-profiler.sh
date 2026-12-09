@@ -125,7 +125,7 @@ EOF
 chmod 755 "$stage/bin/vcd-toggle-profiler" "$stage/lib/vcd-toggle-profiler/vcd-toggle-profiler.bin"
 
 mkdir -p "$RUNTIME_DIR"
-tar -C "$stage" -cJf "$RUNTIME_DIR/vcd-toggle-profiler.tar.xz" .
+tar -C "$stage" --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/vcd-toggle-profiler.tar.xz" .
 echo "Wrote $RUNTIME_DIR/vcd-toggle-profiler.tar.xz"
 
 python3 - "$REPO/payload/packages.json" "$version" <<'PY'

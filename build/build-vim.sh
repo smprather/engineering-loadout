@@ -121,7 +121,7 @@ cp -a "$SRC/runtime" "$STAGE/rt/runtime"
 find "$STAGE/rt/runtime" -type d -name testdir -prune -exec rm -rf {} + 2>/dev/null || true
 [ -f "$STAGE/rt/runtime/filetype.vim" ] || { echo "ERROR: runtime/filetype.vim missing" >&2; exit 1; }
 [ -f "$STAGE/rt/runtime/spell/en.utf-8.spl" ] || { echo "ERROR: runtime/spell/en.utf-8.spl missing" >&2; exit 1; }
-tar cJf "$STAGE/vim92.tar.xz" -C "$STAGE/rt" ./runtime
+tar --use-compress-program='xz -6 -T1' -cf "$STAGE/vim92.tar.xz" -C "$STAGE/rt" ./runtime
 
 # --- 3. gvim (GTK3) ----------------------------------------------------------
 # EL8 back-port: vim 9.2.0901's PostScript printing path calls

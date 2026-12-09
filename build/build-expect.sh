@@ -265,7 +265,7 @@ strip "$STAGE/lib/expect/bin/expect.bin"
     "$STAGE/lib/expect/bin/expect.bin"
 cp -a "$TCL_INSTALL/lib/tcl8.6" "$STAGE/lib/expect/lib/tcl8.6"
 cp -a "$TCL_INSTALL/lib/tcl8" "$STAGE/lib/expect/lib/tcl8"
-tar cJf "$RUNTIME_DIR/expect.tar.xz" -C "$STAGE" ./lib
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/expect.tar.xz" -C "$STAGE" ./lib
 echo "Installed: $RUNTIME_DIR/expect.tar.xz"
 
 # -- verify the staged layout without build-box masking ------------------------

@@ -23,6 +23,9 @@
 # yara is the exception: it is the engine for build/scan-for-malware -- dev
 # tooling, not a shipped package. Its output lands in build/yara/ (export-
 # ignored; never in a release tarball) and no payload manifest step applies.
+# It also stays bzip2: scan-for-malware reads build/yara/yara.bz2 and hashes
+# those bytes into its verdict-cache fingerprint, so changing the format would
+# silently invalidate (or worse, mis-key) every recorded scan verdict.
 
 set -eu
 
@@ -150,11 +153,16 @@ esac
 echo "    max glibc symbol: ${MAXG:-none}"
 echo "    NEEDED: $(objdump -p "$STAGE/out" | awk '/NEEDED/ {printf "%s ", $2}')"
 
-xz -6 -T1 -kf "$STAGE/out"
-cp "$STAGE/out.xz" "$BIN_DIR/$TOOL.xz"
-chmod 644 "$BIN_DIR/$TOOL.xz"
 if [ "$TOOL" = "yara" ]; then
+    # Dev-only engine: bz2, the format build/scan-for-malware reads (see header).
+    bzip2 -kf "$STAGE/out"
+    cp "$STAGE/out.bz2" "$BIN_DIR/$TOOL.bz2"
+    chmod 644 "$BIN_DIR/$TOOL.bz2"
     printf '%s\n' "$TAG" > "$BIN_DIR/version.txt"
+else
+    xz -6 -T1 -kf "$STAGE/out"
+    cp "$STAGE/out.xz" "$BIN_DIR/$TOOL.xz"
+    chmod 644 "$BIN_DIR/$TOOL.xz"
 fi
 
 # ---------------------------------------------------------------------------

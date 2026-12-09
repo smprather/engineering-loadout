@@ -527,7 +527,7 @@ ARCHIVE="$RUNTIME_DIR/firefox.tar.xz"
 # does not mistake yesterday's chunks for the current archive (manifest-hit
 # is keyed by chunk0's sha -- stale chunks block reprocessing).
 rm -f "$ARCHIVE" "$ARCHIVE".part-*
-tar cJf "$ARCHIVE" -C "$STAGE" .
+tar --use-compress-program='xz -6 -T1' -cf "$ARCHIVE" -C "$STAGE" .
 echo "  Wrote: $ARCHIVE ($(wc -c < "$ARCHIVE" | tr -d ' ') bytes)"
 
 # Update packages.json version

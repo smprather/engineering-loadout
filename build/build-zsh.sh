@@ -285,7 +285,7 @@ fi
 RUNTIME_DIR="$REPO/payload/el8.x86_64.glibc2p28/runtime"
 mkdir -p "$RUNTIME_DIR"
 echo "Packaging zsh function library + modules -> runtime/zsh.tar.xz ..."
-tar -cJf "/tmp/zsh_runtime_${tag}.tar.xz" -C "$INSTALL_PREFIX" \
+tar --use-compress-program='xz -6 -T1' -cf "/tmp/zsh_runtime_${tag}.tar.xz" -C "$INSTALL_PREFIX" \
     --exclude='./share/zsh/*/help' \
     ./share/zsh \
     ./lib/zsh

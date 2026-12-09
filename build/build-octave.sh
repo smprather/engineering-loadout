@@ -192,7 +192,7 @@ bundle_lib libvorbisenc.so.2   /lib64/libvorbisenc.so.2
 echo "=== Creating runtime tarball ==="
 mkdir -p "$RUNTIME_DIR"
 cd "$INSTALL_PREFIX"
-tar -cJf /tmp/octave-runtime.tar.xz \
+tar --use-compress-program='xz -6 -T1' -cf /tmp/octave-runtime.tar.xz \
     --exclude="./share/octave/$VERSION/doc" \
     ./share/octave/$VERSION/ \
     ./lib/octave/$VERSION/oct/ \

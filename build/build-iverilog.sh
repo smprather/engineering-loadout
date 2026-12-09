@@ -293,7 +293,7 @@ chmod 644 "$LOADOUT_BIN_DIR/iverilog-vpi.xz"
 echo "Packaged: $LOADOUT_BIN_DIR/iverilog-vpi.xz"
 
 mkdir -p "$RUNTIME_DIR"
-tar cJf "$RUNTIME_DIR/iverilog.tar.xz" -C "$INST" ./lib/ivl ./include ./share
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/iverilog.tar.xz" -C "$INST" ./lib/ivl ./include ./share
 echo "Packaged: $RUNTIME_DIR/iverilog.tar.xz ($(du -h "$RUNTIME_DIR/iverilog.tar.xz" | cut -f1))"
 
 loadout_stamp_version "$PKG" "$version"

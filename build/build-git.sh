@@ -116,7 +116,7 @@ WRAPPER
 chmod 755 "$STAGING/lib/loadout-git/bin/git"
 
 mkdir -p "$RUNTIME_DIR"
-( cd "$STAGING" && tar -cJf "$RUNTIME_DIR/git.tar.xz" ./lib )
+( cd "$STAGING" && tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/git.tar.xz" ./lib )
 rm -rf "$STAGING"
 
 echo "Installed: $RUNTIME_DIR/git.tar.xz ($(du -h "$RUNTIME_DIR/git.tar.xz" | cut -f1))"

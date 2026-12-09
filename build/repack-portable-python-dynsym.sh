@@ -63,7 +63,7 @@ echo
 echo "=== repack (same layout: <name>/... at the archive root) ==="
 NEW=/cache/$NAME.tar.xz
 rm -f "$NEW"
-tar cJf "$NEW" -C "$WORK" "$NAME"
+tar --use-compress-program='xz -6 -T1' -cf "$NEW" -C "$WORK" "$NAME"
 ls -l "$NEW"
 
 echo

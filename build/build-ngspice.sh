@@ -218,7 +218,7 @@ cp "${WORK_BIN}.xz" "$BIN_DIR/ngspice.bin.xz"
 xz -6 -T1 -c "$REPO/build/ngspice/ngspice" > "$BIN_DIR/ngspice.xz"
 
 echo "==> Packaging ngspice runtime (scripts + codemodels) ..."
-tar cJf "$RUNTIME_DIR/ngspice.tar.xz" \
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/ngspice.tar.xz" \
     -C "$INST_DIR" \
     "./share/ngspice" "./lib/ngspice"
 echo "  Wrote: $RUNTIME_DIR/ngspice.tar.xz ($(wc -c < "$RUNTIME_DIR/ngspice.tar.xz" | tr -d ' ') bytes)"

@@ -399,7 +399,7 @@ echo "==> Packaging gtkwave runtime (examples, man pages, desktop/mime/icons) ..
 # The examples are kept because tests/prebuilt-binaries converts des.fst as
 # its functional probe.
 rm -f "$INST_DIR/share/gtkwave-gtk3/gtkwave.odt"
-tar cJf "$RUNTIME_DIR/gtkwave.tar.xz" \
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/gtkwave.tar.xz" \
     -C "$INST_DIR" \
     "./share/gtkwave-gtk3" \
     "./share/man" \

@@ -303,7 +303,7 @@ STAGING="/tmp/st_runtime_staging_${tag}"
 rm -rf "$STAGING"
 mkdir -p "$STAGING/share/terminfo/s"
 cp "$TI_DIR"/s/st* "$STAGING/share/terminfo/s/"
-( cd "$STAGING" && tar -cJf "$RUNTIME_DIR/st.tar.xz" ./share )
+( cd "$STAGING" && tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/st.tar.xz" ./share )
 rm -rf "$TI_DIR" "$STAGING"
 echo "Installed: $RUNTIME_DIR/st.tar.xz ($(stat -c%s "$RUNTIME_DIR/st.tar.xz") bytes)"
 

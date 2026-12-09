@@ -286,7 +286,7 @@ for d in cMap cidToUnicode nameToUnicode unicodeMap; do
 done
 cp "$DATA_SRC/COPYING" "$STAGE/share/poppler/COPYING" 2>/dev/null || true
 cp "$DATA_SRC/COPYING.adobe" "$STAGE/share/poppler/COPYING.adobe" 2>/dev/null || true
-tar cJf "$RUNTIME_DIR/pdftotext.tar.xz" -C "$STAGE" ./share
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/pdftotext.tar.xz" -C "$STAGE" ./share
 echo "  -> $RUNTIME_DIR/pdftotext.tar.xz"
 
 echo "==> Packaging pdftotext binaries (wrapper + real ELF) ..."

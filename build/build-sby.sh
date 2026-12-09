@@ -251,7 +251,7 @@ echo "Packaged: $BIN_DIR/sby.xz"
 # sby Python sources as a runtime archive.
 echo "Packaging sby runtime (share/sby) ..."
 mkdir -p "$RUNTIME_DIR"
-tar -cJf "/tmp/sby_runtime_${SHORT}.tar.xz" -C "$STAGE" ./share/sby
+tar --use-compress-program='xz -6 -T1' -cf "/tmp/sby_runtime_${SHORT}.tar.xz" -C "$STAGE" ./share/sby
 cp "/tmp/sby_runtime_${SHORT}.tar.xz" "$RUNTIME_DIR/sby.tar.xz"
 rm -f "/tmp/sby_runtime_${SHORT}.tar.xz"
 echo "Packaged: $RUNTIME_DIR/sby.tar.xz"

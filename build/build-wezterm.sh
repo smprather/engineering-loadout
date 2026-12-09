@@ -204,7 +204,7 @@ EOF
 done
 
 echo "==> Writing WezTerm runtime archive ..."
-tar -cJf "$RUNTIME_DIR/wezterm.tar.xz" -C "$STAGE" \
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/wezterm.tar.xz" -C "$STAGE" \
     --owner=0 --group=0 --numeric-owner \
     ./bin ./lib ./share
 
@@ -254,7 +254,7 @@ find "$MESA_STAGE" -type f -name '*.so*' | while IFS= read -r elf; do
 done
 
 echo "==> Writing Mesa 3D runtime archive ..."
-tar -cJf "$RUNTIME_DIR/mesa3d_libs.tar.xz" -C "$MESA_STAGE" \
+tar --use-compress-program='xz -6 -T1' -cf "$RUNTIME_DIR/mesa3d_libs.tar.xz" -C "$MESA_STAGE" \
     --owner=0 --group=0 --numeric-owner \
     ./lib64 ./share
 
