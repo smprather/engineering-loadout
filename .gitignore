@@ -18,7 +18,10 @@ __pycache__/
 !envs/bash/global/grc/share/grc/conf.log
 .claude/
 envs/bash/corp
-vendor/fonts.scale
+# fc-cache metadata generated inside vendored font trees (any depth; the
+# unanchored old form matched only a root-level vendor/ that does not exist)
+**/vendor/fonts.scale
+**/vendor/fonts.dir
 resume_claude.sh
 
 # /dev/null char-device shadows the command sandbox plants over sensitive

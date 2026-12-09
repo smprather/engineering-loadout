@@ -46,7 +46,7 @@ invoking a shell rc. Measured: with `STARSHIP_SHELL=/bin/zsh` and
 `command` ran under `/usr/bin/bash` (control, no per-module `shell`: both ran
 under `/usr/bin/zsh`).
 
-Every `[custom.*]` in both configs therefore carries `shell = ["/bin/bash"]`.
+Every `[custom.*]` in the shared config therefore carries `shell = ["/bin/bash"]`.
 That is what makes the prompt cost independent of `STARSHIP_SHELL` — see §1c.
 
 ## 1c. The 4-second prompt: shelling out to tcsh/zsh re-enters that shell's rc
@@ -113,7 +113,7 @@ Reproduce the slow case:
 And **every `[custom.*]` carries `shell = ["/bin/bash"]`**, so the shell-out is
 pinned to bash no matter what `STARSHIP_SHELL` says (§1b). `tests/env-shell-parity`
 gates the three pins; `tests/env-tcsh-starship` gates that each custom module in
-both configs has the explicit shell.
+the shared config has the explicit shell.
 
 Measured A/B on prompt width: `STARSHIP_SHELL=sh` (no markers at all) and
 `bash` + the `prompt-markers` helper (which rewrites `\[ \]` → `%{ %}`) put the
@@ -162,8 +162,12 @@ Consequences measured in a real PTY tcsh session:
 
 `bash` was the old pin and is the one value that visibly breaks the prompt.
 It is also what made `envs/tcsh/global/helpers/prompt-markers` necessary —
-that helper exists to strip the markers the pin produced. With `sh` the prompt
-carries none, so the helper is a no-op passthrough; it is kept as the belt.
+that helper exists to handle what the pin produces. With `sh` starship emits
+no markers, but tcsh then caret-escapes every unmarked SGR sequence, so the
+helper is REQUIRED, not a no-op: it wraps SGR in `%{ %}`, rewrites the path
+colour (cyan → yellow, the tcsh-only signal), substitutes the astral-plane
+python symbol tcsh drops, and splits the multi-line render (upper lines as
+real output, only the last line becomes `$prompt`).
 
 ## 4. There is NO config-time environment-variable substitution
 

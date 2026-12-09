@@ -48,7 +48,7 @@ There is no "default install" -- the user always names packages or groups explic
 Entries whose keys start with `@` carry a `members` list and expand recursively
 with cycle detection. Synthetic groups computed at runtime: `@shared` (every
 non-env, non-optional package), `@shared-all` (`@shared` plus the `optional:
-true` packages -- the full shared tree), `@envs` (Bash + tcsh config),
+true` packages -- the full shared tree), `@envs` (env-bash + env-tcsh + env-xfce4-terminal, plus env-bash's recommends),
 `@envs-all` (every env config bundle), and `@all` (literally everything:
 `@shared-all` plus `@envs-all`). There is no bare `all` keyword: it
 meant "every non-optional package", the opposite of the `-all` suffix used by

@@ -38,7 +38,15 @@ pins, sha256-keyed sizes cache, parser-lock tag revisions; (7) payload
 proof gaps -- valgrind memcheck + python-3.12/3.13 FTS5/dynsym smoke probes,
 octave relocated stage-verify, generalized fused-line scan, firefox
 libasound doctor gap + dead ckbi fallback removed, bounded RUNPATH checks
-in needed-closure (ncdu/libtcl9tk9.0 repacked with proper $ORIGIN RPATH).
+in needed-closure (ncdu/libtcl9tk9.0 repacked with proper $ORIGIN RPATH);
+(8) shell/editor parity -- lazy bootstrap stash-clone filter removal +
+timeout + partial-clone cleanup, cfg_offline prefix derivation, empty
+lazy-lock fails loud in the installer, path_verify portable indirection,
+PREFERRED_VI heal for bash/zsh, STARSHIP_SHELL pin ordering (all shells,
+gate-pinned), tmux buffer mktemp; (9) docs/hygiene -- AGENTS shim/group/
+tmux-name corrections, ARCHITECTURE/INSTALLATION/STARSHIP drift fixes,
+shim host-arch archive pin, uv UV_PYTHON scrub in installer subprocess
+envs, dev-onboard eval removal, gitignore fonts.scale anchoring.
 
 **Known follow-ups:** (a) older shipped wheels carry advisories fixed in the
 newest shipped versions (anyio 4.14.1/4.14.2, certifi 2026.6.17/2026.7.22,

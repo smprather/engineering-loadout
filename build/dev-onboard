@@ -41,7 +41,20 @@ while [ "$#" -gt 0 ]; do
 done
 
 say()  { printf '\n=== %s ===\n' "$*" | tee -a "$LOG"; }
-do_()  { printf '$ %s\n' "$*" | tee -a "$LOG"; [ "$CHECK" -eq 1 ] || eval "$*" 2>&1 | tee -a "$LOG"; }
+# Run a command (argv form -- never eval a joined string), echo it and its
+# output to the log, and propagate its exit status so callers can fall back
+# (`do_ A || do_ B`). Package-list variables are expanded by the CALLER
+# (unquoted $CORE_DEV word-splits into argv), not re-parsed here.
+do_()  {
+    printf '$ %s\n' "$*" | tee -a "$LOG"
+    [ "$CHECK" -eq 1 ] && return 0
+    _do_tmp=$(mktemp)
+    "$@" >"$_do_tmp" 2>&1
+    _do_rc=$?
+    tee -a "$LOG" <"$_do_tmp" >/dev/null
+    rm -f "$_do_tmp"
+    return "$_do_rc"
+}
 ask()  {
     [ "$YES" -eq 1 ] && return 0
     printf '%s [Y/n] ' "$1"
@@ -54,30 +67,36 @@ have() { command -v "$1" >/dev/null 2>&1; }
 say "Phase 1 -- Enable required dnf repos"
 
 if ! rpm -q epel-release >/dev/null 2>&1; then
-    ask "Install epel-release?" && do_ "sudo dnf install -y epel-release"
+    ask "Install epel-release?" && do_ sudo dnf install -y epel-release
 fi
 
 # PowerTools (named differently across Alma/Rocky/RHEL forks)
 if ! sudo dnf repolist 2>/dev/null | grep -qE 'powertools|crb'; then
-    do_ "sudo dnf config-manager --set-enabled powertools 2>/dev/null || sudo dnf config-manager --set-enabled crb"
+    do_ sudo dnf config-manager --set-enabled powertools 2>/dev/null \
+        || do_ sudo dnf config-manager --set-enabled crb
 fi
 
 if ! rpm -q rpmfusion-free-release >/dev/null 2>&1; then
     ask "Install RPM Fusion (free + nonfree)?" && {
-        do_ "sudo dnf install -y --nogpgcheck https://mirrors.rpmfusion.org/free/el/rpmfusion-free-release-8.noarch.rpm"
-        do_ "sudo dnf install -y --nogpgcheck https://mirrors.rpmfusion.org/nonfree/el/rpmfusion-nonfree-release-8.noarch.rpm"
+        # --nogpgcheck ONLY for the two release RPMs: their signing key
+        # ships inside the release package itself (no standalone key URL),
+        # so this first download is authenticated by HTTPS to
+        # mirrors.rpmfusion.org alone. Every package installed afterwards
+        # is signature-verified against the key the release package drops.
+        do_ sudo dnf install -y --nogpgcheck https://mirrors.rpmfusion.org/free/el/rpmfusion-free-release-8.noarch.rpm
+        do_ sudo dnf install -y --nogpgcheck https://mirrors.rpmfusion.org/nonfree/el/rpmfusion-nonfree-release-8.noarch.rpm
     }
 fi
 
 if ! [ -f /etc/yum.repos.d/gh-cli.repo ]; then
     ask "Add GitHub CLI repo?" && {
-        do_ "sudo dnf config-manager --add-repo https://cli.github.com/packages/rpm/gh-cli.repo"
+        do_ sudo dnf config-manager --add-repo https://cli.github.com/packages/rpm/gh-cli.repo
     }
 fi
 
 if ! [ -f /etc/yum.repos.d/docker-ce.repo ]; then
     ask "Add Docker CE repo?" && {
-        do_ "sudo dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo"
+        do_ sudo dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
     }
 fi
 
@@ -85,16 +104,16 @@ fi
 say "Phase 2 -- Build toolchains (gcc, llvm, go, devtools)"
 
 if ask "Install Development Tools group + gcc-toolset-14?"; then
-    do_ "sudo dnf groupinstall -y 'Development Tools'"
-    do_ "sudo dnf install -y gcc-toolset-14"
+    do_ sudo dnf groupinstall -y 'Development Tools'
+    do_ sudo dnf install -y gcc-toolset-14
 fi
 
 if ask "Install LLVM toolset module (clang, lld, llvm-toolset)?"; then
-    do_ "sudo dnf module install -y llvm-toolset"
+    do_ sudo dnf module install -y llvm-toolset
 fi
 
 if ask "Install Go toolset module?"; then
-    do_ "sudo dnf module install -y go-toolset"
+    do_ sudo dnf module install -y go-toolset
 fi
 
 # ------------------------------------------------------------------ phase 3
@@ -130,23 +149,23 @@ SECURITY='clamav clamav-update'
 CRYPTO_TLS='gnutls-utils gnupg2'
 
 if ask "Install core build deps + perl helpers?"; then
-    do_ "sudo dnf install -y $CORE_DEV"
+    do_ sudo dnf install -y $CORE_DEV
 fi
 if ask "Install ncurses + tmux build deps?"; then
-    do_ "sudo dnf install -y $NCURSES_TMUX"
+    do_ sudo dnf install -y $NCURSES_TMUX
 fi
 if ask "Install X11 dev headers (vim/gvim/nedit-ng/urxvt/st/xterm)?"; then
-    do_ "sudo dnf install -y $X11_DEV"
+    do_ sudo dnf install -y $X11_DEV
 fi
 if ask "Install GUI toolkit deps (GTK3, Qt5) -- needed for gvim/nedit-ng/meld builds?"; then
-    do_ "sudo dnf install -y $GUI_DEV"
+    do_ sudo dnf install -y $GUI_DEV
 fi
 if ask "Install Octave build deps (large -- ~50 -devel packages)?"; then
-    do_ "sudo dnf install -y $OCTAVE_DEV"
+    do_ sudo dnf install -y $OCTAVE_DEV
 fi
 if ask "Install the ClamAV scanner (with the vendored YARA engine) for release-gate scanning?"; then
-    do_ "sudo dnf install -y $SECURITY"
-    do_ "sudo freshclam || true"
+    do_ sudo dnf install -y $SECURITY
+    do_ sudo freshclam || true
 fi
 # NOTE: no clamd daemon step. scan-for-malware parallelizes ClamAV by sharding
 # the file list across N `clamscan` processes (each with a local DB copy), which
@@ -159,14 +178,14 @@ fi
 say "Phase 4 -- Release / CI tooling"
 
 if ! have gh; then
-    ask "Install gh CLI?" && do_ "sudo dnf install -y gh"
+    ask "Install gh CLI?" && do_ sudo dnf install -y gh
 fi
 
 if ! have docker; then
     ask "Install Docker CE (for sandboxed builds; optional)?" && {
-        do_ "sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin"
-        do_ "sudo systemctl enable --now docker"
-        do_ "sudo usermod -aG docker $USER"
+        do_ sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+        do_ sudo systemctl enable --now docker
+        do_ sudo usermod -aG docker $USER
         printf '  (log out + back in for docker group to take effect)\n'
     }
 fi
@@ -176,16 +195,16 @@ say "Phase 5 -- Per-user toolchains (rust, node, uv tools)"
 
 if ! [ -x "$HOME/.cargo/bin/rustup" ]; then
     ask "Install Rust toolchain via rustup?" && {
-        do_ "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal"
+        do_ sh -c 'curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal'  # upstream installer pipe (constant string)
     }
 else
-    do_ "$HOME/.cargo/bin/rustup update stable"
+    do_ "$HOME/.cargo/bin/rustup" update stable
 fi
 
 if ! [ -d "$HOME/.nvm" ]; then
     ask "Install nvm + Node LTS (needed for some upstream source builds; loadout itself avoids JS deps)?" && {
-        do_ "curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash"
-        do_ ". $HOME/.nvm/nvm.sh && nvm install --lts"
+        do_ sh -c 'curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash'  # upstream installer pipe (constant string)
+        do_ sh -c ". $HOME/.nvm/nvm.sh && nvm install --lts"
     }
 fi
 
@@ -194,7 +213,7 @@ fi
 # ~/.local/share/uv/tools.
 if have uv && ! [ -x "$HOME/.local/share/uv/tools/meson/bin/meson" ]; then
     ask "Install meson >= 1.x via 'uv tool install meson' (EL8 ships 0.58)?" && {
-        do_ "uv tool install meson"
+        do_ uv tool install meson
     }
 fi
 

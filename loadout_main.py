@@ -3660,6 +3660,10 @@ def install_python_suite(repo_dir, home, selected_tools, registry):
     ensure_dir(version_dir, "python-loaded version dir")
 
     install_env = os.environ.copy()
+    # Pin the interpreter by construction: an inherited UV_PYTHON must not
+    # outrank the explicit --python below (its precedence over .python-
+    # version is exactly why the modulefiles refuse to export it).
+    install_env.pop("UV_PYTHON", None)
     install_env["UV_PYTHON_DOWNLOADS"] = "never"
     proc = run(
         [uv_bin, "venv", "--python", python_bin, new_venv],
@@ -4464,6 +4468,8 @@ def install_python_tools(repo_dir, home, selected_tools, registry):
                 # Force uv to install into the destination root (matters for --dest-dir runs;
                 # uv tool uses HOME-derived XDG paths for the tools dir and launcher symlinks).
                 _env = os.environ.copy()
+                _env.pop("UV_PYTHON", None)  # explicit --python must win; see suite env above
+                _env["UV_PYTHON_DOWNLOADS"] = "never"
                 _env["HOME"] = home
                 _env["XDG_DATA_HOME"] = os.path.join(_local_root(home), "share")
                 _env["XDG_BIN_HOME"] = bin_home

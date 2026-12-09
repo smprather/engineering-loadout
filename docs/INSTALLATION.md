@@ -17,10 +17,12 @@ caches and Neovim data always stay under the real `$HOME`. Repo developers can
 also `git clone` and run `./loadout` from a checkout -- the script resolves the
 repo from its own path and works from any cwd.
 
-`./loadout` is a POSIX-sh shim (~80 lines) that resolves a Python 3.15
-interpreter (an installed `<prefix>/bin/python3.15` ->
-`<repo>/.loadout-bootstrap/bin/python3.15`
--> cold-bootstrap from `payload/<platform>/portable-python-*.tar.xz`) and
+`./loadout` is a POSIX-sh shim (~230 lines) that resolves a Python 3.15
+interpreter (the default install root's `<prefix>/bin/python3.15` ->
+legacy `~/.local/bin/python3.15` ->
+`<repo>/.loadout-bootstrap/bin/python3.15`, trusted only when its
+`.complete` stamp names the current archive ->
+cold-bootstrap from `payload/<platform>/portable-python-*.tar.xz`) and
 execs `loadout_main.py` under it. No system Python is required -- `xz` +
 `tar` (always present on EL8/Suse/Debian) are the only host prerequisites.
 `loadout_main.py` enforces Python >= 3.14 via a `sys.version_info` gate, and the
