@@ -3089,10 +3089,41 @@ def main(keep, no_cache):
         if no_cache:
             shutil.rmtree(install_cache, ignore_errors=True)
         os.makedirs(install_cache, exist_ok=True)
-        # Never wipe the tree on a payload change: the installer's stamps make
+        # Never wipe the tree on a PAYLOAD change: the installer's stamps make
         # a re-install over an unchanged tree a seconds-long no-op and
         # re-extract exactly the changed artifacts -- that plus the per-probe
         # verdicts is what keeps the smoke incremental.
+        #
+        # BUT wipe it when the resolved package SET changes. The installer
+        # never prunes a package that is no longer selected (by design), so a
+        # tree built before a package was removed or renamed keeps that
+        # package's files, and every later probe walks them -- Tier 3 failed
+        # on the 2026-12-08 trim exactly this way (removed marktext/wezterm
+        # binaries survived in the cache and were probed). Key the tree on the
+        # resolution output, which changes on any add/remove/rename.
+        selection = subprocess.run(
+            [installer, "resolve", "@shared", "@python-versions"],
+            env=install_env,
+            cwd=repo_dir,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=120,
+        )
+        selection_fp = hashlib.sha256(selection.stdout).hexdigest()
+        stamp = os.path.join(install_cache, ".selection-fingerprint")
+        if selection.returncode == 0:
+            try:
+                with open(stamp) as fh:
+                    cached_fp = fh.read().strip()
+            except OSError:
+                cached_fp = ""
+            if cached_fp != selection_fp:
+                if os.path.isdir(install_cache) and os.listdir(install_cache):
+                    print("Package selection changed since the cached tree; reinstalling fresh ...")
+                    shutil.rmtree(install_cache, ignore_errors=True)
+                    os.makedirs(install_cache, exist_ok=True)
+                with open(stamp, "w") as fh:
+                    fh.write(selection_fp + "\n")
         print(f"Installing to {install_cache} (stamped, incremental) ...")
         proc = subprocess.run(
             [
