@@ -23,6 +23,7 @@ paths = [
     '''^\.git/''',
     '''^\.loadout-bootstrap/''',           # per-clone portable-python bootstrap (gitignored)
     '''^\.codex/''',                       # local agent state (gitignored)
+    '''^\.superpowers/''',                 # SDD scratch (gitignored): plan/review diffs and briefs
     '''^\.loadout-deps\.log$''',          # installer dep-capture log (repo-local marker)
     '''^\.loadout-dep-capture$''',
     '''^sbom\.cdx\.json$''',               # generated release SBOM (gitignored)

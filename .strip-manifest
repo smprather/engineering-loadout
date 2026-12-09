@@ -480,7 +480,7 @@ tar-meta  285280  1796791955  payload/el8.x86_64.glibc2p28/runtime/gtkwave.tar.x
 tar-meta  1521904  1796791956  payload/el8.x86_64.glibc2p28/runtime/iverilog.tar.xz
 tar-meta  37261524  1796792004  payload/el8.x86_64.glibc2p28/runtime/klayout.tar.xz
 tar-meta  2793216  1796792007  payload/el8.x86_64.glibc2p28/runtime/lua-language-server.tar.xz
-tar-meta  1501044  1796792009  payload/el8.x86_64.glibc2p28/runtime/magic.tar.xz
+tar-meta  1501044  1796796772  payload/el8.x86_64.glibc2p28/runtime/magic.tar.xz
 tar-meta  142380  1796792009  payload/el8.x86_64.glibc2p28/runtime/mate-terminal.tar.xz
 tar-meta  369292  1796792009  payload/el8.x86_64.glibc2p28/runtime/meld.tar.xz
 tar-meta  207296  1796792010  payload/el8.x86_64.glibc2p28/runtime/modules.tar.xz

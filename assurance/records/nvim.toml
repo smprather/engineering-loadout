@@ -3,7 +3,7 @@
 schema = 1
 package = "nvim"
 version = "0.12.6"
-verified_utc = "2026-10-24T15:59:58Z"
+verified_utc = "2026-12-09T06:14:03Z"
 status = "verified"  # binary+plugins provenance + content hashes + dynamic detonation all pass
 
 [source]
@@ -21,8 +21,8 @@ yara_forge_tag = "20261018"
 result = "clean"
 
 [artifacts]
-"payload/el8.x86_64.glibc2p28/bin/nvim.bz2" = "sha256:69a3678ff34618d59ee4e81566407b508861a5f4ac825137d6b608a03aaa38b9"
-"payload/el8.x86_64.glibc2p28/runtime/nvim.tar.bz2" = "sha256:c4dcd97c83c20e66409b0f1b98143912d27647a36128f4d4bba56aa7b87ec86a"
+"payload/el8.x86_64.glibc2p28/bin/nvim.xz" = "sha256:60eacc1188b424bb54e81052564684b35745996953ef843a01da0f8f42b6c40b"
+"payload/el8.x86_64.glibc2p28/runtime/nvim.tar.xz" = "sha256:32168c69e154a51a80de85d084d27019fb409000517c6757b1755b1151a06e64"
 
 [dynamic]
 profile = "assurance/profiles/nvim.toml"

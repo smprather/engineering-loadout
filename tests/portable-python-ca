@@ -15,10 +15,10 @@ trap 'rm -rf "$TMP"' EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
-archive=$(ls "$REPO"/payload/*/portable-python-*.tar.bz2 2>/dev/null | head -1)
+archive=$(ls "$REPO"/payload/*/portable-python-*.tar.xz 2>/dev/null | head -1)
 [ -n "$archive" ] || fail "no portable-python archive in payload/"
-root=$(basename "$archive" .tar.bz2)
-bzip2 -dc "$archive" | tar xf - -C "$TMP" --strip-components=2 "$root/local"
+root=$(basename "$archive" .tar.xz)
+xz -dc "$archive" | tar xf - -C "$TMP" --strip-components=2 "$root/local"
 
 PY="$TMP/bin/python3.15"
 [ -x "$PY" ] || fail "archive did not provide bin/python3.15"

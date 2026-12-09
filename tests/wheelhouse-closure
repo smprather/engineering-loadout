@@ -60,7 +60,7 @@ def ok(msg):
 
 def shipped_python_version():
     """The interpreter version the payload ships (e.g. '3.15')."""
-    archives = [f for f in os.listdir(PLATFORM_DIR) if f.startswith("portable-python-") and f.endswith(".tar.bz2")]
+    archives = [f for f in os.listdir(PLATFORM_DIR) if f.startswith("portable-python-") and f.endswith(".tar.xz")]
     if not archives:
         return None
     m = re.search(r"portable-python-(\d+)\.(\d+)\.", archives[0])

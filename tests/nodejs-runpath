@@ -3,7 +3,7 @@
 nodejs-runpath -- the bundled node must find the bundled libatomic.so.1.
 
 node NEEDs libatomic.so.1. The loadout ships it as payload/<platform>/lib64/
-libatomic.so.1.bz2 (installed to <prefix>/lib64), because stock EL8 does not
+libatomic.so.1.xz (installed to <prefix>/lib64), because stock EL8 does not
 install the `libatomic` rpm. node lands in <prefix>/bin, so the only thing
 that connects the two is node's RUNPATH: $ORIGIN/../lib64.
 
@@ -43,7 +43,7 @@ import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLATFORM_DIR = os.path.join(REPO, "payload", "el8.x86_64.glibc2p28")
-NODE_ARCHIVE = os.path.join(PLATFORM_DIR, "runtime", "node.tar.bz2")
+NODE_ARCHIVE = os.path.join(PLATFORM_DIR, "runtime", "node.tar.xz")
 IMPORT_NODEJS = os.path.join(REPO, "build", "import-nodejs")
 EXPECTED_RUNPATH = "$ORIGIN/../lib64:$ORIGIN/../lib"
 
@@ -77,7 +77,7 @@ def dynamic_entries(path):
 
 def extract_node(dest):
     """Stream ./bin/node out of the archive without decompressing the rest."""
-    with tarfile.open(NODE_ARCHIVE, "r:bz2") as tf:
+    with tarfile.open(NODE_ARCHIVE, "r:xz") as tf:
         for member in tf:
             if member.name in ("./bin/node", "bin/node"):
                 with tf.extractfile(member) as src, open(dest, "wb") as out:
@@ -93,7 +93,7 @@ def check_payload_node():
     with tempfile.TemporaryDirectory(prefix=".loadout-nodejs-runpath.") as tmp:
         node = os.path.join(tmp, "node")
         if not extract_node(node):
-            fail("node.tar.bz2 has no ./bin/node member")
+            fail("node.tar.xz has no ./bin/node member")
             return
         entries = dynamic_entries(node)
     tags = {tag for tag, _ in entries}
@@ -106,7 +106,7 @@ def check_payload_node():
         ok(f"payload node RUNPATH = {EXPECTED_RUNPATH}")
     lib64 = os.path.join(PLATFORM_DIR, "lib64")
     for tag, soname in entries:
-        if tag != "NEEDED" or not os.path.isfile(os.path.join(lib64, soname + ".bz2")):
+        if tag != "NEEDED" or not os.path.isfile(os.path.join(lib64, soname + ".xz")):
             continue
         if runpaths and "$ORIGIN/../lib64" in runpaths[0].split(":"):
             ok(f"NEEDED {soname} ships in lib64/ and is reachable via $ORIGIN/../lib64")

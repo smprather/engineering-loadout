@@ -13,6 +13,51 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-08 (4) -- Payload migrated to xz (bzip2 retired for shipped artifacts)
+
+**What changed.** Every shipped payload artifact is xz now: installer
+(`_ArchiveStore`, `write_archive_atomic`), shim cold-bootstrap, and the whole
+chain (`strip-all-elf-binaries`, `gen-installed-sizes`, `gen-content-manifest`,
+`split-payload`, `scan-for-malware`, `update`) plus every `build/build-*.sh`
+producer. The 837 binary/lib/runtime/parser artifacts moved from bzip2 to
+**`xz -6 -T1`**: 1,475,165,722 -> 1,133,915,616 bytes (1.37 -> 1.06 GiB,
+**-23.1%**, measured on that corpus). The reason is transport and git:
+payload bytes are committed, cloned and re-fetched far more often than they
+are decompressed, and at preset 6 xz is 23.1% smaller than the bzip2 -9
+corpus it replaced; install pays a little more CPU once.
+
+**The `-T1` trap (why the preset is pinned, not just chosen).** xz >= 5.6
+defaults to `-T0`, which starts one worker per CPU. Multithreaded xz splits
+the input into a block layout that depends on the host's core count, so the
+SAME tree compressed on two machines yields DIFFERENT bytes -- invisible until
+a rebuild churns every `.content-manifest` hash and a release ships
+byte-different archives. Every creation site therefore spells
+`tar --use-compress-program='xz -6 -T1'` (or `xz -6 -T1`), and `-6` matches
+Python's `lzma` preset 6 in `build/strip-all-elf-binaries` so both packaging
+paths agree. `tests/payload-xz-only` (T1, `--deps payload+build`) is the
+guard: it fails on a tracked `.bz2` under `payload/`, on `tar cJf` /
+`tar --xz` / an `--use-compress-program=` xz value without `-T1`, and if
+`build/lib.sh` stops documenting/using the preset.
+
+**Still bzip2, deliberately (do not "finish" the sweep).** The nvim plugin
+stash (`envs/nvim/vendor/plugins/nvim-plugin-stash.tar.bz2`, a release asset),
+installer backups/snapshots (`loadout_backups/backup.N.tar.bz2`), and the dev
+scan engine + rules (`build/yara/yara.bz2`, `gitleaks.bz2`) -- the scan
+fingerprint hashes those yara bytes, and the stash's delivery/trust chain is
+built around the existing asset. `payload/` itself carries none.
+
+**Assurance.** `assurance/records/{nvim,rust,treesitter,git-nvim}.toml` were
+re-pinned to the `.xz` paths and new sha256s (rust is now 4 chunks, not 5);
+`tests/prebuilt-binaries-almalinux8 --no-build --dynamic` (network isolated,
+almalinux:8.10) passed 10/10 (canary + strace, no writes/unlinks/network), and
+`tests/assurance-check` is green. Version strings are unchanged -- no upstream
+bump, only repackaging.
+
+**Docs**: AGENTS.md (payload types, shim prerequisite `xz`, `split-payload`,
+build-machine byte-reproducibility rationale), `build/ADDING_BINARIES.md`
+(preset section; per-tool recipes predate the migration and say so),
+`docs/INSTALLATION.md`, `docs/ARCHITECTURE.md`.
+
 ## 2026-12-08 (1) -- Payload trim: marktext, hx, wezterm and Iosevka fonts removed
 
 **Cut out of the shipped payload** (owner decision: nobody uses Helix/MarkText,

@@ -15,9 +15,9 @@ config bundle, font, data cache, Python tool.
 
 | Kind | Description |
 |------|-------------|
-| `bin` | Pre-built binary/binaries (`.bz2` -> `<prefix>/bin`) |
-| `lib-bundle` | Group of shared libraries (`.bz2` -> `<prefix>/lib64`) |
-| `runtime` | Runtime archive (`.tar.bz2` -> unpacked destination) |
+| `bin` | Pre-built binary/binaries (`.xz` -> `<prefix>/bin`) |
+| `lib-bundle` | Group of shared libraries (`.xz` -> `<prefix>/lib64`) |
+| `runtime` | Runtime archive (`.tar.xz` -> unpacked destination) |
 | `typelib` | GObject `.typelib` file -> `<prefix>/lib/girepository-1.0/` |
 | `python-base` | Portable Python archive, installed via bundled `install.sh` |
 | `python-tool` | PyPI tool installed via `uv tool install` from bundled wheels |
@@ -128,10 +128,14 @@ and a disabled package reached through a group is skipped with a warning.
 
 ## Pre-Built Binary Pipeline
 
-All binaries and shared libs are stripped, patchelf'd, and bzip2-compressed before
-commit. The installer is pure decompress + chmod -- no runtime patchelf needed.
+All binaries and shared libs are stripped, patchelf'd, and xz-compressed before
+commit (`xz -6 -T1` -- the preset is pinned because xz >= 5.6 defaults to `-T0`,
+whose multithreaded block layout depends on the host's core count and would make
+the same tree compress to different bytes; repo archives are hashed into
+`.content-manifest`). The installer is pure decompress + chmod -- no runtime
+patchelf needed.
 
-**Order is critical: strip -> patchelf -> bzip2.**
+**Order is critical: strip -> patchelf -> xz.**
 Patchelf after strip corrupts the binary (patchelf reorganizes ELF segments to fit
 the new RPATH string; strip after patchelf sees `.dynstr` outside a `PT_LOAD` segment).
 
@@ -145,9 +149,9 @@ the repo is identical to setting it post-install. Avoids NFS lock issues on runn
 binaries.
 
 Platform directory: `payload/el8.x86_64.glibc2p28`
-- `bin/*.bz2` -> `<prefix>/bin`
-- `lib64/*.bz2` -> `<prefix>/lib64`
-- `runtime/*.tar.bz2` -> unpacked per runtime installer function
+- `bin/*.xz` -> `<prefix>/bin`
+- `lib64/*.xz` -> `<prefix>/lib64`
+- `runtime/*.tar.xz` -> unpacked per runtime installer function
 - `wheels/` -> offline PyPI wheels for `uv tool install`
 
 Shared artifacts land under the install root `<prefix>` (default
@@ -234,14 +238,14 @@ interpreter in this order:
    current payload archive (an interrupted extraction, or a cache from an older
    archive or minor version, is re-extracted).
 4. Cold bootstrap: takes an atomic `mkdir .loadout-bootstrap.lock` claim,
-   decompresses `payload/<platform>/portable-python-*.tar.bz2` into a
+   decompresses `payload/<platform>/portable-python-*.tar.xz` into a
    `.loadout-bootstrap.tmp.<host>.<pid>` dir beside the cache, checks the
    interpreter runs, writes the stamp, then moves it into place -- a
    half-written cache is never used, and a concurrent first run waits for the
    published stamp instead of racing the move. A stale claim is reclaimed under
    a separate `.loadout-bootstrap.lock.reclaim` claim that re-reads the owner
    after acquisition, so two waiters cannot both delete (and one cannot remove
-   the fresh lock the other just re-acquired). Requires `bzip2` + `tar` in
+   the fresh lock the other just re-acquired). Requires `xz` + `tar` in
    `PATH` only -- both ship with every supported base system.
 
 A config.toml `dest_dir` root is not probed (reading TOML needs Python). The

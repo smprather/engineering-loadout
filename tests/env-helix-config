@@ -22,7 +22,7 @@ set -eu
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 PLATFORM="${LOADOUT_PLATFORM:-el8.x86_64.glibc2p28}"
-BIN_BZ2="$REPO/payload/$PLATFORM/bin/hx.bin.bz2"
+BIN_XZ="$REPO/payload/$PLATFORM/bin/hx.bin.xz"
 CFG_SRC="$REPO/envs/helix/config.toml"
 LANG_SRC="$REPO/envs/helix/languages.toml"
 
@@ -34,13 +34,13 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 [ -f "$CFG_SRC" ] || fail "missing $CFG_SRC"
 [ -f "$LANG_SRC" ] || fail "missing $LANG_SRC"
 
-if [ ! -f "$BIN_BZ2" ]; then
-    echo "env-helix-config: SKIP (no hx.bin.bz2 for platform $PLATFORM)"
+if [ ! -f "$BIN_XZ" ]; then
+    echo "env-helix-config: SKIP (no hx.bin.xz for platform $PLATFORM)"
     exit 77
 fi
 
 HX="$TMP/hx.bin"
-bzip2 -dc "$BIN_BZ2" > "$HX"
+xz -dc "$BIN_XZ" > "$HX"
 chmod +x "$HX"
 
 # An empty runtime dir keeps --health from warning about a missing one; the

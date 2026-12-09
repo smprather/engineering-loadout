@@ -260,13 +260,13 @@ if [[ -d "$repo_dir/payload/el8.x86_64.glibc2p28" ]]; then
         exit 1
     fi
 fi
-if [[ -f "$repo_dir/payload/el8.x86_64.glibc2p28/runtime/vim92.tar.bz2" ]]; then
+if [[ -f "$repo_dir/payload/el8.x86_64.glibc2p28/runtime/vim92.tar.xz" ]]; then
     assert_exists "$prefix/share/vim/vim92/filetype.vim"
 fi
-if [[ -f "$repo_dir/payload/el8.x86_64.glibc2p28/runtime/nvim.tar.bz2" ]]; then
+if [[ -f "$repo_dir/payload/el8.x86_64.glibc2p28/runtime/nvim.tar.xz" ]]; then
     assert_exists "$prefix/share/nvim/runtime/filetype.lua"
 fi
-if [[ -f "$repo_dir/payload/el8.x86_64.glibc2p28/runtime/helix.tar.bz2" ]]; then
+if [[ -f "$repo_dir/payload/el8.x86_64.glibc2p28/runtime/helix.tar.xz" ]]; then
     assert_exists "$prefix/share/helix/runtime/tutor"
 fi
 assert_exists "$prefix/share/nvim/loadout/vendor/nvim-treesitter/lua/nvim-treesitter/init.lua"

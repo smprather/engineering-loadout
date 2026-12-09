@@ -61,7 +61,7 @@ def load_loadout():
 
 
 def shipped_python_version():
-    archives = [f for f in os.listdir(PLATFORM_DIR) if f.startswith("portable-python-") and f.endswith(".tar.bz2")]
+    archives = [f for f in os.listdir(PLATFORM_DIR) if f.startswith("portable-python-") and f.endswith(".tar.xz")]
     if not archives:
         return None
     match = re.search(r"portable-python-(\d+)\.(\d+)\.", archives[0])
@@ -259,7 +259,7 @@ def main():
         ok(f"every pin resolves to a hashed wheel ({len(pins)} checked)")
 
     strays = [f for f in os.listdir(WHEELS)] if os.path.isdir(WHEELS) else []
-    if any(f.endswith((".tar.gz", ".zip", ".tar.bz2")) for f in strays):
+    if any(f.endswith((".tar.gz", ".zip", ".tar.bz2", ".tar.xz")) for f in strays):
         fail("private wheelhouse contains a source distribution")
 
     if shared_wheelhouse_state() != wheelhouse_before:

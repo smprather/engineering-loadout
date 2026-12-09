@@ -3,7 +3,7 @@
 schema = 1
 package = "treesitter-parsers"
 version = "ts-0.26.8"  # tree-sitter runtime; grammars pinned per-parser (see [parsers])
-verified_utc = "2026-07-07T03:50:29Z"
+verified_utc = "2026-12-09T06:14:03Z"
 status = "verified"  # grammar commits pinned + shipped .so hashes recorded + scan clean
 
 [source]
@@ -27,7 +27,7 @@ count = 318
 
 [artifacts]
 # The pin source: parsers.lua carries every grammar's commit. The 318 shipped
-# .so.bz2 hashes live in the parser-locks JSON above (also under the signed tag).
+# .so.xz hashes live in the parser-locks JSON above (also under the signed tag).
 "payload/treesitter/vendor/nvim-treesitter/lua/nvim-treesitter/parsers.lua" = "sha256:7f27dba213500accc0add5b97085b8cf38658ae38315e819190b10fa95687b0c"
 
 [dynamic]

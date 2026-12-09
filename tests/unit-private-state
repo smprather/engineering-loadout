@@ -14,10 +14,10 @@ Must run under the bundled Python (loadout_main.py uses PEP 758 syntax).
 Exits 0 if all cases pass, 1 otherwise.
 """
 
-import bz2
 import getpass
 import importlib.machinery
 import importlib.util
+import lzma
 import os
 import stat
 import sys
@@ -147,7 +147,7 @@ def test_stage_pending_refuses_insecure_dir(m, tmp):
     os.symlink(real, pending)
     bin_dir = os.path.join(tmp, "payload-bin")
     os.mkdir(bin_dir)
-    with bz2.open(os.path.join(bin_dir, "tmux.bz2"), "wb") as fh:
+    with lzma.open(os.path.join(bin_dir, "tmux.xz"), "wb") as fh:
         fh.write(b"#!/bin/sh\nexit 0\n")
     dest = os.path.join(tmp, "dest-bin")
     os.mkdir(dest)

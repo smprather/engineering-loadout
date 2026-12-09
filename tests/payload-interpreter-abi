@@ -266,7 +266,7 @@ def payload_members():
         key, path = item
         try:
             members = artifact_members(key, path)
-        except OSError, tarfile.TarError:
+        except OSError, tarfile.TarError, lzma.LZMAError:
             return key, []
         return key, [[rel, analyse(data)] for rel, data in members]
 

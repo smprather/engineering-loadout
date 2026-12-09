@@ -826,6 +826,9 @@ if [ "$CONTAINER_ONLY" -eq 0 ]; then
     run_test "README table in sync" --deps readme --deps-key build/gen-readme-table "$PY" build/gen-readme-table --check
     run_test "docs-sync" --deps docs "$PY" tests/docs-sync
     run_test "assurance-check" --deps assurance "$PY" tests/assurance-check
+    # Reads the tracked payload paths AND build/lib.sh + every build/ shell
+    # script, so a compressor edit must invalidate the verdict too.
+    run_test "payload-xz-only" --deps payload+build "$PY" tests/payload-xz-only
     run_test "env-shell-parity" --deps envs+loader "$PY" tests/env-shell-parity
     run_test "env-bash-profile-shim" --deps envs "$PY" tests/env-bash-profile-shim
     run_test "env-bash-runtime" --deps envs tests/env-bash-runtime

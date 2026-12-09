@@ -216,7 +216,7 @@ def scan_artifact(logical, sources):
             info = elf_dynamic(lzma.LZMAFile(stream).read())
             if info is not None:
                 out.append((rel_base, info[0], info[1]))
-    except (OSError, EOFError, tarfile.TarError) as exc:
+    except (OSError, EOFError, tarfile.TarError, lzma.LZMAError) as exc:
         out.append((rel_base, None, [f"!unreadable: {exc}"]))
     finally:
         stream.close()

@@ -20,8 +20,8 @@ repo from its own path and works from any cwd.
 `./loadout` is a POSIX-sh shim (~80 lines) that resolves a Python 3.15
 interpreter (an installed `<prefix>/bin/python3.15` ->
 `<repo>/.loadout-bootstrap/bin/python3.15`
--> cold-bootstrap from `payload/<platform>/portable-python-*.tar.bz2`) and
-execs `loadout_main.py` under it. No system Python is required -- `bzip2` +
+-> cold-bootstrap from `payload/<platform>/portable-python-*.tar.xz`) and
+execs `loadout_main.py` under it. No system Python is required -- `xz` +
 `tar` (always present on EL8/Suse/Debian) are the only host prerequisites.
 `loadout_main.py` enforces Python >= 3.14 via a `sys.version_info` gate, and the
 source uses PEP 758 syntax (`except A, B:` without parentheses; `except (A, B) as e:`
@@ -75,15 +75,15 @@ Shared tree (`<prefix>`):
 
 | Destination | Source |
 |-------------|--------|
-| `<prefix>/bin/` | `payload/<platform>/bin/*.bz2` (decompressed) |
-| `<prefix>/lib64/` | `payload/<platform>/lib64/*.bz2` (decompressed) |
-| `<prefix>/bin/python3.15` | `payload/<platform>/portable-python-*.tar.bz2` |
-| `<prefix>/opt/python/3.12/`, `<prefix>/opt/python/3.13/` | `payload/<platform>/runtime/python-3.{12,13}.tar.bz2` (optional `@python-versions`; see [PYTHON-VERSIONS.md](PYTHON-VERSIONS.md)) |
+| `<prefix>/bin/` | `payload/<platform>/bin/*.xz` (decompressed) |
+| `<prefix>/lib64/` | `payload/<platform>/lib64/*.xz` (decompressed) |
+| `<prefix>/bin/python3.15` | `payload/<platform>/portable-python-*.tar.xz` |
+| `<prefix>/opt/python/3.12/`, `<prefix>/opt/python/3.13/` | `payload/<platform>/runtime/python-3.{12,13}.tar.xz` (optional `@python-versions`; see [PYTHON-VERSIONS.md](PYTHON-VERSIONS.md)) |
 | `<prefix>/share/modulefiles/python/` | generated modulefiles for `python/3.15` (default), `python/3.12`, `python/3.13`, and `python/loaded/3.15/<calver>` (`python/3.15-loaded`) |
-| `<prefix>/share/helix/runtime/` | `payload/<platform>/runtime/helix.tar.bz2` |
-| `<prefix>/share/vim/vim92/` | `payload/<platform>/runtime/vim92.tar.bz2` |
-| `<prefix>/share/nvim/runtime/` | `payload/<platform>/runtime/nvim.tar.bz2` |
-| `<prefix>/share/terminfo/` | `payload/<platform>/runtime/st.tar.bz2` |
+| `<prefix>/share/helix/runtime/` | `payload/<platform>/runtime/helix.tar.xz` |
+| `<prefix>/share/vim/vim92/` | `payload/<platform>/runtime/vim92.tar.xz` |
+| `<prefix>/share/nvim/runtime/` | `payload/<platform>/runtime/nvim.tar.xz` |
+| `<prefix>/share/terminfo/` | `payload/<platform>/runtime/st.tar.xz` |
 | `<prefix>/share/nvim/tree-sitter-parsers/` | 326 prebuilt Tree-sitter parsers |
 | `<prefix>/share/nvim/loadout/vendor/plugin-stash/` | `nvim-plugin-stash` |
 

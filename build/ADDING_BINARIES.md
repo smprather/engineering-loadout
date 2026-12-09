@@ -8,6 +8,24 @@ The EL8 build machine is the **`loadout-build` docker container** (`build/Docker
 
 Platform directory: `el8.x86_64.glibc2p28`
 
+## Payload compression: xz, preset `-6 -T1`
+
+Every payload artifact (binaries, shared libs, runtime/portable archives,
+tree-sitter parsers) is **xz**, and every compressor invocation is
+**`xz -6 -T1`**: `xz` alone, `tar cJf`, `tar --xz` or `xz -T0` are all wrong.
+`-6` matches Python's `lzma` preset 6 in `build/strip-all-elf-binaries`, so
+both packaging paths agree; `-T1` is load-bearing because xz >= 5.6 defaults
+to `-T0` (one worker per CPU) and multithreaded xz splits the input into a
+block layout that depends on the host's core count -- the same tree then
+compresses to different bytes and every `.content-manifest` entry churns.
+`tests/payload-xz-only` (T1) fails on a `.bz2` under `payload/`, on an
+unpinned compressor in `build/`, and if `build/lib.sh` stops using the preset.
+
+The per-tool notes further down were written before the 2026-12-08 migration:
+where a recipe still shows `bzip2`/`.bz2`, the packaging step is `xz -6 -T1`
+and the artifact ends in `.xz` (size figures there are the original bzip2
+measurements, not xz ones).
+
 Inside the container:
 ```
 ldd --version -> ldd (GNU libc) 2.28
@@ -28,7 +46,7 @@ Enabled repos: appstream, baseos, epel, extras, powertools + *-source repos (for
 
 ### Notable devel packages already installed
 
-X11 full stack, cairo, pango, readline, ncurses, libpng, freetype, fontconfig, bzip2, expat,
+X11 full stack, cairo, pango, readline, ncurses, libpng, freetype, fontconfig, xz, bzip2, expat,
 uuid, zlib, libwebp, libtiff, libjpeg-turbo, glib2, harfbuzz, fribidi, pixman, pcre/pcre2,
 openssl, elfutils, libxml2, xxhash, lz4, zstd, libevent.
 
@@ -51,7 +69,7 @@ loadout_require_tag "$tag" "$0" "https://github.com/<org>/<tool>/releases" "vX.Y
 loadout_enable_gcc_toolset
 loadout_require_cmds cargo git            # or autoconf gcc make ...
 ...build...
-loadout_package_bin "$BUILT_BIN" <stem>   # strip -> patchelf -> bzip2 -> payload bin dir
+loadout_package_bin "$BUILT_BIN" <stem>   # strip -> patchelf -> xz -6 -T1 -> payload bin dir
 loadout_stamp_version <pkg> "${tag#v}"    # surgical packages.json version bump
 loadout_report_max_glibc "$BUILT_BIN"
 ```
@@ -126,24 +144,32 @@ LIB_DIR="$REPO/payload/el8.x86_64.glibc2p28/lib64"
 cp /path/to/binary /tmp/mytool_tmp
 /usr/bin/strip /tmp/mytool_tmp
 ~/.local/bin/patchelf --set-rpath '$ORIGIN/../lib64:$ORIGIN/../lib' /tmp/mytool_tmp
-bzip2 -k /tmp/mytool_tmp
-cp /tmp/mytool_tmp.bz2 "$BIN_DIR/mytool.bz2"
-chmod 644 "$BIN_DIR/mytool.bz2"   # bzip2 inherits source perms; normalize to 644
+xd -6 -T1 /tmp/mytool_tmp
+cp /tmp/mytool_tmp.xz "$BIN_DIR/mytool.xz"
+chmod 644 "$BIN_DIR/mytool.xz"    # xz inherits source perms; normalize to 644
 
 # Shared lib -- filename must be the SONAME (ldd shows "libfoo.so.3 => ...")
 # Standalone libs (only needed by one binary with a fixed RPATH): no patchelf needed.
 # GUI libs that must find EACH OTHER (e.g. gui_libs group in lib64/): need RPATH $ORIGIN.
-# Order for libs that need patchelf: strip -> patchelf -> bzip2 (same rule as binaries).
+# Order for libs that need patchelf: strip -> patchelf -> xz (same rule as binaries).
 cp /lib64/libfoo.so.3.x.y /tmp/libfoo_tmp
 /usr/bin/strip /tmp/libfoo_tmp
 # If this lib needs to find sibling libs in the same lib64/ dir:
 ~/.local/bin/patchelf --set-rpath '$ORIGIN' /tmp/libfoo_tmp
-bzip2 -k /tmp/libfoo_tmp
-cp /tmp/libfoo_tmp.bz2 "$LIB_DIR/libfoo.so.3.bz2"
-chmod 644 "$LIB_DIR/libfoo.so.3.bz2"
+xz -6 -T1 /tmp/libfoo_tmp
+cp /tmp/libfoo_tmp.xz "$LIB_DIR/libfoo.so.3.xz"
+chmod 644 "$LIB_DIR/libfoo.so.3.xz"
 ```
 
-The installer decompresses `bin/*.bz2` -> `<prefix>/bin` and `lib64/*.bz2` -> `<prefix>/lib64`.
+ALWAYS `xz -6 -T1`, never a bare `xz` or `tar cJf`: xz >= 5.6 defaults to
+`-T0` (one worker per CPU), whose block layout depends on the host's core
+count, so the same input compresses to different bytes on two machines.
+Every payload file is hashed into `.content-manifest`; an unpinned
+compressor turns a rebuild into a manifest diff. `-6` matches Python's
+`lzma` preset 6 in `build/strip-all-elf-binaries`, so either path agrees.
+`tests/payload-xz-only` (T1) enforces both the format and the preset.
+
+The installer decompresses `bin/*.xz` -> `<prefix>/bin` and `lib64/*.xz` -> `<prefix>/lib64`.
 RPATH is pre-baked into each binary in the repo (see above), so no post-install patchelf is needed.
 
 ### 5. Strip
@@ -152,9 +178,9 @@ RPATH is pre-baked into each binary in the repo (see above), so no post-install 
 ./build/strip-all-elf-binaries
 ```
 
-Strips debug symbols from new `.bz2` payloads and records them in `.strip-manifest` so they're
+Strips debug symbols from new `.xz` payloads and records them in `.strip-manifest` so they're
 skipped on subsequent runs. Typical savings: 60-75% size reduction before compression.
-Never run on `portable-python-*.tar.bz2` (BOLT-optimized, in NOSTRIP list).
+Never run on `portable-python-*.tar.xz` (BOLT-optimized, in NOSTRIP list).
 
 ### 6. Update farm-versions
 
@@ -200,7 +226,7 @@ field in schema 3 -- users always name packages or groups explicitly.
 Key rules:
 - `kind` -- one of `bin`, `lib-bundle`, `runtime`, `typelib`, `python-base`,
   `python-tool`, `env`, `font`, `data`, `group`. For a normal pre-built binary use `bin`.
-- `bins` -- every `bin/*.bz2` stem this build produces (e.g. `"vim"` lists `["vim", "vim.bin"]`,
+- `bins` -- every `bin/*.xz` stem this build produces (e.g. `"vim"` lists `["vim", "vim.bin"]`,
   `"xterm"` lists `["xterm", "resize"]`).
 - `libs` -- **only** lib64 stems that are *exclusively* owned by this tool (not needed by any
   other bundled tool). Shared deps (libX11, libncurses, etc.) should be omitted -- they are
@@ -243,7 +269,7 @@ Key rules:
   from their own `pyproject.toml`.
 - `archive` on the same `rolling_git` entry -- ship the SOURCE, not just the wheel.
   `./build/update` exports the same clone at the same commit with
-  `git archive HEAD`, bzip2s it to the declared path, and the generic runtime
+  `git archive HEAD`, xz-compresses it (`xz -6 -T1`) to the declared path, and the generic runtime
   installer extracts it to `install_to` (verified by `sentinel`), exactly like any
   other archive package. The archive is the complete committed tree, so it carries
   `vendor/cargo`/`Cargo.lock` and a user can rebuild the extension offline with
@@ -273,15 +299,15 @@ lists it (e.g. `surfer`, the `@rust` trio).
 
 ```bash
 # Smoke-test decompressed binary
-bunzip2 -k -c payload/el8.x86_64.glibc2p28/bin/mytool.bz2 > /tmp/t && chmod +x /tmp/t
+xz -dc payload/el8.x86_64.glibc2p28/bin/mytool.xz > /tmp/t && chmod +x /tmp/t
 ldd /tmp/t | grep "not found"   # must be empty
 /tmp/t --version
 
 # Check farm-versions picks it up
 build/farm-versions --format text
 
-git add payload/el8.x86_64.glibc2p28/bin/mytool.bz2 \
-        payload/el8.x86_64.glibc2p28/lib64/libnew*.bz2 \
+git add payload/el8.x86_64.glibc2p28/bin/mytool.xz \
+        payload/el8.x86_64.glibc2p28/lib64/libnew*.xz \
         build/farm-versions \
         payload/packages.json \
         .strip-manifest
@@ -306,7 +332,7 @@ All deps (libuv, tree-sitter, luajit, libvterm, etc.) are bundled statically by 
 system. The resulting binary links only against glibc components -- no libs to bundle.
 
 Binary: 33 MB unstripped (RelWithDebInfo) -> 5.9 MB stripped -> 2.6 MB compressed.
-Runtime archive (`nvim.tar.bz2`): 27 MB uncompressed -> 4.8 MB compressed.
+Runtime archive (`nvim.tar.xz`): 27 MB uncompressed -> 4.8 MB compressed.
 Installer extracts runtime to `<prefix>/share/nvim/runtime/`.
 See `build/build-nvim.sh` for the full rebuild recipe.
 
@@ -339,7 +365,7 @@ Built from source to avoid Qt5 dep chain. Configure flags used:
 New libs bundled: `libreadline.so.7`, `libncurses.so.6`.
 Runtime data (`share/gnuplot/6.0/`) not bundled -- binary works without it for core terminals
 (svg, postscript, x11, dumb all tested OK). If help or color palettes are needed later,
-package `share/gnuplot/` as `gnuplot-runtime.tar.bz2` and add installer support.
+package `share/gnuplot/` as `gnuplot-runtime.tar.xz` and add installer support.
 
 ### gnuplot_x11 driver (added 2026-06-26)
 
@@ -364,7 +390,7 @@ cp /tmp/gnuplot-install/libexec/gnuplot/6.0/gnuplot_x11 "$DEST/gnuplot_x11"
 # -> RPATH up three levels. Falls back to host /lib64 when gui_libs is absent.
 ~/.local/bin/patchelf --set-rpath '$ORIGIN/../../../lib64:$ORIGIN/../../../lib' "$DEST/gnuplot_x11"
 chmod 755 "$DEST/gnuplot_x11"
-tar -C "$STAGE" -cf - ./libexec | bzip2 -9 > "payload/$PLAT/runtime/gnuplot.tar.bz2"
+tar -C "$STAGE" --use-compress-program='xz -6 -T1' -cf "payload/$PLAT/runtime/gnuplot.tar.xz" ./libexec
 rm -rf "$STAGE"
 ./build/strip-all-elf-binaries          # normalizes the archive, records it in .strip-manifest
 ```

@@ -3,7 +3,7 @@
 schema = 1
 package = "rust"
 version = "1.96.0"
-verified_utc = "2026-07-07T03:50:29Z"
+verified_utc = "2026-12-09T06:14:03Z"
 status = "verified"  # repacked upstream rustup stable; content-manifest + scan clean
 
 [source]
@@ -21,11 +21,10 @@ yara_forge_tag = "20260524"
 result = "clean"
 
 [artifacts]
-"payload/el8.x86_64.glibc2p28/runtime/rust.tar.bz2.part-000" = "sha256:09e0969b0d87fbf4b19e3c35ddc62cbc492cd6f68e73a1562c60a834098e054f"
-"payload/el8.x86_64.glibc2p28/runtime/rust.tar.bz2.part-001" = "sha256:b1684f1622cb30d82d0ebe260a3bba29aad30b2a75ed1e60ed5bd5f888ea070f"
-"payload/el8.x86_64.glibc2p28/runtime/rust.tar.bz2.part-002" = "sha256:4c1ce763ca1ee8ee406f93bd9bc6982a6cf105906e85c067798dd5efdd4a5527"
-"payload/el8.x86_64.glibc2p28/runtime/rust.tar.bz2.part-003" = "sha256:b807054a9eabcf7e6b1966f8c1bb7785fa0bb14e996351f0dce1f4fc62ec6e18"
-"payload/el8.x86_64.glibc2p28/runtime/rust.tar.bz2.part-004" = "sha256:57a613fe709e75d99c60f8726dcc3d4b4b7a29a850e386cc10c7275c7e444454"
+"payload/el8.x86_64.glibc2p28/runtime/rust.tar.xz.part-000" = "sha256:db8288822d1d0045cffe19c700394c3f494637625e43eaa6ac46c26f2ecf3228"
+"payload/el8.x86_64.glibc2p28/runtime/rust.tar.xz.part-001" = "sha256:ce4b66998fbea57a12b27813f7b2f8d337796f7c424ae0476e71c0387e7dd2aa"
+"payload/el8.x86_64.glibc2p28/runtime/rust.tar.xz.part-002" = "sha256:ca35b0f15e1fa86aaecda8e70a350a77521eaa321927ca9febd8dbe7d20102dc"
+"payload/el8.x86_64.glibc2p28/runtime/rust.tar.xz.part-003" = "sha256:09a546ba43943d61d2e2bebcbaf0552550a816a95ccdb2e9814aa5a7a024cd1d"
 
 [dynamic]
 result = "n/a"  # rustc/cargo are compilers; the ransomware-canary model does not apply. The toolchain is a build-time prerequisite for source-built Rust tools; the shipped tools themselves are exercised by tests/prebuilt-binaries.

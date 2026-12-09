@@ -3,7 +3,7 @@
 schema = 1
 package = "git-nvim"
 version = "2.43.7"
-verified_utc = "2026-07-14T06:29:36Z"
+verified_utc = "2026-12-09T06:14:03Z"
 status = "verified"  # shanghai from the EL8 system git RPM; content-manifest + scan clean
 
 [source]
@@ -35,4 +35,4 @@ bundled = "none"
 system = "libpcre2-8, libz, libcrypto (openssl 1.1), glibc -- all EL8 BaseOS"
 
 [artifacts]
-"payload/el8.x86_64.glibc2p28/runtime/git.tar.bz2" = "sha256:c52821f7b5645c663191e2a850a372378580dd4e0d4d86232cf264605ecca11b"
+"payload/el8.x86_64.glibc2p28/runtime/git.tar.xz" = "sha256:6395119f90c93e4fbbbe9b63452fd3a24666cdbe0e2e13ef34c9dca1167aa14f"
