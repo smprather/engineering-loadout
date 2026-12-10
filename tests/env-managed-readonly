@@ -15,6 +15,11 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 TMPHOME="$(mktemp -d "${TMPDIR:-/tmp}/loadout-env-ro.XXXXXX")"
 trap 'chmod -R u+w "$TMPHOME" 2>/dev/null; rm -rf "$TMPHOME"' EXIT
 
+# A dev shell's exported prefix would make the installer clone plugins from the
+# REAL shared stash into this test HOME; that stash's pins lag lazy-lock.json
+# whenever pins move ahead of a release, turning this test into a clone test.
+unset LOADOUT_CFG_SHARED_PREFIX LOADOUT_CFG_NVIM_PLUGIN_STASH_DIR 2>/dev/null || true
+
 fail() { echo "FAIL: $*" >&2; exit 1; }
 mode_of() { stat -c %a "$1"; }
 assert_ro() {
