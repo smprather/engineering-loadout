@@ -170,7 +170,9 @@ def main():
             print("no suite interpreter; stopping")
             return 1
 
-        mf_loaded = os.path.join(dest, "share", "modulefiles", "python", "loaded", "3.15", "2026.10.23")
+        with open(os.path.join(REPO, "payload", "packages.json"), encoding="utf-8") as fh:
+            suite_version = json.load(fh)["packages"]["python-loaded"]["version"]
+        mf_loaded = os.path.join(dest, "share", "modulefiles", "python", "loaded", "3.15", suite_version)
         modulerc = os.path.join(dest, "share", "modulefiles", "python", ".modulerc")
         check("suite modulefile exists", os.path.isfile(mf_loaded), mf_loaded)
         if os.path.isfile(mf_loaded):

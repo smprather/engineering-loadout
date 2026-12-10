@@ -385,12 +385,19 @@ cat >"$PATCH_FILE" <<'PY315_PATCH_EOF'
 
  PyObject *CallbackFunction::callable_ref () const
 PY315_PATCH_EOF
-patch -p1 --forward <"$PATCH_FILE" >/dev/null 2>&1 || {
-    echo "ERROR: the Python 3.15 weakref patch did not apply -- upstream layout changed." >&2
-    echo "  KLayout 0.30.12 needs it to build against Python 3.15 (PyWeakref_GetObject" >&2
-    echo "  was removed in 3.15). Upstream fixed this on master; backport it here." >&2
-    exit 1
-}
+# >= 0.30.14 carries this exact fix upstream (both hunks, verified
+# 2026-12-10), so the backport no longer applies -- detect that instead of
+# failing on context. Older tags still take the patch path below.
+if grep -q "PyWeakref_GetRef" "$SRC/src/pya/pya/pyaSignalHandler.cc"; then
+    echo "    upstream already has the 3.15 weakref fix -- patch skipped"
+else
+    patch -p1 --forward <"$PATCH_FILE" >/dev/null 2>&1 || {
+        echo "ERROR: the Python 3.15 weakref patch did not apply -- upstream layout changed." >&2
+        echo "  KLayout needs it to build against Python 3.15 (PyWeakref_GetObject" >&2
+        echo "  was removed in 3.15). Upstream fixed this on master; backport it here." >&2
+        exit 1
+    }
+fi
 # The patch is load-bearing: assert the removed API is gone from the patched
 # file and the replacement is present, so a mis-applied patch cannot ship.
 grep -q "PyWeakref_GetObject" "$SRC/src/pya/pya/pyaSignalHandler.cc" \

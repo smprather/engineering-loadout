@@ -1705,7 +1705,7 @@ pdftotext file.pdf out.txt          # write to file
 
 ---
 
-## cloc 2.08 -- Count Lines of Code (Perl script, not a build)
+## cloc 2.12 -- Count Lines of Code (Perl script, not a build)
 
 cloc is a single self-contained Perl script -- NOT a compiled binary. EL8 ships
 perl 5.26.3 (`/usr/bin/perl`), and cloc embeds the few non-core modules it needs
@@ -1715,20 +1715,20 @@ system perl and zero CPAN deps.
 ### Add/update
 
 ```bash
-VER=2.08
+VER=2.12
 curl -fsSL -o cloc \
   "https://github.com/AlDanial/cloc/releases/download/v${VER}/cloc-${VER}.pl"
-/usr/bin/perl cloc --version          # sanity: prints the bare version, e.g. 2.08
-bzip2 -kf cloc
-cp cloc.bz2 payload/el8.x86_64.glibc2p28/bin/cloc.bz2
-chmod 644 payload/el8.x86_64.glibc2p28/bin/cloc.bz2
-./build/strip-all-elf-binaries              # records cloc.bz2 as a non-ELF payload, skips stripping
+/usr/bin/perl cloc --version          # sanity: prints the bare version, e.g. 2.12
+xz -6 -T1 -c cloc > cloc.xz
+cp cloc.xz payload/el8.x86_64.glibc2p28/bin/cloc.xz
+chmod 644 payload/el8.x86_64.glibc2p28/bin/cloc.xz
+./build/strip-all-elf-binaries              # records cloc.xz as a non-ELF payload, skips stripping
 ```
 
 - Shebang is `#\!/usr/bin/env perl` -- resolves to EL8's `/usr/bin/perl` at runtime.
 - No patchelf, no bundled libs, no RPATH -- it's a script. `strip-all-elf-binaries`
   decompresses, sees a non-ELF payload, records the sha in `.strip-manifest`, and
-  skips it on later runs (same handling as the `vim.bz2` shell wrapper).
+  skips it on later runs (same handling as the other non-ELF bin payloads).
 - packages.json: `kind: bin`, `tags: ["dev","data"]`, no `libs`.
 - farm-versions: `strategy_flag(["--version"], r"([0-9]+\.[0-9]+)")` (cloc prints a
   bare two-part version). check-versions resolves latest from the GitHub homepage.
@@ -6844,12 +6844,29 @@ proven clean by the 32 identical stages):
 Do not chase the toolchain blindly over this stage; isolate which tool produces
 the extra violations first (see HANDOFF for the three options).
 
-## btop 1.4.7 -- theme set + btop-theme-tour (added 2026-09-21)
+## btop 1.4.8 -- theme set + btop-theme-tour (added 2026-09-21)
 
-btop's binary was already a payload member (build/update-prebuilt, EL8 source
-build, dynamic GNU). What this section documents is everything **around** the
-binary: the bundled theme directory, `btop-theme-tour`, and the two silent
-failure modes that made them necessary.
+btop's binary was already a payload member (EL8 source build, dynamic GNU).
+What this section documents is everything **around** the binary: the bundled
+theme directory, `btop-theme-tour`, and the two silent failure modes that
+made them necessary.
+
+### Binary: EL8 source build (upstream musl asset segfaults)
+
+Upstream's `btop-x86_64-unknown-linux-musl.tar.gz` segfaults on `--version`
+(exit 139, verified 2026-12-10 on 1.4.8) -- do not ship it via
+build/update-prebuilt. Source-build instead, in the EL8 container
+(gcc-toolset-14 is required: 1.4.8 needs `-std=c++23`, which base g++ 8.5
+rejects; the shipped NEEDEDs stay the EL8 system set):
+
+```bash
+git clone --depth 1 --branch v1.4.8 https://github.com/aristocratos/btop /cache/btop-src
+build/build-shell sh -c 'source /opt/rh/gcc-toolset-14/enable; cd /cache/btop-src \
+  && make -j"$(nproc)" STATIC= GPU_SUPPORT=true RSMI_STATIC= \
+  && strip bin/btop && patchelf --set-rpath "$ORIGIN/../lib64:$ORIGIN/../lib" bin/btop'
+# then xz-preset-6 bin/btop into payload bin/btop.xz, stamp packages.json,
+# and refresh the theme archive: build/build-shell python3.15 ./build/build-btop.py --tag 1.4.8
+```
 
 ### The two silent failures
 

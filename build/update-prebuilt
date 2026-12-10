@@ -138,6 +138,45 @@ TOOLS = {
         "https://github.com/smprather/linelight/releases/download/v{ver}/linelight-{ver}-x86_64-unknown-linux-gnu.tar.gz",
         "linelight",
     ),
+    # Added 2026-12-10: these eight shipped as one-off EL8 source builds or
+    # manual downloads with no updater entry, so a sweep could only print
+    # guidance for them. All are the same musl-static / Go-static /
+    # Haskell-static assets the tools above already use; the previous
+    # dynamic-GNU builds of bat/btop/stylua/zoxide carried EL8-source
+    # NEEDEDs that the musl assets simply do not have.
+    "bat": (
+        "https://github.com/sharkdp/bat/releases/download/v{ver}/bat-v{ver}-x86_64-unknown-linux-musl.tar.gz",
+        "bat",
+    ),
+    # btop deliberately absent: upstream's musl asset segfaults on
+    # --version (verified 2026-12-10, exit 139). Source-build it instead;
+    # recipe in build/ADDING_BINARIES.md ("btop" section).
+    "dasel": (
+        "https://github.com/TomWright/dasel/releases/download/v{ver}/dasel_linux_amd64",
+        "dasel_linux_amd64",
+        "raw",
+        "dasel",
+    ),
+    "just": (
+        "https://github.com/casey/just/releases/download/{ver}/just-{ver}-x86_64-unknown-linux-musl.tar.gz",
+        "just",
+    ),
+    "rg": (
+        "https://github.com/BurntSushi/ripgrep/releases/download/{ver}/ripgrep-{ver}-x86_64-unknown-linux-musl.tar.gz",
+        "rg",
+    ),
+    "shellcheck": (
+        "https://github.com/koalaman/shellcheck/releases/download/v{ver}/shellcheck-v{ver}.linux.x86_64.tar.xz",
+        "shellcheck",
+    ),
+    "stylua": (
+        "https://github.com/JohnnyMorganz/StyLua/releases/download/v{ver}/stylua-linux-x86_64-musl.zip",
+        "stylua",
+    ),
+    "zoxide": (
+        "https://github.com/ajeetdsouza/zoxide/releases/download/v{ver}/zoxide-{ver}-x86_64-unknown-linux-musl.tar.gz",
+        "zoxide",
+    ),
 }
 
 # Tools whose release publishes a sha256 sidecar for the asset ({url} is the

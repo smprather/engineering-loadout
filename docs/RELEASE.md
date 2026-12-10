@@ -111,7 +111,7 @@ build/check-versions --outdated-only     # bundled vs upstream, GitHub + PyPI
 
 - **automated** (`yara-rules`, `nodejs`, `tmux-plugins`, `env-nvim`)
   — `./build/update <name>` does it end to end. `env-nvim` is the expensive one: it
-  re-mirrors all 79 plugins from upstream (~328 MB, network-bound), so do not
+  re-mirrors all 78 plugins from upstream (~339 MB, network-bound), so do not
   run it casually. It is also the one with no safety net — the stash is
   gitignored *and* excluded from `.content-manifest`, so a bad rebuild has no
   local baseline to diff and turns no gate red; recovery is `./tools/fetch-stash`
@@ -349,7 +349,7 @@ here blocks the release rather than half-publishing one.
 **What is incremental and what is not** (measured 2026-07-25; re-measured
 2026-11-07 after the per-artifact verdict work):
 
-- **Stash reuse works and is the big win.** The ~328 MB nvim plugin stash is
+- **Stash reuse works and is the big win.** The ~339 MB nvim plugin stash is
   reused when the tag's release already exists and the bytes match (size +
   sha256 from the previous `sha256sums.txt`). Note the gate is
   `_remote_release_exists(tag)` — reuse only fires on a **same-tag re-release**.

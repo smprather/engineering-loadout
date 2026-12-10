@@ -24,8 +24,10 @@
 # Prerequisites on the build machine (EL8):
 #   gcc gcc-c++ make ninja-build meson(>= 0.64) python3 pkg-config \
 #   curl tar xz patchelf  (all present in the loadout-build image)
-#   Base gcc 8.5.0 is SUFFICIENT -- no gcc-toolset needed (verified 2026-09-12:
-#   C++17 codebase, GLIBC_2.14 / GLIBCXX_3.4.22 out).
+#   Base gcc 8.5.0 was sufficient for 0.9.1 (verified 2026-09-12), but
+#   0.11.x fails under it (mimalloc-2.5.2 atomic deduction): source
+#   gcc-toolset-14 for >= 0.10. Symbol ceilings stay EL8-safe either way
+#   (verified 2026-12-10 on 0.11.1: GLIBC_2.17 / GLIBCXX_3.4.22 max).
 #
 # Usage (run from any directory):
 #   ./build/build-bitwuzla.sh --tag 0.9.1
@@ -60,8 +62,9 @@ while [ "$#" -gt 0 ]; do
 done
 
 loadout_require_tag "$tag" "$0" "$RELEASES_URL" "0.9.1"
-# Base gcc (8.5) is enough; gcc-toolset-14 would raise the GLIBCXX floor for no
-# benefit. Do NOT source the toolset here.
+# 0.9.x built with base gcc (8.5); 0.10+ needs gcc-toolset-14 sourced by the
+# caller (gcc8 fails on mimalloc-2.5.2). Toolset-14 does not raise the
+# shipped floor here (GLIBCXX max stays 3.4.22 -- audit after building).
 loadout_require_cmds curl tar make pkg-config python3 xz strip readelf patchelf
 command -v ninja > /dev/null 2>&1 || { echo "missing required command: ninja" >&2; exit 1; }
 command -v meson > /dev/null 2>&1 || { echo "missing required command: meson (>= 0.64)" >&2; exit 1; }

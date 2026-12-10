@@ -776,7 +776,7 @@ def _run_tmux_plugins(dry_run=False):
 def _run_env_nvim(dry_run=False):
     """Rebuild the offline plugin stash from upstream, via the real builder.
 
-    The stash is 79 FULL BARE MIRRORS (`<org>/<plugin>.git`, `git clone
+    The stash is 78 FULL BARE MIRRORS (`<org>/<plugin>.git`, `git clone
     --mirror`, all refs including tags), because init.lua points lazy's
     `git.url_format` at it and lazy clones/fetches from it offline.
 

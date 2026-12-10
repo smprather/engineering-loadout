@@ -16,7 +16,10 @@
 set -eu
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-EXPECTED_VERSION=8.3.710
+# Registry is the source of truth: a version bump must not require editing
+# this test (the hardcoded 8.3.710 pin broke on the 8.3.713 sweep).
+EXPECTED_VERSION=$(python3 -c "import json;print(json.load(open('$REPO/payload/packages.json'))['packages']['magic']['version'])" 2>/dev/null \
+    || python3.15 -c "import json;print(json.load(open('$REPO/payload/packages.json'))['packages']['magic']['version'])")
 
 TMPROOT="$(mktemp -d "${TMPDIR:-/tmp}/loadout-magic.XXXXXX")"
 TMPHOME="$TMPROOT/home"

@@ -99,9 +99,10 @@ ver_out=$(env -i \
     PATH="$local_prefix/bin:/usr/bin:/bin" \
     valgrind --version 2>&1) || fail "valgrind --version exited nonzero"
 echo "  $ver_out"
+expected_version=$(python3 -c "import json;print(json.load(open('$repo_dir/payload/packages.json'))['packages']['valgrind']['version'])")
 case "$ver_out" in
-    valgrind-3.27.1) ;;
-    *) fail "--version did not report 3.27.1: $ver_out" ;;
+    "valgrind-$expected_version") ;;
+    *) fail "--version did not report $expected_version: $ver_out" ;;
 esac
 
 # Functional smoke: memcheck must find a real leak in a real compiled binary.

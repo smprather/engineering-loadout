@@ -250,4 +250,9 @@ RUN curl -fsSL -o /tmp/autoconf.tar.xz \
     && cd /tmp && rm -rf /tmp/autoconf.tar.xz /tmp/autoconf-${AUTOCONF_VERSION} \
     && autoconf --version | head -1
 
+# Scratch mount point for build-python-loaded.sh, which bind-mounts its
+# inputs under /work and runs --user <host uid>: makedirs there need a
+# pre-existing world-writable /work (the image fs root is root-owned).
+RUN mkdir -p /work && chmod 1777 /work
+
 WORKDIR /repo
