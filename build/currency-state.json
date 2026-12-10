@@ -2,28 +2,31 @@
   "_comment": "Bookkeeping for ./build/update cadence: WHEN each package last ran. Policy (how often) is auto_update_interval in payload/packages.json. Dev-only -- build/ is export-ignore, so this never ships.",
   "packages": {
     "env-nvim": {
-      "last_auto_update": "2026-08-24"
+      "last_auto_update": "2026-12-10"
     },
     "nodejs": {
-      "last_auto_update": "2026-10-24"
+      "last_auto_update": "2026-12-10"
     },
     "open-eda-file-tools": {
-      "last_auto_update": "2026-11-20"
+      "last_auto_update": "2026-12-10"
+    },
+    "python-loaded": {
+      "last_auto_update": "2026-12-10"
     },
     "taplo-schemas": {
-      "last_auto_update": "2026-12-07"
+      "last_auto_update": "2026-12-10"
     },
     "text-serdes": {
-      "last_auto_update": "2026-09-13"
+      "last_auto_update": "2026-12-10"
     },
     "time-plot": {
-      "last_auto_update": "2026-10-24"
+      "last_auto_update": "2026-12-10"
     },
     "tmux-plugins": {
-      "last_auto_update": "2026-12-07"
+      "last_auto_update": "2026-12-10"
     },
     "yara-rules": {
-      "last_auto_update": "2026-12-07"
+      "last_auto_update": "2026-12-10"
     }
   }
 }

@@ -20604,3 +20604,60 @@
 2026-12-09T17:19:22Z	phase9-fast-suite	43.4	PASS	unsandboxed Tier 1 green
 2026-12-09T17:29:08Z	test:total	468	PASS	flags=--container-only skipped=0
 2026-12-09T17:29:11Z	final-verification	468	PASS	Tier 3 container-only green; smoke 337 OK unsandboxed
+2026-12-10T17:45:07Z	recency-inventory	7	PASS	check-versions full 159 lookups rc=2 ncdu503 outdated=54 mismatch=10
+2026-12-10T17:47:26Z	build:shell	82	FAIL	build-shell
+2026-12-10T17:47:42Z	build:shell	2	PASS	build-shell
+2026-12-10T17:51:08Z	build:shell	203	PASS	build-shell
+2026-12-10T17:53:43Z	build:shell	144	PASS	build-shell
+2026-12-10T17:53:51Z	build:shell	1	FAIL	build-shell
+2026-12-10T17:54:34Z	build:shell	26	PASS	build-shell
+2026-12-10T17:55:28Z	build:shell	51	PASS	build-shell
+2026-12-10T17:55:53Z	build:shell	0	PASS	build-shell
+2026-12-10T17:58:05Z	build:shell	24	PASS	build-shell
+2026-12-10T17:59:29Z	test:total	79	FAIL	flags=--fast
+2026-12-10T18:00:02Z	build:shell	16	PASS	build-shell
+2026-12-10T18:00:47Z	test:total	42	PASS	flags=--fast skipped=1
+2026-12-10T18:08:16Z	test:total	3	PASS	flags=--fast skipped=1
+2026-12-10T18:08:19Z	recency-container-batch	85	PASS	yara-rules current 20261206, tmux-plugins current pins, taplo-schemas refreshed
+2026-12-10T18:08:19Z	recency-rolling	211	PASS	open-eda-file-tools v2026.11.20-36-g285a41e, text-serdes 70455c2, time-plot current
+2026-12-10T18:08:19Z	recency-env-nvim	145	PASS	stash 78 mirrors 339MB sha256:d8ce740e, 13 lazy-lock pins bumped to HEAD
+2026-12-10T18:08:19Z	recency-nodejs	79	PASS	26.12.1 -> 26.15.0 glibc audit 2.28 RUNPATH verified
+2026-12-10T18:08:19Z	recency-python-loaded	102	PASS	2026.10.23 -> 2026.12.10 regenerated in EL8
+2026-12-10T18:08:19Z	recency-t1-fast	42	PASS	Tier 1 green after README+assurance regen (first run 79s found drift)
+2026-12-10T18:08:19Z	recency-smoke	66	PASS	339 binaries OK with released stash; new stash pins verified 24/24 clone+load
+2026-12-10T18:08:39Z	test:total	3	PASS	flags=--fast skipped=1
+2026-12-10T18:12:02Z	build:shell	111	PASS	build-shell
+2026-12-10T18:12:51Z	build:shell	14	PASS	build-shell
+2026-12-10T18:13:22Z	build:shell	1	FAIL	build-shell
+2026-12-10T18:13:26Z	build:shell	1	PASS	build-shell
+2026-12-10T18:13:30Z	build:shell	1	PASS	build-shell
+2026-12-10T18:13:47Z	build:shell	14	PASS	build-shell
+2026-12-10T18:13:52Z	build:shell	0	PASS	build-shell
+2026-12-10T18:13:56Z	build:build-btop.py	0	FAIL	build-shell
+2026-12-10T18:14:01Z	build:build-btop.py	1	PASS	build-shell
+2026-12-10T18:14:41Z	build:shell	23	PASS	build-shell
+2026-12-10T18:17:38Z	build:build-strace.log 2>&1; echo strace_rc=$?	158	PASS	build-shell
+2026-12-10T18:18:06Z	build:build-simple-c.sh	12	PASS	build-shell
+2026-12-10T18:20:01Z	build:build-watchglass.log 2>&1; echo watchglass_rc=$?	110	PASS	build-shell
+2026-12-10T18:20:10Z	build:build-tmux-path-store.sh --tag 2026.11.1	2	PASS	build-shell
+2026-12-10T18:22:42Z	build:build-gnuplot.log 2>&1; echo gnuplot_rc=$?	149	PASS	build-shell
+2026-12-10T18:22:58Z	build:build-tsls2.log 2>&1; echo tsls_rc=$?	6	PASS	build-shell
+2026-12-10T18:23:41Z	build:build-bitwuzla.sh	39	FAIL	build-shell
+2026-12-10T18:24:47Z	build:build-bitwuzla.sh --tag 0.11.1	56	PASS	build-shell
+2026-12-10T18:27:52Z	build:build-verilator.sh	163	PASS	build-shell
+2026-12-10T18:28:43Z	build:build-vim.sh	48	PASS	build-shell
+2026-12-10T18:29:57Z	build:build-nvim.sh	69	PASS	build-shell
+2026-12-10T18:30:12Z	build:build-klayout.sh	11	FAIL	build-shell
+2026-12-10T18:43:18Z	build:build-klayout.sh	759	PASS	build-shell
+2026-12-10T18:44:01Z	build:shell	31	PASS	build-shell
+2026-12-10T18:45:24Z	test:total	47	PASS	flags=--fast skipped=1
+2026-12-10T18:46:54Z	recency2-prebuilt-downloads	127	PASS	28 tools: 20 existing update-prebuilt entries + bat/dasel/just/rg/shellcheck/stylua/zoxide new entries; all self-report new versions
+2026-12-10T18:46:54Z	recency2-source-downloads	40	PASS	btop 1.4.8 EL8 source build (musl asset segfaults exit139; themes refreshed), gopls 0.24.0 go install in container, cloc 2.12 perl script xz
+2026-12-10T18:46:54Z	recency2-builds-a	158	PASS	rsync 3.5.2, xterm 414, sqlite 3.55.0, strace 7.3 (sqlite/strace/magic/valgrind scripts do not stamp registry; stamped manually)
+2026-12-10T18:46:54Z	recency2-builds-b	273	PASS	numr 0.9.3, tree-sitter 0.27.2, cicwave 0.7.4, tmux-path-store 2026.11.1 bare tag, watchglass 2026.11.17, typescript-ls 6.1.0 needs node on PATH, magic 8.3.713, valgrind 3.28.0, gnuplot 6.0.6
+2026-12-10T18:46:54Z	recency2-bitwuzla	57	PASS	0.11.1 needs gcc-toolset-14 (gcc8 fails mimalloc); GLIBCXX max 3.4.22 EL8-safe
+2026-12-10T18:46:54Z	recency2-verilator-vim-nvim	281	PASS	verilator 5.054 164s, vim/gvim 9.2.1509 48s, nvim 0.13.0 69s
+2026-12-10T18:46:54Z	recency2-klayout	759	PASS	0.30.14; weakref patch now conditional (upstream carries fix since 0.30.14)
+2026-12-10T18:46:54Z	recency2-chain-t1-smoke	131	PASS	strip/sizes/manifest/readme 31s checks OK; Tier1 47s green; smoke 53s 340 binaries OK
+2026-12-10T18:46:54Z	recency2-final-inventory	4	PASS	check-versions: current 40->92, outdated 54->2 (librelane, pygwalker disabled+no EL8/cp315 dep wheels), ncdu 503 persists
+2026-12-10T18:47:08Z	test:total	3	PASS	flags=--fast skipped=1

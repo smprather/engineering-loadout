@@ -13,6 +13,106 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-10 (2) -- Recency sweep completed for build/download/PyPI classes (still NOT committed/released)
+
+The 54-tool worklist from the entry below is now done except two disabled
+PyPI packages. `check-versions` after the sweep: current 40 -> 92,
+outdated 54 -> 2 (librelane 3.0.17, pygwalker 0.5.0.4 -- both `disabled:true`
+and neither has an EL8/cp315-compatible dependency wheel upstream today:
+librelane needs lln-libparse==0.56.*, pygwalker needs duckdb<2; left pinned).
+The 10 mismatches are the known scheme artefacts (iverilog spelling,
+patchelf EL8 pin, openroad trains, rust-analyzer/sby pins, tmux 3.8/3.8a,
+nodejs stable-vs-alpha, open-eda describe-vs-tag, liberty-filter,
+parity-plot disabled). ncdu's scrape still 503s, so its currency is
+unverified this run (2.9.2 stands).
+
+**How each class was updated** (all payload work in build-shell; timings as
+`recency2-*` rows in assurance/release-timings.tsv): 20 existing
+`build/update-prebuilt` entries + 7 new entries added there (bat, dasel,
+just, rg, shellcheck, stylua, zoxide -- musl/static assets; comment in the
+TOOLS dict records why). btop 1.4.8 is an EL8 source build because upstream's
+musl asset segfaults on `--version` (exit 139) -- recipe in ADDING_BINARIES
+(btop) and a deliberate-absence comment in update-prebuilt; themes refreshed
+via build-btop.py. gopls 0.24.0 built via `go install` in-container (Go
+1.26.12 tarball sha256-verified via go.dev JSON API; upstream publishes no
+binary assets). cloc 2.12 is the perl script xz'd per its ADDING_BINARIES
+recipe (updated 2.08/bzip2 -> 2.12/xz).
+Source builds: rsync 3.5.2 (simple-c needs `--src` tarball), xterm 414,
+sqlite 3.55.0, strace 7.3, numr 0.9.3, tree-sitter 0.27.2, cicwave 0.7.4,
+tmux-path-store 2026.11.1 (bare tag -- upstream dropped the v), watchglass
+2026.11.17, typescript-language-server 6.1.0 (stage-verify needs a node on
+PATH: /cache/node-v26.15.0/bin works), magic 8.3.713, valgrind 3.28.0,
+gnuplot 6.0.6, bitwuzla 0.11.1 (needs gcc-toolset-14 sourced; gcc 8.5 fails
+on mimalloc-2.5.2 -- GLIBCXX ceiling verified unchanged at 3.4.22),
+verilator 5.054, vim/gvim 9.2.1509 (build-vim.sh), nvim 0.13.0, klayout
+0.30.14 (759 s; its py3.15 weakref patch is now conditional in
+build-klayout.sh because upstream carries the identical fix since 0.30.14).
+sqlite/strace/magic/valgrind scripts package but do not stamp
+packages.json -- stamped by hand here; worth fixing in the scripts.
+PyPI wheels: ipython 9.19.1, jupyterlab 4.6.7, visidata 3.5 -- full new
+closures copied into the wheelhouse, only superseded target-dist wheels
+pruned; smoke-tree launchers report the new versions offline.
+
+**Chain + assurance:** strip/sizes/manifest/README regenerated in container
+(checks OK, 6467 artifacts / 4609 files); `assurance/records/nvim.toml`
+synced to nvim 0.13.0 (artifact shas recomputed);
+tests/install-magic and tests/valgrind-smoke now derive the expected
+version from packages.json instead of hardcoding 8.3.710 / 3.27.1.
+
+**Gates:** Tier 1 `--fast` PASS (47 s); smoke PASS 340 binaries (53 s, run
+with the fetched 2026.12.2 stash as before -- the rebuilt stash from the
+entry below is still awaiting its release publish, and the bumped pins
+were re-verified under the new nvim 0.13.0 binary: 24/24 clones at pins,
+headless load clean); install-magic PASS on 8.3.713 (Xvfb/Tk);
+valgrind-smoke reports 3.28.0 then SKIPs on this host (no glibc debuginfo;
+its build's stage-verify leak test passed in EL8). Tier 3 not re-run.
+
+## 2026-12-10 -- Full recency sweep (cadence ignored; NOT committed, NOT released)
+
+Swept every cadence-held package by naming it explicitly (85 s container
+batch + 211 s rolling + 145 s stash + 79 s nodejs + 102 s python-loaded;
+rows in `assurance/release-timings.tsv` as `recency-*`):
+`taplo-schemas` refreshed; `open-eda-file-tools` -> v2026.11.20-36-g285a41e
+(wheel + source archive); `text-serdes` -> 70455c2; `time-plot`, `yara-rules`
+(20261206) and both tmux plugin pins were already current; `nodejs`
+26.12.1 -> 26.15.0 (host nvm install, container import with
+`--platform el8.x86_64.glibc2p28`: import-nodejs needs nvm, which the
+container has not got); `python-loaded` 2026.10.23 -> 2026.12.10 regenerated
+in EL8 (its runner also strip-chunks pyarrow on the host; container
+re-normalisation was a byte no-op).
+
+**nvim plugin cache refreshed:** 13 of 24 lazy-lock pins bumped to upstream
+HEAD (blink.cmp 78336bc->548789e, conform, friendly-snippets, gitsigns,
+indent-blankline, markdown.nvim, mini.trailspace, nvim-web-devicons,
+render-markdown, snacks, tokyonight, transparent, vim-illuminate);
+`assurance/records/nvim.toml` pins + catalog_count (55->54) synced; stash
+rebuilt (78 mirrors, 339 MB, sha256 d8ce740e...). Verified: builder
+pin-reachability, 24/24 clones from the new stash at the new pins, headless
+load rc=0. **Blocked until next release:** `.content-manifest.fetched`
+still pins the released stash (28a5ad38...), so installer verification
+refuses the rebuilt stash in this checkout by design -- smoke was run with
+the fetched 2026.12.2 stash (339 binaries OK, 66 s) and the new stash
+verified separately as above. Do not hand-edit `.fetched`; the next
+release publishes the new stash and fetch-stash records it.
+
+**Fixes landed in passing:** `build/Dockerfile` gains a 1777 `/work`
+(python-loaded runs --user <uid> and could not mkdir its scratch in the
+image -- first failure of this sweep); `tests/python-suite-install` reads
+the suite version from packages.json instead of hardcoding 2026.10.23.
+
+**Gates:** Tier 1 `--fast` green (first run 79 s caught README-table +
+assurance pin drift; regenerated via gen-readme-table in container);
+smoke 339 OK; install-open-eda-file-tools PASS; python-suite-install PASS
+(21 checks). Tier 3 not re-run.
+
+**Remaining worklist (build/download/pypi-wheel classes -- `build/update`
+only prints guidance for these, it never rebuilt them):** `check-versions`
+still reports 54 outdated + 10 mismatch + ncdu 503 lookup failure.
+Outdated include nvim 0.13.0, vim/gvim 9.2.1509, rg 16.0.0, ty 1.3.0,
+bitwuzla 0.11.1, klayout, verilator, xterm, tree-sitter, and ~30 download
+tools. Each needs its `build/build-*.sh --tag` in build-shell or a manual
+download+patchelf+xz cycle, then strip->sizes->manifest.
+
 ## 2026-12-09 (2) -- Deep-review remediation COMPLETE (all 9 phases landed, verified, pushed)
 
 Cold-start state after the context flush: `main` is pushed to origin

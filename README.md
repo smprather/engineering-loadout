@@ -276,21 +276,21 @@ OpenSSH for those.
 
 | Package | Kind | Version | Description |
 |---------|------|---------|-------------|
-| amux | bin | 0.0.20 | TUI for orchestrating parallel coding agents via git worktrees + tmux |
+| amux | bin | 0.0.21 | TUI for orchestrating parallel coding agents via git worktrees + tmux |
 | bash | bin | 5.3.20 | Portable GNU Bash ahead of EL8 system version |
 | bash-docs | runtime | 5.3.9 | GNU Bash man page (bash.1) and info pages; extracted from bash 5.3 source |
-| bat | bin | 0.26.1 | cat clone with syntax highlighting and line numbers |
-| biome | bin | 2.6.3 | Fast Rust JSON/JS/TS/CSS formatter, linter, and LSP (static-pie musl build, no glibc dep) |
-| broot | bin | 1.61.0 | Interactive tree navigator with fuzzy search |
+| bat | bin | 0.27.0 | cat clone with syntax highlighting and line numbers |
+| biome | bin | 2.6.10 | Fast Rust JSON/JS/TS/CSS formatter, linter, and LSP (static-pie musl build, no glibc dep) |
+| broot | bin | 1.62.0 | Interactive tree navigator with fuzzy search |
 | gtkwave | bin | 3.3.116 | GTKWave — VCD/FST/LXT2/VZT waveform viewer (GTK3) plus the headless format-converter suite (fst2vcd, vcd2fst, vcd2vzt, ...); Tcl scripting not compiled in |
-| ipython | python-tool | 9.17.1 | Enhanced interactive Python REPL (tab completion, magics, history, introspection) |
-| klayout | bin | 0.30.12 | KLayout — GDSII/OASIS/DXF/CIF/LEF-DEF mask layout viewer and editor with scriptable DRC/LVS (Qt5); embeds the loadout Ruby 3.3 and portable Python 3.15 |
-| verilator | bin | 5.052 | Verilator — Verilog/SystemVerilog to C++ simulator (lint, coverage, cycle-accurate regression models); needs host perl and the user’s own g++ |
+| ipython | python-tool | 9.19.1 | Enhanced interactive Python REPL (tab completion, magics, history, introspection) |
+| klayout | bin | 0.30.14 | KLayout — GDSII/OASIS/DXF/CIF/LEF-DEF mask layout viewer and editor with scriptable DRC/LVS (Qt5); embeds the loadout Ruby 3.3 and portable Python 3.15 |
+| verilator | bin | 5.054 | Verilator — Verilog/SystemVerilog to C++ simulator (lint, coverage, cycle-accurate regression models); needs host perl and the user’s own g++ |
 | yazi | bin | 26.9.1 | Blazing-fast terminal file manager (static-pie musl build, no glibc dep); ships the `ya` CLI companion |
-| btm | bin | 0.14.9 | Cross-platform system resource monitor (TUI) |
-| btop | bin | 1.4.7 | Resource monitor with graphs and mouse support, plus the bundled theme set and btop-theme-tour |
+| btm | bin | 0.15.0 | Cross-platform system resource monitor (TUI) |
+| btop | bin | 1.4.8 | Resource monitor with graphs and mouse support, plus the bundled theme set and btop-theme-tour |
 | liberty-filter | bin | 1.0.1 | liberty-filter — strip unneeded data from Liberty (.lib) timing files; Rust CLI, system-libs only |
-| open-eda-file-tools | python-tool | v2026.11.13.1-52-ged884cc | open-eda-file-tools — home for open EDA data-file tooling; ships liberty-tools (Rust-backed Liberty parser/query library) with liberty-format and liberty-view CLIs |
+| open-eda-file-tools | python-tool | v2026.11.20-36-g285a41e | open-eda-file-tools — home for open EDA data-file tooling; ships liberty-tools (Rust-backed Liberty parser/query library) with liberty-format and liberty-view CLIs |
 | librelane | python-tool | 3.0.16 | librelane — LibreLane ASIC implementation-flow infrastructure, Python layer only (Classic/Chip flows; EDA tools and PDKs NOT bundled). Ships `librelane` + `librelane.config/env_info/help/state/steps` (or `python -m librelane`); klayout 0.30.12 Python API bundled as an offline wheel. Member of @eda |
 | vcd-toggle-profiler | runtime | 891a391 | VCD toggle profiler — C++17 VCD signal toggle analysis with offline self-contained HTML reports |
 | pdftotext | bin | 26.04.0 | pdftotext (poppler-utils) — extract plain text from PDF files; static libpoppler, bundles liblcms2+libopenjp2 and poppler-data (CJK CMaps) with a relocatable wrapper |
@@ -299,20 +299,20 @@ OpenSSH for those.
 | choose | bin | 1.3.7 | awk/cut alternative for column field selection |
 | clang | bin | 23.0git | LLVM/Clang 23 compiler toolchain (clang, lld, clangd, clang-format, clang-tidy, llvm-ar/nm/objcopy/objdump/symbolizer/cov/profdata/link) |
 | clang-headers | runtime | 23.0git | clang builtin headers + compiler-rt (`lib/clang/23/{include,lib}`) — a C compiler without them cannot compile a file that includes `<stddef.h>`; installed automatically with `clang` |
-| cloc | bin | 2.10 | Count Lines of Code by language (blank/comment/code). Self-contained Perl script; requires host perl |
+| cloc | bin | 2.12 | Count Lines of Code by language (blank/comment/code). Self-contained Perl script; requires host perl |
 | scc | bin | 4.1.0 | Sloc, Cloc and Code — fast code counter with complexity estimates (GitHub's counter). Go static binary, no deps |
 | tokei | bin | 15.0.0 | Fast code counter by language. Rust; EL8 source build (v14 ships no prebuilt), links system libs only, glibc 2.28 |
-| dasel | bin | 3.11.2 | Query and modify YAML/JSON/TOML/XML/CSV data |
-| delta | bin | 0.20.1 | Git diff pager with syntax highlighting |
+| dasel | bin | 3.12.0 | Query and modify YAML/JSON/TOML/XML/CSV data |
+| delta | bin | 0.23.0 | Git diff pager with syntax highlighting |
 | duf | bin | 0.9.1 | df replacement with colored usage table |
-| dust | bin | 1.2.6 | du replacement with visual bar chart |
+| dust | bin | 1.2.8 | du replacement with visual bar chart |
 | expect | bin | 5.45.4 | Tcl-based tool for automating interactive CLI programs |
 | eza | bin | 0.23.5 | ls replacement with icons, colors, git status |
-| fd | bin | 10.5.0 | Fast and user-friendly find alternative |
+| fd | bin | 10.5.2 | Fast and user-friendly find alternative |
 | fio | bin | 3.43 | Flexible I/O tester — storage and filesystem performance benchmark |
-| fzf | bin | 0.74.4 | General-purpose command-line fuzzy finder |
-| gnuplot | bin | 6.0.5 | Command-line graphing and plotting utility |
-| glow | bin | 3.0.0 | Terminal markdown renderer/pager with styles |
+| fzf | bin | 0.75.0 | General-purpose command-line fuzzy finder |
+| gnuplot | bin | 6.0.6 | Command-line graphing and plotting utility |
+| glow | bin | 3.1.0 | Terminal markdown renderer/pager with styles |
 | gocheat | bin | 0.1.1 | Interactive terminal cheatsheet browser (EL8 source build, CGO_ENABLED=0 static) |
 | keyb | bin | 0.8.0 | Customizable TUI cheatsheet for keybindings/aliases; fuzzy filter, fzf/rofi export |
 | gping | bin | 1.21.0 | Ping with live graph visualization |
@@ -322,66 +322,66 @@ OpenSSH for those.
 | nethogs | bin | 0.9.0 | Per-process network bandwidth monitor (a `top` for network traffic). Ships its own libpcap.so.1 — built from source with rdma/bluetooth/dbus disabled so it needs nothing but libc (the EL8 rpm hard-links libibverbs). Needs root or cap_net_admin/cap_net_raw/cap_dac_read_search/cap_sys_ptrace to capture. |
 | openssh | bin | 10.4p1 | OpenSSH 10.4p1 signer tools plus explicit ssh10 client (ssh10/ssh10.bin/ssh-keygen/ssh-add/ssh-agent/ssh-keyscan), EL8 source build linking system libcrypto/zlib; provides `ssh-keygen -Y sign` for git commit/tag signing that stock EL8 8.0p1 lacks. Optional — opt in with `./loadout install openssh`; does not install bare ssh/scp/sftp, so normal ssh stays host-integrated. |
 | jq | bin | 1.8.2 | Lightweight JSON processor and formatter |
-| just | bin | 1.58.0 | Command runner, ergonomic Makefile alternative |
-| lazygit | bin | 0.66.0 | TUI git client for staging, committing, rebasing |
+| just | bin | 1.59.0 | Command runner, ergonomic Makefile alternative |
+| lazygit | bin | 0.67.0 | TUI git client for staging, committing, rebasing |
 | less | bin | 710 | less pager — the standard terminal file viewer; EL8 ships less 530 from 2017, so this bundles the current upstream release (POSIX regex backend, no gui_libs coupling) |
-| linelight | bin | 2026.10.31 | Output colorizer: filter, command runner and shell adapters with embedded profiles; replaces GRC |
+| linelight | bin | 2026.10.32 | Output colorizer: filter, command runner and shell adapters with embedded profiles; replaces GRC |
 | llvm-bolt | bin | 23.0git | LLVM BOLT binary optimizer + perf2bolt profile converter + merge-fdata |
 | micro | bin | 2.0.15 | Beginner-friendly terminal text editor |
-| miller | bin | 6.22.0 | CSV/TSV/JSON/NDJSON data processor (mlr) |
+| miller | bin | 6.24.0 | CSV/TSV/JSON/NDJSON data processor (mlr) |
 | mermaid-ascii | bin | 1.6.1 | Terminal mermaid-to-ASCII renderer — flowcharts as text diagrams |
 | ninja | bin | 1.13.2 | Fast build system used by CMake and LLVM |
-| numr | bin | 0.8.0 | Text calculator for natural-language expressions with a vim-style TUI (units, currency, variables) |
-| fresh | bin | 0.5.4 | Fresh text editor (Rust, tree-sitter, TypeScript/JavaScript config) |
-| nvim | bin | 0.12.6 | Hyperextensible Vim-based text editor |
+| numr | bin | 0.9.3 | Text calculator for natural-language expressions with a vim-style TUI (units, currency, variables) |
+| fresh | bin | 0.5.11 | Fresh text editor (Rust, tree-sitter, TypeScript/JavaScript config) |
+| nvim | bin | 0.13.0 | Hyperextensible Vim-based text editor |
 | patchelf | bin | 0.12 | Modify ELF RPATH and interpreter in-place |
 | pigz | bin | 2.8 | Parallel implementation of gzip |
 | procs | bin | 0.14.12 | ps replacement with colors and process tree |
 | prettier | bin | 3.8.1 | Opinionated JavaScript/TypeScript/JSON/YAML/CSS formatter — upstream npm package on loadout's bundled Node.js (no npm install); drives conform.nvim for the `javascript` filetype in envs/nvim |
 | pv | bin | 1.6.6 | Monitor and show progress of data through a pipe |
-| rg | bin | 15.2.0 | Extremely fast grep alternative (ripgrep) |
+| rg | bin | 16.0.0 | Extremely fast grep alternative (ripgrep) |
 | restic | bin | 0.19.1 | Fast, secure, user-space backup to a local repo -- content-defined deduplication, zstd compression, incremental snapshots, authenticated encryption. Single static binary, no root. |
-| rsync | bin | 3.5.1 | Efficient file sync with delta-transfer algorithm |
+| rsync | bin | 3.5.2 | Efficient file sync with delta-transfer algorithm |
 | ruby | bin | 3.3.10 | Ruby 3.3 interpreter from the AlmaLinux 8 ruby:3.3 module stream — stdlib, default gems and rubygems, relocated via a RUBYLIB-deriving launcher |
-| ruff | bin | 0.17.2 | Extremely fast Python linter and formatter |
+| ruff | bin | 0.17.7 | Extremely fast Python linter and formatter |
 | sd | bin | 1.1.0 | sed alternative with simpler regex syntax |
-| shfmt | bin | 3.14.1 | Shell script formatter and parser |
-| shellcheck | bin | 0.11.0 | Static analysis linter for shell scripts |
-| sqlite | bin | 3.53.4 | SQLite database CLI and library — EL8 ships 3.26 from 2018; current upstream with readline line-editing and FTS4/5 + RTREE + session extensions |
-| starship | bin | 1.27.0 | Cross-shell customizable minimal prompt |
-| strace | bin | 7.2 | System call tracer — EL8 ships 5.18 (2022) with stale syscall tables; current upstream (built without libunwind/libselinux: EPEL-only / absent on newer distros, both unused by strace-ui) |
+| shfmt | bin | 3.15.0 | Shell script formatter and parser |
+| shellcheck | bin | 0.12.0 | Static analysis linter for shell scripts |
+| sqlite | bin | 3.55.0 | SQLite database CLI and library — EL8 ships 3.26 from 2018; current upstream with readline line-editing and FTS4/5 + RTREE + session extensions |
+| starship | bin | 1.28.0 | Cross-shell customizable minimal prompt |
+| strace | bin | 7.3 | System call tracer — EL8 ships 5.18 (2022) with stale syscall tables; current upstream (built without libunwind/libselinux: EPEL-only / absent on newer distros, both unused by strace-ui) |
 | strace-ui | bin | b48e51a | Interactive TUI for strace output (Jane Street OxCaml/Bonsai_term) — syscall browser with FD provenance tracking. Opt-in: install with ./loadout install strace-ui |
-| stylua | bin | 2.5.2 | Opinionated Lua code formatter |
+| stylua | bin | 2.6.0 | Opinionated Lua code formatter |
 | tkdiff | bin | 6.0 | Tcl/Tk visual diff and merge tool |
-| valgrind | bin | 3.27.1 | Valgrind memory debugging + profiling (memcheck, cachegrind, callgrind, helgrind, massif) — EL8 ships 3.22 from 2022; current upstream with AVX-512 support and six releases of fixes |
+| valgrind | bin | 3.28.0 | Valgrind memory debugging + profiling (memcheck, cachegrind, callgrind, helgrind, massif) — EL8 ships 3.22 from 2022; current upstream with AVX-512 support and six releases of fixes |
 | tmux | bin | 3.8 | Terminal multiplexer with session management |
-| tree-sitter | bin | 0.27.1 | Incremental parser generator and query tool |
-| ty | bin | 0.0.91 | Fast Python type checker (Astral) |
+| tree-sitter | bin | 0.27.2 | Incremental parser generator and query tool |
+| ty | bin | 1.3.0 | Fast Python type checker (Astral) |
 | gnu-coreutils | bin | 9.7 | GNU coreutils — individual binaries (ls, cp, mv, etc.) built from source on EL8 |
-| uv | bin | 0.13.5 | Extremely fast Python package and project manager |
-| vim | bin | 9.2.1228 | Vi IMproved text editor |
-| gvim | bin | 9.2.1228 | GTK3 GUI Vim with clipboard and font rendering |
+| uv | bin | 0.13.14 | Extremely fast Python package and project manager |
+| vim | bin | 9.2.1509 | Vi IMproved text editor |
+| gvim | bin | 9.2.1509 | GTK3 GUI Vim with clipboard and font rendering |
 | surfer | bin | 0.7.0 | Surfer — waveform viewer (VCD/FST/GHW) for digital hardware debugging; egui/OpenGL GUI. Opt-in: install with ./loadout install surfer |
 | mesa3d_libs | runtime | 23.1.4 | Mesa 3D userspace runtime — Mesa EGL vendor library, GBM, libglapi, DRI drivers, and LLVM runtime (no GLVND dispatcher libs) |
 | gui_libs | lib-bundle |  | Qt5/GTK3/X11/Wayland shared library bundle (for headless compute farm GUI forwarding) |
 | xsel | bin | 1.2.1 | X11 clipboard command-line access tool |
 | xclip | bin | 0.13 | X11 clipboard command-line access tool — pipe stdin to a selection, stdout from it; member of @gui-suite (NEEDs the gui_libs Xmu/X11 stack) |
-| xterm | bin | 412 | X11 terminal emulator with Unicode and color |
+| xterm | bin | 414 | X11 terminal emulator with Unicode and color |
 | urxvt | bin | 9.31 | rxvt-unicode — X11 terminal with Unicode, Xft, and daemon mode (perl extensions disabled) |
 | st | bin | 0.9.3 | suckless st — minimal X11 terminal with undercurl patch (UNDERCURL_CURLY) |
 | xephyr | bin | 1.20.11-28.el8_10.3 | Xephyr — nested X server: run another window manager or desktop session in a window inside the session you already have (no root, no display-manager change, no listening port) |
 | yank | bin | 1.4.0 | Select terminal output and copy to clipboard |
-| yq | bin | 4.54.1 | YAML/JSON/XML/CSV processor (jq for YAML) |
+| yq | bin | 4.54.3 | YAML/JSON/XML/CSV processor (jq for YAML) |
 | yamlfmt | bin | 0.21.0 | YAML formatter and fixer (google/yamlfmt) — static Go binary, no glibc dep; drives conform.nvim for the `yaml` filetype in envs/nvim |
-| zellij | bin | 0.45.1 | Terminal workspace multiplexer (no-web build; WASM plugins disabled) |
-| zoxide | bin | 0.10.0 | Smarter cd with frecency ranking (z/zi) |
+| zellij | bin | 0.46.1 | Terminal workspace multiplexer (no-web build; WASM plugins disabled) |
+| zoxide | bin | 0.11.0 | Smarter cd with frecency ranking (z/zi) |
 | octave | bin | 11.3.0 | GNU scientific computing language (MATLAB-compatible) |
 | ngspice | bin | 46 | ngspice — open-source mixed-level SPICE circuit simulator (XSPICE + CIDER enabled, no-X11 headless build); relocatable wrapper loads spinit + codemodels from the install prefix |
 | spice-subckt-rc-reduce | bin | 0.1.2 | Reduce parasitic RC networks in SPICE .subckt models with TICER, merge, and lump modes |
 | spice-netlist-ls | bin | 2026.8.0 | spice-netlist-ls — `gofmt` for SPICE netlists: formatter, linter, and LSP server for the classic SPICE circuit-simulation netlist format (HSPICE, NGSPICE, Spectre-SPICE, LTspice dialects). Ships `spicefmt` (CLI) + `spice-netlist-ls` (LSP); .scs files get per-section dialect routing. Member of @eda |
 | xschem | bin | 3.4.7 | xschem — schematic capture and SPICE/VHDL/Verilog netlister for VLSI and analog design; the front end for the ngspice simulator and the .lib models already here. Ships its own private Tcl/Tk 8.6, so it needs no host Tcl. Member of @eda |
-| magic | bin | 8.3.710 | Magic VLSI layout editor — interactive layout, DRC, extraction and SPICE netlisting, linked against the loadout Tcl/Tk 9.0; the launcher derives CAD_ROOT and TK_LIBRARY from its own prefix. Member of @eda |
-| visidata | python-tool | 3.4 | TUI spreadsheet for CSV/TSV/JSON data |
+| magic | bin | 8.3.713 | Magic VLSI layout editor — interactive layout, DRC, extraction and SPICE netlisting, linked against the loadout Tcl/Tk 9.0; the launcher derives CAD_ROOT and TK_LIBRARY from its own prefix. Member of @eda |
+| visidata | python-tool | 3.5 | TUI spreadsheet for CSV/TSV/JSON data |
 | meld | bin | 3.20.4 | GTK3 visual diff and merge tool (shanghai bundle — system py3.6 + bundled PyGObject/GtkSource) |
 | mate-terminal | bin | 1.26.1 | MATE Terminal — GTK3 tabbed VTE terminal (shanghai bundle from EL8 EPEL; GSettings keyfile backend, no dconf-service needed) |
 | xfce4-terminal | bin | 1.0.4 | Xfce Terminal — GTK3 tabbed VTE terminal (shanghai bundle from EL8 EPEL; starts and runs without a session bus or xfconfd, preference persistence needs the host's xfconf) |
@@ -392,15 +392,15 @@ OpenSSH for those.
 | tclint | python-tool | 0.9.0 | tclint — modern dev tools for Tcl: `tclint` linter, `tclfmt` formatter, and `tclsp` language server (LSP for nvim/helix). Pure-Python wheel; zero-ver project (0ver.org). Covers .tcl and EDA constraint dialects (.sdc/.xdc/.upf). Drives envs/nvim/lsp/tclsp.lua and envs/helix/languages.toml |
 | mdformat | python-tool | 1.0.0 | mdformat — opinionated CommonMark Markdown formatter (pure-Python). Drives conform.nvim for the `markdown` filetype in envs/nvim; `--wrap keep` is passed so hand-wrapped prose is never reflowed and code blocks are left untouched. |
 | tk | bin | 9.0.3 | Tk GUI toolkit — wish interpreter and embedded Tk runtime |
-| nodejs | bin | 26.12.1 | Node.js LTS JavaScript runtime with npm/npx (for LSP servers, JS tooling) |
-| jupyterlab | python-tool | 4.6.4 | Web-based interactive development environment for notebooks, code, and data |
+| nodejs | bin | 26.15.0 | Node.js LTS JavaScript runtime with npm/npx (for LSP servers, JS tooling) |
+| jupyterlab | python-tool | 4.6.7 | Web-based interactive development environment for notebooks, code, and data |
 | time-plot | python-tool | v2026.9.15 | Plot arbitrary data vs. zero-based time with plugins for custom data file parsers |
-| text-serdes | python-tool | 361bbf0 | text-serdes — short-lived encrypted text transport for copy/paste workflows (enc/dec) |
-| cicwave | python-tool | 0.7.2 | cicwave — PyQtGraph waveform viewer (ngspice/Xyce/VCD/CSV). loadout PyQt6 fork of the upstream PySide6 app (PySide6 has no EL8 glibc-2.28 + Python 3.15 wheel). Opt-in: ./loadout install cicwave |
+| text-serdes | python-tool | 70455c2 | text-serdes — short-lived encrypted text transport for copy/paste workflows (enc/dec) |
+| cicwave | python-tool | 0.7.4 | cicwave — PyQtGraph waveform viewer (ngspice/Xyce/VCD/CSV). loadout PyQt6 fork of the upstream PySide6 app (PySide6 has no EL8 glibc-2.28 + Python 3.15 wheel). Opt-in: ./loadout install cicwave |
 | parity-plot | python-tool | v0.7.0 | 45-degree Plotly parity plots with an offline NiceGUI designer; generated HTML embeds Plotly for air-gapped viewing |
 | pygwalker | python-tool | 0.5.0.1 | Turn pandas DataFrames into an interactive Tableau-style data explorer (Jupyter or `pygwalker serve`) |
 | portable-python | python-base | 3.15.0 | BOLT-optimized portable CPython build with bundled install.sh |
-| python-loaded | python-suite | 2026.10.23 | Curated EL8 Python 3.15 import environment (50 tops, hashed private wheelhouse, own bin; not on PATH, explicit install only) |
+| python-loaded | python-suite | 2026.12.10 | Curated EL8 Python 3.15 import environment (50 tops, hashed private wheelhouse, own bin; not on PATH, explicit install only) |
 | python-3.12 | python-base | 3.12.16 | CPython 3.12 (python-build-standalone) for version-pinned scripts; `module load python/3.12` |
 | python-3.13 | python-base | 3.13.18 | CPython 3.13 (python-build-standalone) for version-pinned scripts; `module load python/3.13` |
 | gobject-typelibs | typelib |  | GObject introspection typelibs (GLib/Gtk3/GtkSource3/Pango/Atk/cairo) |
@@ -412,11 +412,11 @@ OpenSSH for those.
 | rust | runtime | 1.96.0 | Rust toolchain — rustc + cargo + std libraries (offline source build target) |
 | espresso | bin | 1.1.1 | Berkeley espresso two-level logic minimizer -- reduce a boolean function (PLA truth table) to a minimal sum-of-products |
 | rust-analyzer | bin | 410 | Rust language server (LSP) — diagnostics, go-to-def, completions |
-| gopls | bin | 0.23.0 | Go language server (LSP) — diagnostics, go-to-def, completions |
+| gopls | bin | 0.24.0 | Go language server (LSP) — diagnostics, go-to-def, completions |
 | yosys | bin | 0.71 | Yosys — open-source RTL synthesis (Verilog/SystemVerilog → netlist; write_json/write_verilog/write_blif, ABC mapping bundled as yosys-abc). Complements the bundled simulators: iverilog simulates, verilator lints and generates C++ models, yosys synthesises |
 | sby | bin | b1a1e98 | SymbiYosys — front-end for Yosys-based formal hardware verification (bmc/prove/cover via yosys-smtbmc + Z3). Pure Python; commit-pinned (upstream has no releases). Member of @eda |
 | z3 | bin | 5.1.0.0 | Z3 — SMT solver from Microsoft Research, bundled as sby's prove/bmc engine (also usable standalone). From the official manylinux wheel; runs on stock EL8. Member of @eda |
-| bitwuzla | bin | 0.9.1 | Bitwuzla — SMT solver for bit-vectors, floating-point arithmetic, arrays and uninterpreted functions (SMT2/BTOR2 input, model generation, unsat cores). EL8 source build (static GMP 6.3 + MPFR 4.2.2); sby accepts it as an `smtbmc bitwuzla` engine. Member of @eda |
+| bitwuzla | bin | 0.11.1 | Bitwuzla — SMT solver for bit-vectors, floating-point arithmetic, arrays and uninterpreted functions (SMT2/BTOR2 input, model generation, unsat cores). EL8 source build (static GMP 6.3 + MPFR 4.2.2); sby accepts it as an `smtbmc bitwuzla` engine. Member of @eda |
 | netlistsvg | bin | 1.0.2 | netlistsvg — Yosys-netlist-to-SVG schematic renderer (`netlistsvg` + `netlistsvg-dumplayout`); upstream npm package plus vendored production deps on loadout's bundled Node.js, fully offline. Member of @eda |
 | iverilog | bin | 13.0 | Icarus Verilog — Verilog/SystemVerilog event simulator (`iverilog` compiler driver, `vvp` runtime, `iverilog-vpi` VPI module builder). Compiles to a .vvp file that runs directly; writes VCD for gtkwave/surfer. Unlike verilator this simulates rather than generating a C++ model, so it needs no host g++ to run a design |
 | openroad | bin | 26Q3 | OpenROAD — RTL-to-GDS place & route: floorplanning, placement, clock-tree synthesis, global/detailed routing and parasitic extraction, driven from Tcl or Python. Ships `sta` (standalone OpenSTA timing) alongside. Completes the open flow already here: yosys synthesises → openroad places & routes → klayout views the layout |
@@ -424,10 +424,10 @@ OpenSSH for those.
 | lua-language-server | bin | 3.19.2 | Lua language server (LSP) — useful for nvim config and Lua tooling |
 | markdown-oxide | bin | 0.25.12 | PKM markdown language server — wikilinks, backlinks, daily notes and unresolved-link creation over a plain directory of markdown. Obsidian-vault compatible (reads a .obsidian root), so it indexes a vault a user maintains with Obsidian installed separately; Obsidian itself is not redistributable and is not bundled. Drives envs/nvim/lsp/markdown_oxide.lua. |
 | pyright | bin | 1.1.411 | Python language server (LSP) — type-checking, go-to-def, completions; upstream npm package on loadout's bundled Node.js (no PyPI wrapper, no runtime downloads) |
-| typescript-language-server | bin | 6.0.2 | TypeScript/JavaScript language server (LSP) — upstream npm package plus bundled TypeScript 6.x on loadout's bundled Node.js; drives envs/nvim/lsp/ts_ls.lua with no npm install or runtime downloads |
+| typescript-language-server | bin | 6.1.0 | TypeScript/JavaScript language server (LSP) — upstream npm package plus bundled TypeScript 6.x on loadout's bundled Node.js; drives envs/nvim/lsp/ts_ls.lua with no npm install or runtime downloads |
 | taplo | bin | 0.10.0 | TOML toolkit — linter, formatter and language server in one binary. Ships an offline JSON Schema catalog (49 SchemaStore schemas: Cargo.toml, pyproject.toml, ruff, uv, rustfmt, starship …) so `taplo lint` validates keys on an air-gapped node instead of silently degrading to grammar-only. Drives envs/nvim/lsp/taplo.lua and envs/helix/languages.toml |
-| tmux-path-store | python-tool | 2026.10.4 | Tmux window-name-keyed directory/file path store — shell aliases for per-window path bookmarks |
-| watchglass | python-tool | 2026.11.3 | Poll conditions and run actions from login onward — watches, observers, verified relay recipes, JSONL logs and a live TUI |
+| tmux-path-store | python-tool | 2026.11.1 | Tmux window-name-keyed directory/file path store — shell aliases for per-window path bookmarks |
+| watchglass | python-tool | 2026.11.17 | Poll conditions and run actions from login onward — watches, observers, verified relay recipes, JSONL logs and a live TUI |
 
 Portable Python's standard-library `sqlite3` uses its own bundled SQLite,
 separate from the `sqlite3` CLI, with FTS5 built into that private library.

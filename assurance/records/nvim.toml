@@ -2,13 +2,13 @@
 # Validated by tests/assurance-check (re-hashes [artifacts] against disk).
 schema = 1
 package = "nvim"
-version = "0.12.6"
-verified_utc = "2026-12-09T06:14:03Z"
+version = "0.13.0"
+verified_utc = "2026-12-10T18:44:13Z"
 status = "verified"  # binary+plugins provenance + content hashes + dynamic detonation all pass
 
 [source]
 upstream = "https://github.com/neovim/neovim"
-ref = "v0.12.6"
+ref = "v0.13.0"
 dep_pinning = "upstream cmake.deps/deps.txt pins sha256 for every bundled dep (luajit, luv, libuv, tree-sitter)"
 
 [build]
@@ -21,8 +21,8 @@ yara_forge_tag = "20261018"
 result = "clean"
 
 [artifacts]
-"payload/el8.x86_64.glibc2p28/bin/nvim.xz" = "sha256:60eacc1188b424bb54e81052564684b35745996953ef843a01da0f8f42b6c40b"
-"payload/el8.x86_64.glibc2p28/runtime/nvim.tar.xz" = "sha256:32168c69e154a51a80de85d084d27019fb409000517c6757b1755b1151a06e64"
+"payload/el8.x86_64.glibc2p28/bin/nvim.xz" = "sha256:0ea569b9a63ec7ba48d20e2e36dbb9ad933d09c5a4513e63a00866aa502e4b11"
+"payload/el8.x86_64.glibc2p28/runtime/nvim.tar.xz" = "sha256:49d043d6e06c79554b79fcebcd4ec047e1713def2741313a466e3c5120f17bf4"
 
 [dynamic]
 profile = "assurance/profiles/nvim.toml"
@@ -35,33 +35,33 @@ bundle = "envs/nvim/vendor/plugins/nvim-plugin-stash.tar.bz2"
 form = "bare git mirrors (git clone --mirror), built by build/build-nvim-plugin-stash"
 delivery = "RELEASE ASSET -- not committed to git (328 MB of bz2'd packfiles would add ~328 MB to history on every refresh). Its sha256 is published in sha256sums.txt, which the signed tag covers; ./tools/fetch-stash verifies the bytes against it and records the hash in .content-manifest.fetched, which the installer trusts identically to .content-manifest. Refreshable in place in a shared tree with ./tools/refresh-stash -- no release required."
 stash_sha256 = "sha256:5f90b1684a357e1abb0a2e8f9f925f7fd25a3f5ccaebff2027d860481fb8f204"  # of the asset attached to the release
-count = 24            # pinned/active; the stash also carries 55 unpinned catalog mirrors
-catalog_count = 55
+count = 24            # pinned/active; the stash also carries 54 unpinned catalog mirrors
+catalog_count = 54
 # The builder REQUIRES every pinned commit below to be reachable in its mirror, and
 # runs the content heuristics on each pinned tree checked OUT of the mirror -- a bare
 # repo hides source inside packfiles where the YARA scan cannot see it.
 # per-plugin commit pins mirror lazy-lock.json
-"blink.cmp" = "78336bc89ee5365633bcf754d93df01678b5c08f"
-"conform.nvim" = "619363c30309d29ffa631e67c8183f2a72caa373"
+"blink.cmp" = "548789e0c5c799405d78fca3c89b2f855c1e5d10"
+"conform.nvim" = "a4938f667f36de219b97becb363c6d2296150ef2"
 "faster.nvim" = "6b7cb8b1a9628d4b87009c4849d510d1a3a14319"
-"friendly-snippets" = "6cd7280adead7f586db6fccbd15d2cac7e2188b9"
-"gitsigns.nvim" = "eb60cc7b94c46005237fd34170d76f3a089a90aa"
+"friendly-snippets" = "7a1c9f7897a4eb078b157a04c7af81e5869215b1"
+"gitsigns.nvim" = "fc68586dbed6f98add38e02ce3fda233e7382096"
 "guess-indent.nvim" = "84a4987ff36798c2fc1169cbaff67960aed9776f"
-"indent-blankline.nvim" = "d28a3f70721c79e3c5f6693057ae929f3d9c0a03"
+"indent-blankline.nvim" = "241f445e6b6e71880a5c535d450e36d9e85c9f61"
 "lazy.nvim" = "306a05526ada86a7b30af95c5cc81ffba93fef97"
 "lazydev.nvim" = "ff2cbcba459b637ec3fd165a2be59b7bbaeedf0d"
 "lualine.nvim" = "221ce6b2d999187044529f49da6554a92f740a96"
 "markdown-toc.nvim" = "869af35bce0c27e2006f410fa3f706808db4843d"
-"markdown.nvim" = "093be911d90de03877f3009de36081c1a6242d51"
-"mini.trailspace" = "82c4fb7d4336f8824ca6c97068932886b56326d0"
+"markdown.nvim" = "b2fd7066a1be273ac98ec8cbeef2898912118d06"
+"mini.trailspace" = "50b96b876a3d599d7d61696ba947ac02f890ab74"
 "nvim-bufdel" = "523d58e94e7212fff3e05c247b962dc8f93bcfde"
-"nvim-web-devicons" = "09d1324e264c6950262dbe02a9bce2933a6800db"
+"nvim-web-devicons" = "ff24e6b2dca4468aceb55418aa6938273dadb8eb"
 "plenary.nvim" = "74b06c6c75e4eeb3108ec01852001636d85a932b"
-"render-markdown.nvim" = "f422cb5c6855f150e2ddcfaf44e7157b98b34f6a"
-"snacks.nvim" = "882c996cf28183f4d63640de0b4c02ec886d01f2"
+"render-markdown.nvim" = "d0eec75532054052517b493f70d9e804fb40a35c"
+"snacks.nvim" = "e620d0144be6c3fba16026e94a98d4a56d56f1d1"
 "tcl.nvim" = "668cc336ecd2f7953c3f3aef960b9c78a8408b36"
 "todo-comments.nvim" = "31e3c38ce9b29781e4422fc0322eb0a21f4e8668"
-"tokyonight.nvim" = "cdc07ac78467a233fd62c493de29a17e0cf2b2b6"
-"transparent.nvim" = "e00ca1cf09caef575edf8da7e5a8b9193893b4c7"
-"vim-illuminate" = "91313e598ca62e110bc71535c49069b66b9883c9"
+"tokyonight.nvim" = "d8e9ca64c0b8e574051f14bf1486ecd12b81de89"
+"transparent.nvim" = "792b1d6caff49ba0c166921d78495273d25a7edd"
+"vim-illuminate" = "1cc33d347c574c3bd21a4852fc9ffed677c1c58c"
 "which-key.nvim" = "3aab2147e74890957785941f0c1ad87d0a44c15a"

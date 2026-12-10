@@ -52,7 +52,7 @@
       "bins": [
         "amux"
       ],
-      "version": "0.0.20",
+      "version": "0.0.21",
       "platforms": [
         "linux"
       ],
@@ -108,7 +108,7 @@
       "bins": [
         "bat"
       ],
-      "version": "0.26.1",
+      "version": "0.27.0",
       "platforms": [
         "linux"
       ],
@@ -123,7 +123,7 @@
       "bins": [
         "biome"
       ],
-      "version": "2.6.3",
+      "version": "2.6.10",
       "platforms": [
         "linux"
       ],
@@ -139,7 +139,7 @@
       "bins": [
         "broot"
       ],
-      "version": "1.61.0",
+      "version": "1.62.0",
       "platforms": [
         "linux"
       ],
@@ -177,7 +177,7 @@
       "bins": [
         "btm"
       ],
-      "version": "0.14.9",
+      "version": "0.15.0",
       "platforms": [
         "linux"
       ],
@@ -192,7 +192,7 @@
         "btop",
         "btop-theme-tour"
       ],
-      "version": "1.4.7",
+      "version": "1.4.8",
       "platforms": [
         "linux"
       ],
@@ -270,7 +270,7 @@
       "archive_name": "open-eda-file-tools-source.tar.xz",
       "install_to": "~/.local/share/loadout/src/open-eda-file-tools",
       "sentinel": "Cargo.lock",
-      "version": "v2026.11.13.1-52-ged884cc",
+      "version": "v2026.11.20-36-g285a41e",
       "platforms": [
         "linux"
       ],
@@ -514,7 +514,7 @@
       "bins": [
         "cloc"
       ],
-      "version": "2.10",
+      "version": "2.12",
       "platforms": [
         "linux"
       ],
@@ -559,7 +559,7 @@
       "bins": [
         "dasel"
       ],
-      "version": "3.11.2",
+      "version": "3.12.0",
       "platforms": [
         "linux"
       ],
@@ -573,7 +573,7 @@
       "bins": [
         "delta"
       ],
-      "version": "0.20.1",
+      "version": "0.23.0",
       "platforms": [
         "linux"
       ],
@@ -601,7 +601,7 @@
       "bins": [
         "dust"
       ],
-      "version": "1.2.6",
+      "version": "1.2.8",
       "platforms": [
         "linux"
       ],
@@ -655,7 +655,7 @@
       "bins": [
         "fd"
       ],
-      "version": "10.5.0",
+      "version": "10.5.2",
       "platforms": [
         "linux"
       ],
@@ -688,7 +688,7 @@
       "bins": [
         "fzf"
       ],
-      "version": "0.74.4",
+      "version": "0.75.0",
       "platforms": [
         "linux"
       ],
@@ -703,7 +703,7 @@
       "bins": [
         "gnuplot"
       ],
-      "version": "6.0.5",
+      "version": "6.0.6",
       "version_url": "https://sourceforge.net/projects/gnuplot/rss?path=/gnuplot",
       "version_pattern": "/gnuplot/([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)/",
       "platforms": [
@@ -729,7 +729,7 @@
       "bins": [
         "glow"
       ],
-      "version": "3.0.0",
+      "version": "3.1.0",
       "platforms": [
         "linux"
       ],
@@ -970,7 +970,7 @@
       "bins": [
         "just"
       ],
-      "version": "1.58.0",
+      "version": "1.59.0",
       "platforms": [
         "linux"
       ],
@@ -984,7 +984,7 @@
       "bins": [
         "lazygit"
       ],
-      "version": "0.66.0",
+      "version": "0.67.0",
       "platforms": [
         "linux"
       ],
@@ -1017,7 +1017,7 @@
       "bins": [
         "linelight"
       ],
-      "version": "2026.10.31",
+      "version": "2026.10.32",
       "version_url": "https://github.com/smprather/linelight/tags",
       "platforms": [
         "linux"
@@ -1065,7 +1065,7 @@
       "bins": [
         "mlr"
       ],
-      "version": "6.22.0",
+      "version": "6.24.0",
       "platforms": [
         "linux"
       ],
@@ -1094,7 +1094,7 @@
       "bins": [
         "numr"
       ],
-      "version": "0.8.0",
+      "version": "0.9.3",
       "platforms": [
         "linux"
       ],
@@ -1109,7 +1109,7 @@
       "bins": [
         "fresh"
       ],
-      "version": "0.5.4",
+      "version": "0.5.11",
       "platforms": [
         "linux"
       ],
@@ -1123,7 +1123,7 @@
       "bins": [
         "nvim"
       ],
-      "version": "0.12.6",
+      "version": "0.13.0",
       "platforms": [
         "linux"
       ],
@@ -1228,7 +1228,7 @@
       "bins": [
         "rg"
       ],
-      "version": "15.2.0",
+      "version": "16.0.0",
       "platforms": [
         "linux"
       ],
@@ -1262,7 +1262,7 @@
       "libs": [
         "libxxhash.so.0"
       ],
-      "version": "3.5.1",
+      "version": "3.5.2",
       "platforms": [
         "linux"
       ],
@@ -1313,7 +1313,7 @@
       "bins": [
         "ruff"
       ],
-      "version": "0.17.2",
+      "version": "0.17.7",
       "platforms": [
         "linux"
       ],
@@ -1342,7 +1342,7 @@
       "bins": [
         "shfmt"
       ],
-      "version": "3.14.1",
+      "version": "3.15.0",
       "platforms": [
         "linux"
       ],
@@ -1357,7 +1357,7 @@
       "bins": [
         "shellcheck"
       ],
-      "version": "0.11.0",
+      "version": "0.12.0",
       "platforms": [
         "linux"
       ],
@@ -1375,7 +1375,7 @@
       "libs": [
         "libsqlite3.so.0"
       ],
-      "version": "3.53.4",
+      "version": "3.55.0",
       "version_url": "https://www.sqlite.org/download.html",
       "version_pattern": "SQLite version ([0-9]+\\.[0-9]+\\.[0-9]+)",
       "platforms": [
@@ -1393,7 +1393,7 @@
       "bins": [
         "starship"
       ],
-      "version": "1.27.0",
+      "version": "1.28.0",
       "platforms": [
         "linux"
       ],
@@ -1408,7 +1408,7 @@
       "bins": [
         "strace"
       ],
-      "version": "7.2",
+      "version": "7.3",
       "version_url": "https://github.com/strace/strace/releases",
       "platforms": [
         "linux"
@@ -1446,7 +1446,7 @@
       "bins": [
         "stylua"
       ],
-      "version": "2.5.2",
+      "version": "2.6.0",
       "platforms": [
         "linux"
       ],
@@ -1498,7 +1498,7 @@
       "bins": [
         "tree-sitter"
       ],
-      "version": "0.27.1",
+      "version": "0.27.2",
       "platforms": [
         "linux"
       ],
@@ -1513,7 +1513,7 @@
       "bins": [
         "ty"
       ],
-      "version": "0.0.91",
+      "version": "1.3.0",
       "platforms": [
         "linux"
       ],
@@ -1634,7 +1634,7 @@
         "uv.bin",
         "uvx"
       ],
-      "version": "0.13.5",
+      "version": "0.13.14",
       "platforms": [
         "linux"
       ],
@@ -1654,7 +1654,7 @@
         "libselinux.so.1",
         "libpixman-1.so.0"
       ],
-      "version": "9.2.1228",
+      "version": "9.2.1509",
       "platforms": [
         "linux"
       ],
@@ -1670,7 +1670,7 @@
         "gvim",
         "gvim.bin"
       ],
-      "version": "9.2.1228",
+      "version": "9.2.1509",
       "platforms": [
         "linux"
       ],
@@ -1887,7 +1887,7 @@
       "depends": [
         "gui_libs"
       ],
-      "version": "412",
+      "version": "414",
       "platforms": [
         "linux"
       ],
@@ -1992,7 +1992,7 @@
       "remove_before_extract": [
         "lib/magic"
       ],
-      "version": "8.3.710",
+      "version": "8.3.713",
       "version_url": "https://github.com/RTimothyEdwards/magic/tags",
       "platforms": [
         "linux"
@@ -2057,7 +2057,7 @@
       "bins": [
         "yq"
       ],
-      "version": "4.54.1",
+      "version": "4.54.3",
       "platforms": [
         "linux"
       ],
@@ -2088,7 +2088,7 @@
       "bins": [
         "zellij"
       ],
-      "version": "0.45.1",
+      "version": "0.46.1",
       "platforms": [
         "linux"
       ],
@@ -2103,7 +2103,7 @@
       "bins": [
         "zoxide"
       ],
-      "version": "0.10.0",
+      "version": "0.11.0",
       "platforms": [
         "linux"
       ],
@@ -2259,7 +2259,7 @@
     "klayout": {
       "kind": "bin",
       "bins": [],
-      "version": "0.30.12",
+      "version": "0.30.14",
       "version_url": "https://github.com/KLayout/klayout/tags",
       "platforms": [
         "linux"
@@ -2311,7 +2311,7 @@
         "verilator_profcfunc"
       ],
       "archive": "payload/PLATFORM/runtime/verilator.tar.xz",
-      "version": "5.052",
+      "version": "5.054",
       "version_url": "https://github.com/verilator/verilator/tags",
       "platforms": [
         "linux"
@@ -2382,7 +2382,7 @@
       ],
       "uv_tool": "visidata",
       "requires_python": ">=3.8",
-      "version": "3.4",
+      "version": "3.5",
       "platforms": [
         "linux"
       ],
@@ -2661,7 +2661,7 @@
       "libs": [
         "libatomic.so.1"
       ],
-      "version": "26.12.1",
+      "version": "26.15.0",
       "platforms": [
         "linux"
       ],
@@ -2700,7 +2700,7 @@
       ],
       "uv_tool": "ipython",
       "requires_python": ">=3.11",
-      "version": "9.17.1",
+      "version": "9.19.1",
       "platforms": [
         "linux"
       ],
@@ -2818,7 +2818,7 @@
       "libs": [
         "libatomic.so.1"
       ],
-      "version": "4.6.4",
+      "version": "4.6.7",
       "platforms": [
         "linux"
       ],
@@ -2887,7 +2887,7 @@
       "uv_tool": "text-serdes",
       "requires_python": "==3.15.*",
       "rolling_git": "https://github.com/smprather/text-serdes.git",
-      "version": "361bbf0",
+      "version": "70455c2",
       "platforms": [
         "linux"
       ],
@@ -2930,7 +2930,7 @@
       ],
       "uv_tool": "cicwave",
       "requires_python": "==3.15.*",
-      "version": "0.7.2",
+      "version": "0.7.4",
       "platforms": [
         "linux"
       ],
@@ -3140,7 +3140,7 @@
       "requirements": "payload/python-loaded/requirements.in",
       "lock": "payload/python-loaded/requirements.lock.txt",
       "wheels_dir": "payload/python-loaded/wheels",
-      "version": "2026.10.23",
+      "version": "2026.12.10",
       "platforms": [
         "linux"
       ],
@@ -3835,7 +3835,7 @@
       "kind": "font",
       "archive": "payload/fonts/CascadiaCode.zip.part-*",
       "install_to": "~/.local/share/fonts/CascadiaCode",
-      "version": "412",
+      "version": "414",
       "platforms": [
         "linux"
       ],
@@ -3947,7 +3947,7 @@
       "bins": [
         "gopls"
       ],
-      "version": "0.23.0",
+      "version": "0.24.0",
       "platforms": [
         "linux"
       ],
@@ -4072,7 +4072,7 @@
       "bins": [
         "bitwuzla"
       ],
-      "version": "0.9.1",
+      "version": "0.11.1",
       "version_url": "https://github.com/bitwuzla/bitwuzla/releases",
       "platforms": [
         "linux"
@@ -4169,7 +4169,7 @@
       "bins": [
         "valgrind"
       ],
-      "version": "3.27.1",
+      "version": "3.28.0",
       "version_url": "https://valgrind.org/downloads/current.html",
       "version_pattern": "valgrind-(\\d+\\.\\d+\\.\\d+)\\.tar\\.bz2",
       "platforms": [
@@ -4224,7 +4224,7 @@
       "depends": [
         "nodejs"
       ],
-      "version": "6.0.2",
+      "version": "6.1.0",
       "platforms": [
         "linux"
       ],
@@ -4280,7 +4280,7 @@
         "tmux-path-store",
         "rich"
       ],
-      "version": "2026.10.4",
+      "version": "2026.11.1",
       "platforms": [
         "linux"
       ],
@@ -4317,7 +4317,7 @@
         "watchdog",
         "watchglass"
       ],
-      "version": "2026.11.3",
+      "version": "2026.11.17",
       "platforms": [
         "linux"
       ],
