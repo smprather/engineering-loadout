@@ -20661,3 +20661,22 @@
 2026-12-10T18:46:54Z	recency2-chain-t1-smoke	131	PASS	strip/sizes/manifest/readme 31s checks OK; Tier1 47s green; smoke 53s 340 binaries OK
 2026-12-10T18:46:54Z	recency2-final-inventory	4	PASS	check-versions: current 40->92, outdated 54->2 (librelane, pygwalker disabled+no EL8/cp315 dep wheels), ncdu 503 persists
 2026-12-10T18:47:08Z	test:total	3	PASS	flags=--fast skipped=1
+2026-12-10T20:46:29Z	test:total	538	FAIL	flags=
+2026-12-10T20:50:00Z	test:total	72	PASS	flags= skipped=1
+2026-12-10T20:57:55Z	test:total	472	PASS	flags=--container-only skipped=0
+2026-12-10T20:58:31Z	version table	0.0	PASS	2026.12.3
+2026-12-10T20:58:32Z	payload consistency	1.1	PASS	2026.12.3
+2026-12-10T20:58:40Z	manifest export	8.9	PASS	2026.12.3
+2026-12-10T20:58:47Z	checksums	16.2	PASS	2026.12.3
+2026-12-10T20:58:48Z	vulnerability scan	16.8	PASS	2026.12.3
+2026-12-10T20:59:09Z	secret scan	38.0	PASS	2026.12.3
+2026-12-10T20:59:48Z	binary smoke test	76.7	PASS	2026.12.3
+2026-12-10T21:02:44Z	malware scan	252.7	PASS	2026.12.3
+2026-12-10T21:02:52Z	version table	0.0	PASS	2026.12.3
+2026-12-10T21:02:52Z	binary smoke test	0.5	PASS	2026.12.3
+2026-12-10T21:02:53Z	payload consistency	1.2	PASS	2026.12.3
+2026-12-10T21:02:55Z	malware scan	3.0	PASS	2026.12.3
+2026-12-10T21:02:56Z	vulnerability scan	3.8	PASS	2026.12.3
+2026-12-10T21:03:00Z	manifest export	8.1	PASS	2026.12.3
+2026-12-10T21:03:06Z	checksums	14.5	PASS	2026.12.3
+2026-12-10T21:03:22Z	secret scan	30.0	PASS	2026.12.3

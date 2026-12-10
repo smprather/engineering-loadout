@@ -13,6 +13,46 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-10 (3) -- Release 2026.12.3 (trusted)
+
+Cut from `dff2418` (three commits: `c460882` sweep tooling/docs,
+`8bfb86f` payload sweep, `dff2418` test hermeticity fix) and verified per
+RELEASE.md section 9: signed tag (`git tag -v` Good ED25519), `isDraft=false`,
+four assets (sha256sums, content manifest, 355,184,424-byte nvim stash at
+sha256 d8ce740e..., SBOM 549 components), the tag binds
+`sha256sums.txt sha256 b892a528...`, and `origin/main` equals the tag commit.
+After publish, `./tools/fetch-stash --tag 2026.12.3` re-verified the local
+stash against the signed sums, replacing the temporary alignment the gates
+ran under (the 2026-08-24 precedent; `.content-manifest.fetched` is
+gitignored local state).
+
+**Carries both recency sweeps below:** every automated/rolling package
+updated ignoring cadence, plugin pins bumped (13) with the stash rebuilt,
+and 52 of the 54 outdated build/download/PyPI tools updated to current
+(librelane/pygwalker remain: disabled, no EL8/cp315 dep wheels upstream).
+Plus the tooling fixes (Dockerfile `/work`, update-prebuilt entries,
+conditional klayout weakref patch, bitwuzla toolset-14 note) and the
+registry-derived test versions.
+
+**One gate failure worth remembering:** the first full T1+T2 run failed
+`env-managed-readonly` and `install-env-tmux-nvim-layers` silently
+(`set -e` death at the install line). Cause: both inherited
+`LOADOUT_CFG_SHARED_PREFIX` from the dev shell, so the installer cloned
+plugins from the REAL shared stash, whose pins lag the bumped lazy-lock --
+12 clone FAILs, exit 1. Both tests now unset the prefix vars like
+`install-nvim-shared-stash` already did. Any future test that installs
+env-nvim into a temp HOME must do the same, or it inherits the dev box's
+stash state.
+
+**Gates:** T1+T2 PASS (538 s first run with the 2 failures above; 72 s
+warm-cache rerun green on `dff2418`), Tier 3 `--container-only` PASS
+(472 s), nvim dynamic detonation 10/10 (29 s, network-isolated),
+`build/release --dry-run` PASS and the real run PASS (261 s): smoke 340
+binaries OK, malware CLEAN 89,728 files (2,960 artifacts re-scanned,
+YARA-Forge 20261206, ClamAV DB 28207 current), vuln-scan CLEAN with empty
+baseline, secret-scan CLEAN (tree + history), manifest-export vs HEAD
+PASS. All timings in `assurance/release-timings.tsv`.
+
 ## 2026-12-10 (2) -- Recency sweep completed for build/download/PyPI classes (still NOT committed/released)
 
 The 54-tool worklist from the entry below is now done except two disabled
