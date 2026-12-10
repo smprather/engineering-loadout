@@ -13,11 +13,24 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
-## 2026-12-09 (2) -- Deep-review remediation in flight (phases 1-4 landed)
+## 2026-12-09 (2) -- Deep-review remediation COMPLETE (all 9 phases landed, verified, pushed)
+
+Cold-start state after the context flush: `main` is pushed to origin
+(verify with `git status` -- ahead/behind must read clean). All nine
+phases below are committed (starting `1325a72`, plus a final
+timing-row commit) and verified on this host: unsandboxed
+`tests/run-all --fast` green, binary smoke 337 OK unsandboxed,
+Tier 3 `tests/run-all --container-only` green (468 s, row in
+`assurance/release-timings.tsv`). To re-verify quickly:
+`XDG_CACHE_HOME=/tmp/el-cache-p2 tests/run-all --fast` (sandboxed runs
+show environmental flakes only -- tmux sockets, chgrp, forkserver,
+urxvtc/restic lchown; re-run unsandboxed or escalated to clear them).
+Nothing is mid-flight; the tree is clean except the operator's own
+untracked `.envrc`, `.gemini/`, `.omp/` (not repo work -- leave alone).
 
 A 10-scope review + adversarial critic found no P0; the load-bearing theme
 was success misreported (installer rc, scan engines, release gate, test
-cache). Landed so far, one commit per phase: (1) fail-closed exit codes --
+cache). Landed, one commit per phase: (1) fail-closed exit codes --
 any FAIL row exits 1 (DEFERRED tmux staging stays 0), scan engine crashes
 fail with no verdicts recorded, build/release checks payload consistency;
 (2) test-cache integrity -- --deps-key hashes script+key, assurance/search
@@ -53,10 +66,11 @@ newest shipped versions (anyio 4.14.1/4.14.2, certifi 2026.6.17/2026.7.22,
 pillow 12.3.0 platform-house, setuptools 84.0.0, starlette 1.2.1;
 `build/vuln-scan --all-versions` lists them; suite locks pin the fixed
 versions) -- refresh/prune via build/update, then the all-versions default
-can flip on. (b) Tier 3 and tmux-socket tests could not run in the review
-sandbox (socket/chgrp/forkserver restrictions) -- `tests/run-all --fast`
-shows exactly two sandbox-environment failures there (unit-private-state,
-needed-closure); re-run unsandboxed to confirm. (c) Runtime-archive members
+can flip on. (b) RESOLVED 2026-12-09: Tier 3 ran green via escalated
+docker (`tests/run-all --container-only`, 468 s); the sandbox-only flakes
+(unit-private-state chgrp, needed-closure forkserver, tmux sockets,
+urxvtc/restic) all pass unsandboxed -- treat them as environment, not
+regressions, when they appear under a sandbox. (c) Runtime-archive members
 rely on loaded-object reuse / launcher LD_LIBRARY_PATH for bundle-only
 sonames (ruby extensions, libyosys.so -> libffi.so.6/libtcl8.6.so): correct
 today via their main programs, but a ceiling host without the floor copy
