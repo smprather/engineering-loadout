@@ -3041,6 +3041,7 @@ sha256  ae9268a2294f7d76eae00e06bacf256eb040ff83e4bc988ad9a4a1661cd168b3  payloa
 sha256  aea400592de5e7d2123a05b6ace25d83cb88dfc364a3ac0c6b8aca51d25a6ed0  payload/el8.x86_64.glibc2p28/bin/delta.xz
 sha256  aeabdbe587f8334f44483234914b64294aff416f7d2bb322b6a64ae44b936b12  payload/treesitter/vendor/nvim-treesitter/runtime/queries/typescript/injections.scm
 sha256  aeae0e330c9f6acd681f647d46cefd30c29f93e3392882e792e82080c9691399  payload/el8.x86_64.glibc2p28/wheels/cffi-2.1.1-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+sha256  aeaecc7202186eb352eb67d04442a464761169e86a3ebef75ebd96421594e278  payload/installed-sizes.json
 sha256  aeed685fbe8fb2752289d1dde09f65fca95e465b4a338b89b7200dde840b45f9  envs/tmux/vendor/plugins/tmux-persist/.copilot/mcp-config.json
 sha256  aefe09a852304bb78bc63724386cd0a0edd11c5d516c08be294c3fda8ecdac82  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/luau/folds.scm
 sha256  aefe638cb4d98ca7a84c285e38fc5a4c05b98e5f291b5ea285639cc45b99b390  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/firrtl.lua
@@ -4522,7 +4523,6 @@ sha256  fa2315c6a3b668a63233df1a51d9703b1864b46b1365e06dea95d9cc5d4f624f  payloa
 sha256  fa2315c6a3b668a63233df1a51d9703b1864b46b1365e06dea95d9cc5d4f624f  payload/treesitter/vendor/nvim-treesitter/runtime/queries/gleam/highlights.scm
 sha256  fa327eefd8859c23fd0c0bc9868044f7ae60c180044c88fca077f54d37679d54  payload/python-loaded/wheels/botocore-1.44.22-py3-none-any.whl
 sha256  fa49acce47eaeaefdd18a91bed3e3648124f99d1e6a87cb5d6d45591afbd59a5  payload/treesitter/vendor/nvim-treesitter/tests/indent/r/aligned_indent.R
-sha256  fa6064e0dbc69874d8e3a3b0881063d6c08ddb187c1ae94087cde4c590dbd263  payload/installed-sizes.json
 sha256  fa7acf0df81ec0cd879b7bf155d6593672e7e49685503372fd04b40d605d7710  payload/treesitter/vendor/nvim-treesitter/tests/indent/gleam/binary_expression.gleam
 sha256  fa854bf23dde058844bcd7840072d0803ded12bfb7b6e853adde7ecfc557a0b8  payload/treesitter/prebuilt/linux-x86_64-glibc/parser/gitignore.so.xz
 sha256  fa93d06737aa02bacd05794768508bb97d2fbee28cb3bca04eaae92f0ca953d6  payload/el8.x86_64.glibc2p28/wheels/prometheus_client-0.26.0-py3-none-any.whl

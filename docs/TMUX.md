@@ -14,6 +14,7 @@ Prefix: **`Ctrl-\`** (not `Ctrl-b` -- your fingers will thank you)
 | `Prefix+o` | New seven-pane 3-column work window |
 | `Prefix+v` | Capture pane buffer -> nvim |
 | `Prefix+r` | Reload config |
+| `Prefix+Ctrl-n` | Rename current window to tail of active pane's path |
 | `Prefix+X` | Confirm-before kill-session |
 | `Prefix+Ctrl-s` | Save session (tmux-persist) |
 | `Prefix+Ctrl-r` | Restore session (tmux-persist) |

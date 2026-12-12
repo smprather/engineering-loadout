@@ -235,6 +235,8 @@ PY
 # and the copy-mode / mouse-wheel handling.
 grep -qE '^bind-key +7 +run-shell .*--left-last' "$tmux_dir/tmux-global.conf" \
     || fail "global layer does not bind key 7 to the 3col --left-last layout"
+grep -qF "bind-key C-n rename-window '#{b:pane_current_path}'" "$tmux_dir/tmux-global.conf" \
+    || fail "Prefix+Ctrl-n rename-window-to-pwd-tail bind not in tmux global layer"
 grep -qF 'left-last' "$tmux_dir/scripts/tmux-3col-layout.sh" \
     || fail "3col layout script lacks the --left-last mode key 7 calls"
 grep -qF 'set -g -w cursor-style block' "$tmux_dir/tmux-global.conf" \

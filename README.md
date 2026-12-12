@@ -684,7 +684,8 @@ Prefix `Ctrl-\`. Shift-arrows for pane navigation, Ctrl-arrows for windows,
 `Prefix+1`-`5` for layout presets, `Prefix+6` to reapply the custom 3-column
 layout, `Prefix+7` for the 3-column layout with the previously-active pane
 pinned left, `Prefix+o` to open a new seven-pane 3-column work window, and
-`Prefix+v` to capture the pane buffer into nvim. tmux-persist bundled (the
+`Prefix+v` to capture the pane buffer into nvim, and
+`Prefix+Ctrl-n` to rename the current window to the tail of the active pane's path. tmux-persist bundled (the
 maintained fork of the abandoned tmux-resurrect) -- it auto-saves pane contents
 and layout per session on detach/exit, so your sessions come back after a
 reboot.

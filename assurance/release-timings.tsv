@@ -20680,3 +20680,8 @@
 2026-12-10T21:03:00Z	manifest export	8.1	PASS	2026.12.3
 2026-12-10T21:03:06Z	checksums	14.5	PASS	2026.12.3
 2026-12-10T21:03:22Z	secret scan	30.0	PASS	2026.12.3
+2026-12-12T05:49:06Z	test:total	26	FAIL	flags=--fast
+2026-12-12T05:50:08Z	test:total	42	FAIL	flags=--fast
+2026-12-12T05:50:30Z	test:total	9	PASS	flags=--fast skipped=1
+2026-12-12T05:54:12Z	test:total	3	PASS	flags=--fast skipped=1
+2026-12-12T06:18:21Z	test:total	3	PASS	flags=--fast skipped=1

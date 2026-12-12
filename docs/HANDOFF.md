@@ -13,6 +13,23 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-11 -- env-tmux Prefix+Ctrl-n window rename
+
+`Prefix+Ctrl-n` renames the current window to the tail of the active
+pane's path (`bind-key C-n rename-window '#{b:pane_current_path}'` in the
+managed `envs/tmux/tmux-global.conf`; `rename-window` disables
+automatic-rename for that window, so the name sticks). Pinned in
+`tests/install-env-tmux-nvim-layers`; documented in `docs/TMUX.md`,
+`README.md`, and the `AGENTS.md` key enumeration. Verified: scratch-server
+pty probe firing the real key (normal tail, `/`, path with a space,
+second window untouched), the install test, and Tier 1 `--fast` green.
+Tier 3 was not run for this change (operator direction 2026-12-11); the
+next release gate re-runs it. Installed live on this box with
+`./loadout install env-tmux` and tested by the operator in the live
+server. Spec and plan:
+`docs/superpowers/specs/2026-12-11-tmux-pwd-tail-window-name-design.md`,
+`docs/superpowers/plans/2026-12-11-tmux-pwd-tail-window-name.md`.
+
 ## 2026-12-10 (4) -- Cold-start state for flush: 2026.12.3 shipped, tree clean
 
 `main` is pushed and equals `origin/main` (verify with `git status -sb` --
