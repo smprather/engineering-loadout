@@ -13,6 +13,55 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-10 (4) -- Cold-start state for flush: 2026.12.3 shipped, tree clean
+
+`main` is pushed and equals `origin/main` (verify with `git status -sb` --
+ahead/behind must read clean). HEAD is this handoff commit; the release tag
+`2026.12.3` points at `dff2418`, two commits behind it (`5fabb2d` carries
+the release entry + gate timings). Nothing is mid-flight. The worktree is
+clean except the operator's own untracked `.omp/` (not repo work -- leave
+alone).
+
+**This box's local (gitignored) state, all consistent with the release:**
+the rebuilt nvim stash is present at
+`envs/nvim/vendor/plugins/nvim-plugin-stash.tar.bz2` (355,184,424 bytes,
+sha256 d8ce740e...) and `.content-manifest.fetched` records that same hash,
+verified by `./tools/fetch-stash --tag 2026.12.3` after publishing. Test and
+smoke caches are warm; the `loadout-build` docker image is rebuilt with the
+`/work` scratch dir; `~/.cache/loadout-build/` holds the provisioned
+container-rust toolchain, node v26.15.0, Go 1.26.12, and assorted build
+checkouts from the sweep.
+
+**Re-verify quickly after a flush:**
+`export PATH="$PWD/.loadout-bootstrap/bin:$PATH"` first (a fresh
+non-login shell here has no python3.15 on PATH -- `./build/*` shebangs fail
+without it), `unset XDG_DATA_HOME XDG_BIN_HOME`, then
+`./tests/run-all --fast`. Interactive shells on this box export
+`LOADOUT_CFG_SHARED_PREFIX=/home/mylesp/.local/share/loadout`; tests that
+install env-nvim into temp HOMEs must unset it (two now do --
+`install-nvim-shared-stash` always did), or the installer clones plugins
+from the real shared stash instead of the test's own tree.
+
+**Open follow-ups (not inferable from git):**
+- librelane 3.0.17 / pygwalker 0.5.0.4 remain outdated: both `disabled:true`
+  and neither has an EL8/cp315-compatible dependency wheel upstream
+  (lln-libparse==0.56.*, duckdb<2). Recheck when upstream publishes cp315
+  manylinux_2_28 wheels; until then they stay pinned and refused.
+- ncdu's upstream version is unverified since the sweep (scrape 503s every
+  run; bundled 2.9.2 stands). One clean lookup closes it.
+- btop: upstream's musl asset segfaults on `--version` (exit 139 on 1.4.8);
+  the payload is an EL8 source build (recipe in ADDING_BINARIES). Recheck
+  the musl asset at the next bump before assuming it still segfaults.
+- sqlite/strace/magic/valgrind build scripts package their artifacts but do
+  NOT stamp `packages.json` -- stamp by hand after running them (done by
+  hand for this release).
+- bitwuzla >= 0.10 needs gcc-toolset-14 sourced (gcc 8.5 fails on
+  mimalloc-2.5.2); typescript-language-server's stage-verify needs a node
+  on PATH (`/cache/node-v26.15.0/bin` works in this box's build cache).
+- Tier 3 last green: 2026-12-10 (472 s, on `dff2418`). Next class-C change
+  re-runs it; the valgrind memcheck proof only exists on EL8 (this host
+  cannot init valgrind -- no glibc debuginfo -- and SKIPs by design).
+
 ## 2026-12-10 (3) -- Release 2026.12.3 (trusted)
 
 Cut from `dff2418` (three commits: `c460882` sweep tooling/docs,
