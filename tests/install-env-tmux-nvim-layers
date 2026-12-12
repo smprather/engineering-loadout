@@ -377,7 +377,7 @@ if [ -n "$tmux_bin" ]; then
     esac
     got=$(tm show-options -g -w window-style)
     case "$got" in
-        *'fg=themewhite bg=#000000'*|*'fg=#cdd6f4 bg=#000000'*) ;;
+        *'fg=themewhite bg=#090909'*|*'fg=#cdd6f4 bg=#090909'*) ;;
         *) fail "loadout2 leaves the inactive pane fill to the terminal (window-style: $got)" ;;
     esac
     got=$(tm show-options -g monitor-activity)
@@ -385,8 +385,13 @@ if [ -n "$tmux_bin" ]; then
         || fail "window-status-activity-style is unpinned but monitor-activity is on (got: $got)"
     got=$(tm show-options -g -w window-active-style)
     case "$got" in
-        *'bg=#090909'*) ;;
+        *'bg=#000000'*) ;;
         *) fail "loadout2 does not pin the active pane fill (window-active-style: $got)" ;;
+    esac
+    got=$(tm show-options -g pane-active-border-style)
+    case "$got" in
+        *'fg=#9a5458 bg=#9a5458'*) ;;
+        *) fail "loadout2 does not pin the muted-red active pane border (pane-active-border-style: $got)" ;;
     esac
     # loadout1 is the rollback theme: same file contract, ANSI palette mode.
     tm source-file "$tmux_dir/themes/tmux-theme-loadout1.conf"

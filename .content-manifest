@@ -1379,6 +1379,7 @@ sha256  506d11d5217daf04bc06f451db3174d93e701446769cdf55c8fe5b50c56cdea4  envs/t
 sha256  50781d783a18a566581d8280c53e150454d1e3523cfcd4f1401bb3a228a98e80  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/python/indents.scm
 sha256  50781d783a18a566581d8280c53e150454d1e3523cfcd4f1401bb3a228a98e80  payload/treesitter/vendor/nvim-treesitter/runtime/queries/python/indents.scm
 sha256  50784b010470db0332cc0fbff1eadb1fc0d7e9f21889dbd711b6f5900aaf996c  payload/treesitter/prebuilt/linux-x86_64-glibc/parser/slang.so.xz
+sha256  507fb4c7d9f8f79839715409038a57de99ba66383d6bec5df34d09012e873da0  payload/installed-sizes.json
 sha256  5098b12ab637a2e3337fdce8de361952cf38809c4a370ea3a77ece44cbe9c257  payload/treesitter/vendor/nvim-treesitter/tests/indent/capnp/test.capnp
 sha256  50a6ccefe4721ee4c0f331e1f517a9c0d60ee1886bfd79a2d1e3d9e0ffdab2f8  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/typoscript/indents.scm
 sha256  50a6ccefe4721ee4c0f331e1f517a9c0d60ee1886bfd79a2d1e3d9e0ffdab2f8  payload/treesitter/vendor/nvim-treesitter/runtime/queries/typoscript/indents.scm
@@ -3041,7 +3042,6 @@ sha256  ae9268a2294f7d76eae00e06bacf256eb040ff83e4bc988ad9a4a1661cd168b3  payloa
 sha256  aea400592de5e7d2123a05b6ace25d83cb88dfc364a3ac0c6b8aca51d25a6ed0  payload/el8.x86_64.glibc2p28/bin/delta.xz
 sha256  aeabdbe587f8334f44483234914b64294aff416f7d2bb322b6a64ae44b936b12  payload/treesitter/vendor/nvim-treesitter/runtime/queries/typescript/injections.scm
 sha256  aeae0e330c9f6acd681f647d46cefd30c29f93e3392882e792e82080c9691399  payload/el8.x86_64.glibc2p28/wheels/cffi-2.1.1-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
-sha256  aeaecc7202186eb352eb67d04442a464761169e86a3ebef75ebd96421594e278  payload/installed-sizes.json
 sha256  aeed685fbe8fb2752289d1dde09f65fca95e465b4a338b89b7200dde840b45f9  envs/tmux/vendor/plugins/tmux-persist/.copilot/mcp-config.json
 sha256  aefe09a852304bb78bc63724386cd0a0edd11c5d516c08be294c3fda8ecdac82  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/luau/folds.scm
 sha256  aefe638cb4d98ca7a84c285e38fc5a4c05b98e5f291b5ea285639cc45b99b390  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/firrtl.lua

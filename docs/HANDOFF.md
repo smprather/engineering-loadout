@@ -13,6 +13,23 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-11 (2) -- loadout2: solid muted-red active pane border, flipped fills
+
+Prototyped in the personal `tmux-user.conf` and eyeballed live by the
+operator, then moved into `envs/tmux/themes/tmux-theme-loadout2.conf`:
+the active pane now has solid muted-red border cells
+(`pane-active-border-style "fg=#9a5458 bg=#9a5458"`; fg==bg avoids the
+junction-glyph "nubs" a visible heavy line produces where active and
+inactive borders meet), and the pane fills flipped polarity -- active
+pure black `#000000`, inactive `#090909` (the active pane was the raised
+step until this change). Inactive borders stay invisible slate
+(`themedarkgrey` on itself). `loadout1` is untouched (it already has a
+filled red active border). The install test's live fill/border
+assertions were flipped to the new values. Verified: install test,
+`tmux-managed-hook-names`, Tier 1 `--fast`, and a live
+`./loadout install env-tmux` + reload on this box. Tier 3 not run
+(operator direction); the next release gate re-runs it.
+
 ## 2026-12-11 -- env-tmux Prefix+Ctrl-n window rename
 
 `Prefix+Ctrl-n` renames the current window to the tail of the active
