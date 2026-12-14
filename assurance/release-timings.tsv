@@ -20698,3 +20698,20 @@
 2026-12-14T08:29:20Z	test:total	477	PASS	flags= skipped=1
 2026-12-14T08:35:20Z	test:total	353	PASS	flags=--container skipped=1
 2026-12-14T08:35:55Z	build:shell	15	PASS	build-shell
+2026-12-14T08:36:54Z	version table	0.0	PASS	2026.12.4
+2026-12-14T08:36:56Z	payload consistency	1.1	PASS	2026.12.4
+2026-12-14T08:37:03Z	manifest export	8.5	PASS	2026.12.4
+2026-12-14T08:37:12Z	checksums	17.1	PASS	2026.12.4
+2026-12-14T08:37:12Z	vulnerability scan	17.9	PASS	2026.12.4
+2026-12-14T08:37:32Z	secret scan	37.5	PASS	2026.12.4
+2026-12-14T08:37:37Z	binary smoke test	42.8	PASS	2026.12.4
+2026-12-14T08:40:27Z	malware scan	212.5	PASS	2026.12.4
+2026-12-14T08:40:36Z	version table	0.0	PASS	2026.12.4
+2026-12-14T08:40:36Z	binary smoke test	0.4	PASS	2026.12.4
+2026-12-14T08:40:37Z	payload consistency	1.1	PASS	2026.12.4
+2026-12-14T08:40:39Z	malware scan	2.9	PASS	2026.12.4
+2026-12-14T08:40:39Z	vulnerability scan	3.7	PASS	2026.12.4
+2026-12-14T08:40:44Z	manifest export	8.0	PASS	2026.12.4
+2026-12-14T08:40:49Z	checksums	13.4	PASS	2026.12.4
+2026-12-14T08:41:04Z	secret scan	28.3	PASS	2026.12.4
+2026-12-14T08:43:15Z	build:shell	15	PASS	build-shell

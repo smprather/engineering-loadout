@@ -13,6 +13,35 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-14 (2) -- 2026.12.4 shipped; env-bash cdable_vars completion
+
+Release 2026.12.4 (class B: payload artifacts + env config; installer, registry
+group membership and layouts untouched) publishes `6d5fbb8`: the issue #30
+GUI-wrapper LD_PRELOAD restore shim (entry below) plus the bash `cd` work in
+this entry. Verified per docs/RELEASE.md: Tier 1 80 s, Tier 1+2 477 s, Tier 3
+`--container` 353 s, release dry-run gates 214 s, real run 127 s -- all green;
+signed tag (ED25519), four assets, stash size equal to local, and
+`origin/main` == the tagged commit. Currency measured for the record: 18
+packages behind upstream (biome, broot, dasel, gopls, gvim/vim, lazygit,
+librelane, lua-language-server, magic, pygwalker, stylua, tree-sitter, ty, uv,
+valgrind, yq; `pdftotext` pinned by policy) and `ncdu`'s lookup failed (HTTP
+503, report INCOMPLETE). A class B release ships no bumps -- the next scheduled
+class C sweeps them. ClamAV `daily.cld` was current; a `freshclam -d` daemon
+holds the log lock, so a manual freshclam reports "Resource temporarily
+unavailable" -- do not kill the daemon.
+
+env-bash: the custom `cd()` shadows bash's builtin, so `shopt cdable_vars`
+never applied -- a bare `cd VARNAME` now resolves when the variable holds a
+directory, checked AFTER the real-directory branch (a same-named dir still
+wins). `complete -o filenames -d cd` became `complete -F _loadout_cd_complete
+cd`, which keeps `$VAR` in the line instead of letting `direxpand` rewrite it:
+`$VAR`/`${VAR}` names, subdirectories under a value, quoted words (`"$VAR/...`
+closes the quote before the path tail), `~`, bare names, and CDPATH. zsh/tcsh
+already complete `$VAR` natively and keep it, so this closes a bash-only gap;
+tests/env-shell-parity records `_loadout_cd_complete` as a bash-only callback.
+Verified: env-shell-parity, install-env-bash, prompt-no-rc, the full gate
+ladder above, and the completion cases exercised in an interactive shell.
+
 ## 2026-12-14 -- GUI wrappers stop leaking the host-fontconfig LD_PRELOAD (issue #30)
 
 `build/gui-wrapper-env.sh` preloaded the host `libfontconfig.so.1` for the
