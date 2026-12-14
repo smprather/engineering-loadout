@@ -90,6 +90,8 @@ EXPECTED_MISSING_COMMANDS = {
     "nvim_wrapper": "bash-only wrapper name referenced by test_nvim; the tcsh alias calls nvim directly",
     "_loadout_global_hook": "numbered global_hooks injection is a bash/zsh mechanism "
     "(global/bashrc); tcsh sources its own layer files from config.csh",
+    "_loadout_cd_complete": "readline completion callback for `complete -F cd`; tcsh's native "
+    "`complete cd p@1@d@` already completes dirs and $VAR names, and csh has no completion functions",
     # --- upstream ships no tcsh target ---------------------------------------
     "__fzf_cd__": "fzf generates bash/zsh/fish only; the tcsh fcd alias calls fzf --walker=dir instead",
     "__zoxide_cd": "zoxide's generated internal; zoxide init has no tcsh target at all",

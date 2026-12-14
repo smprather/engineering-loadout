@@ -72,9 +72,9 @@ sha256  f3cf2aee3518146767a7e9821b769c1d2efa9c82991051f870d8513c2819f2b4  payloa
 sha256  c91670fa42775d7e9468497182acc4245939625698a97c424559147da78eec90  payload/el8.x86_64.glibc2p28/bin/gping.xz
 sha256  a5d1a4c55d189e55ca220f55752b0f6deaf1f272d26c40f61f2daa0b70109bfa  payload/el8.x86_64.glibc2p28/bin/groups.xz
 sha256  c5217b12d87c37f10bbd1031b4002f0a8db17477c7ae0bd386b1e6f954c07f7a  payload/el8.x86_64.glibc2p28/bin/gtkwave.bin.xz
-sha256  814058037ecbda37efce3a8dfafcb9e1d3e30ccfa77400350848f63e16106c21  payload/el8.x86_64.glibc2p28/bin/gtkwave.xz
+sha256  f1a3ec64589de3bc6aadd173250b036177282e001e910dfc08397b93ae67ac3f  payload/el8.x86_64.glibc2p28/bin/gtkwave.xz
 sha256  d78deb651f27922d3729566e9c54731321194fee47b5b4b856a348e41b182d10  payload/el8.x86_64.glibc2p28/bin/gvim.bin.xz
-sha256  cc597435023042acb95b850e646abff7e9ff0936b51f24e7f561b9202e00e46e  payload/el8.x86_64.glibc2p28/bin/gvim.xz
+sha256  50321b01531e33fe1c83e66e816db61db820f549021330507be70dda08a44a4a  payload/el8.x86_64.glibc2p28/bin/gvim.xz
 sha256  12929d2b7675685b9c90f253390dbfd264691877ac797fa6ba6354f12baf0f7b  payload/el8.x86_64.glibc2p28/bin/head.xz
 sha256  a0a28b62da32a421b1db7554ad784f94cee7aa08af3b99b09c6fbb14a4c7fc31  payload/el8.x86_64.glibc2p28/bin/htop.xz
 sha256  5b63b17b62543f89c96b3953a0b1ebab914cc892894887be7af4d3a366764e2b  payload/el8.x86_64.glibc2p28/bin/hyperfine.xz
@@ -164,7 +164,7 @@ sha256  effd8727adf9f6cf60ca2a5aa65304d928ba3a395d097a20b60c2b99c93ff6f5  payloa
 sha256  67b069b41110afbcdd162338845a99d79f27bdfb18ddb22f55f896d526820789  payload/el8.x86_64.glibc2p28/bin/rmdir.xz
 sha256  e5e9bf9159f2b558a9da5cb7d3ccb2285134c06a6dbd04580e49dc94ec80eac7  payload/el8.x86_64.glibc2p28/bin/rsync.xz
 sha256  29549bd403826d59f59c64587929e079d057c981dd6a838287b8bebb0945d5cc  payload/el8.x86_64.glibc2p28/bin/rtlbrowse.bin.xz
-sha256  84ef86bbc41fad6b70bc3e1d5fd3e81d73ae43bfd3099b8596494fbb18a6e329  payload/el8.x86_64.glibc2p28/bin/rtlbrowse.xz
+sha256  7b199453bb63464f8e4b0d84bd2fb86c806853bc24b8b8d8c5d3035c9fe10886  payload/el8.x86_64.glibc2p28/bin/rtlbrowse.xz
 sha256  8f1be473bee27b7bb1fcd9b9a186912ce05d053f8101d2228699139946937817  payload/el8.x86_64.glibc2p28/bin/ruby.bin.xz
 sha256  4a70f9f492bded7ed162cd65807c85670d329ba9a20f33cae077dbb96006c313  payload/el8.x86_64.glibc2p28/bin/ruby.xz
 sha256  6c9a0b5e6c73f29b7e6a246d29d711c2329cac407fd784ede4088b28103f5174  payload/el8.x86_64.glibc2p28/bin/ruff.xz
@@ -209,7 +209,7 @@ sha256  87c22d8b31ac3f9e4a8887b280cab48d2ad8b20fa0c3ef5fbea29536920d8d9b  payloa
 sha256  5fa0aeaaefeeb97dfb82c9e8726bc550217e985ce1548c1739b10bda1f4954df  payload/el8.x86_64.glibc2p28/bin/stylua.xz
 sha256  9180c32babe3e8e63c638c0a8d135b622324b735ea94c3a40da8b3625bad6ec8  payload/el8.x86_64.glibc2p28/bin/sum.xz
 sha256  3f2ef993a38be6584eb094e5bfe0548d68c17d6908f62f81a0de5041649ebf01  payload/el8.x86_64.glibc2p28/bin/surfer.bin.xz
-sha256  cf9d0f51161fee9924cac3df50ec282a0acc2a6e5a36532699793cf5d08cda6f  payload/el8.x86_64.glibc2p28/bin/surfer.xz
+sha256  a2a0e214cff46ad0cd7e737ff05268aded4d991c00649f1fa0c085cef2de637f  payload/el8.x86_64.glibc2p28/bin/surfer.xz
 sha256  bec1d74202c1be9a7f740874f691be8dc839897963fa3a4d9c8210b9ac0f8ef8  payload/el8.x86_64.glibc2p28/bin/sync.xz
 sha256  ac6ffdfcc513856efc0e0553744601e6ce67f21f0e6e97947a81cce3fb5a7c7f  payload/el8.x86_64.glibc2p28/bin/tac.xz
 sha256  ddbd29151c55520bc5facb03680f9c7562771d55eb3c895bf19736ff62ca6b4f  payload/el8.x86_64.glibc2p28/bin/tail.xz
@@ -230,7 +230,7 @@ sha256  7a78e57353aaca4d6e5182cfcb2425ca43a257bdbd60e7a298bf74821cd0a132  payloa
 sha256  b06f6c5c3fa7ceca256815624005d25496750dfb2fa97613bf681936ba1afa46  payload/el8.x86_64.glibc2p28/bin/tsort.xz
 sha256  cb70f0c09282f1db7c149f1c191b3022d00778b5caf42f4ae3cd3245b18aa61e  payload/el8.x86_64.glibc2p28/bin/tty.xz
 sha256  104670d38983ef0de15e484119d03d6d80bf6dc97712ca772cbb45b3ea1c3cf5  payload/el8.x86_64.glibc2p28/bin/twinwave.bin.xz
-sha256  acd744c8ad9648897b05411b8c53bb5622639906027e0403dfc8a8435d1ca0ec  payload/el8.x86_64.glibc2p28/bin/twinwave.xz
+sha256  cfc84caf8e6579f680cfd9c9344217a86580c97ea67f0f976bc3b9c0c4387e0a  payload/el8.x86_64.glibc2p28/bin/twinwave.xz
 sha256  998bf817320f35930a01f72cde53fc5aae56657839642698e10edb3595672e62  payload/el8.x86_64.glibc2p28/bin/ty.xz
 sha256  c346b3aeb7e29fc6ec9824e5d4d2700d091f577b5ff4c059a76c5ee4331d843e  payload/el8.x86_64.glibc2p28/bin/uname.xz
 sha256  78d08a686e77461e3b5f5e3e8df1d99017639ea41516adc72143f1de38b88731  payload/el8.x86_64.glibc2p28/bin/unexpand.xz
@@ -263,9 +263,9 @@ sha256  cade8f7c16b4832a8c651938b46db2f2a07c93d8ba46f717e1e662582fdee45b  payloa
 sha256  e81c5cb64633e5c603a9d904c4eb42ed0150ac48c06c99a3c7f0c3a26cb2ec91  payload/el8.x86_64.glibc2p28/bin/wish.xz
 sha256  3cc87c615bfe58b20098f594d02d33cabb3c929f04052de50daedff3a66222ce  payload/el8.x86_64.glibc2p28/bin/xclip.xz
 sha256  f8c77dab3fd527631751eb0024f04db33f5103b20de1f1e51aa98db74ffc70cf  payload/el8.x86_64.glibc2p28/bin/xfce4-terminal.bin.xz
-sha256  70368331fa0e0e83c1162e0a7e427d5e185c18b7a73e7620bfaab15a46cd0dbe  payload/el8.x86_64.glibc2p28/bin/xfce4-terminal.xz
+sha256  c39704223e021334dea24dfd67ef41b1dd376bfb3f9e4db253412ef20047f933  payload/el8.x86_64.glibc2p28/bin/xfce4-terminal.xz
 sha256  199c00570842f562b0c41a7cb647bff39ed7580d810c1dce1885cdda5d049a56  payload/el8.x86_64.glibc2p28/bin/xml2stems.xz
-sha256  d8480e1a134b5f99446ffd7d79b608d3cee8387c55dcd2af0156989016e82888  payload/el8.x86_64.glibc2p28/bin/xschem.xz
+sha256  9ba2897e78ab94c18eb322aa026eb2a189766aed1a81cb6e25e6b0daecef3dad  payload/el8.x86_64.glibc2p28/bin/xschem.xz
 sha256  45493c9d14b102af3b1fac387170f5ae1b3eda38613fa57adb8de49033c17be3  payload/el8.x86_64.glibc2p28/bin/xsel.xz
 sha256  e7125074713fd28b93a84c820473b214a0824c833d90f49d1b7c5c3a890db196  payload/el8.x86_64.glibc2p28/bin/xterm.xz
 sha256  7d14391497af65a457f1071ffeb852e44d2313266de49432a4b322e0130c89cc  payload/el8.x86_64.glibc2p28/bin/ya.xz
@@ -390,6 +390,7 @@ sha256  29848328f90e38df833c969bfda0c64c663fdb1a1eb78946acb8024dc29cce66  payloa
 sha256  29848328f90e38df833c969bfda0c64c663fdb1a1eb78946acb8024dc29cce66  payload/el8.x86_64.glibc2p28/lib64/libjq.so.xz
 sha256  cda2bc50254750a1d928cd5737f6614b8015990c2064a6cf6d613a6586e6df5c  payload/el8.x86_64.glibc2p28/lib64/liblcms2.so.2.xz
 sha256  3ef5f5e785dff0a4a1f218aef86c66e47dd7240e9fe7fa4f1da4578f0f9a1f98  payload/el8.x86_64.glibc2p28/lib64/libloadout-fcinit.so.xz
+sha256  5bdf9b9c771bc61733af8bd653da46779625bf258c1c3519878a626cc00f0b25  payload/el8.x86_64.glibc2p28/lib64/libloadout-preload-restore.so.xz
 sha256  7655ba0a20883d4409b53abef1c6cee1916c48d45ec53e3d9305d1ef2bcd86f5  payload/el8.x86_64.glibc2p28/lib64/libncurses.so.6.xz
 sha256  1e469a4b49d86dc0510743dcc807d06a7680bc732592e50800b50bd7fcd40795  payload/el8.x86_64.glibc2p28/lib64/liboctave.so.13.xz
 sha256  8b5c05b9e6bfe53bc5092dc2c7cebd1182fb0df7829e4e274f70ea7fc90a1f93  payload/el8.x86_64.glibc2p28/lib64/liboctinterp.so.15.xz
@@ -478,10 +479,10 @@ tar-meta  3604224  1796791955  payload/el8.x86_64.glibc2p28/runtime/git.tar.xz
 tar-meta  40844  1796927214  payload/el8.x86_64.glibc2p28/runtime/gnuplot.tar.xz
 tar-meta  285280  1796791955  payload/el8.x86_64.glibc2p28/runtime/gtkwave.tar.xz
 tar-meta  1521904  1796791956  payload/el8.x86_64.glibc2p28/runtime/iverilog.tar.xz
-tar-meta  37345696  1796928179  payload/el8.x86_64.glibc2p28/runtime/klayout.tar.xz
+tar-meta  37327812  1797226153  payload/el8.x86_64.glibc2p28/runtime/klayout.tar.xz
 tar-meta  2793216  1796792007  payload/el8.x86_64.glibc2p28/runtime/lua-language-server.tar.xz
-tar-meta  1502148  1796926831  payload/el8.x86_64.glibc2p28/runtime/magic.tar.xz
-tar-meta  142380  1796792009  payload/el8.x86_64.glibc2p28/runtime/mate-terminal.tar.xz
+tar-meta  1502840  1797226155  payload/el8.x86_64.glibc2p28/runtime/magic.tar.xz
+tar-meta  143340  1797226155  payload/el8.x86_64.glibc2p28/runtime/mate-terminal.tar.xz
 tar-meta  369292  1796792009  payload/el8.x86_64.glibc2p28/runtime/meld.tar.xz
 tar-meta  207296  1796792010  payload/el8.x86_64.glibc2p28/runtime/modules.tar.xz
 tar-meta  1725088  1796792013  payload/el8.x86_64.glibc2p28/runtime/netlistsvg.tar.xz

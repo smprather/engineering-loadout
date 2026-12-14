@@ -6459,9 +6459,66 @@ valid identifier` to stderr and leaves `_fc_mode` set. `tests/prebuilt-binaries`
 asserts fragment newline-termination and scans every installed wrapper for the
 fused line (found by the marktext composition smoke).
 
-Users of it today: build-wezterm.sh (3 wrappers), build-surfer.sh,
-build-klayout.sh (13 launchers, via the `loadout_gui_env` template marker),
-build-marktext.sh, build-gvim.sh, build-gtkwave.sh, build-mate-terminal.sh.
+Users of it today: build-surfer.sh, build-klayout.sh (13 launchers, via the
+`loadout_gui_env` template marker), build-gvim.sh (source
+`build/gvim-launcher.sh`), build-gtkwave.sh (3 frontends), build-xfce4-terminal.sh,
+build-magic.sh, build-xschem.sh, and the committed composed
+`build/mate-terminal/mate-terminal-launcher.sh`. wezterm and marktext are
+retired from the registry.
+
+### Child-environment restore shim (`libloadout-preload-restore.so`)
+
+The host-fontconfig LD_PRELOAD must not follow the app into its children. The
+block preloads the shim FIRST and records the caller's LD_PRELOAD in
+`LOADOUT_CALLER_LD_PRELOAD` (set, possibly empty) or
+`LOADOUT_CALLER_LD_PRELOAD_UNSET`; the shim's constructor restores that value
+(or unsets it) after ld.so has mapped the preloads but before main(), then
+unsets both helper variables. Source: `build/gui-preload-restore.c`.
+
+Build it inside the EL8 container and install it with `gui_libs` (every
+consumer of the block hard-depends on gui_libs; the payload file alone is not
+enough -- `payload/packages.json` gui_libs `libs` must list
+`libloadout-preload-restore.so`):
+
+```sh
+build/build-shell build/build-gui-preload-restore.sh
+```
+
+The script compiles with the payload's `cc`/`strip`, asserts the NEEDED
+closure is base-only (`libc.so.6`), stage-verifies the restore contract, and
+writes `payload/el8.x86_64.glibc2p28/lib64/libloadout-preload-restore.so.xz`.
+No `--tag`: the shim has no upstream version to track.
+
+### Refreshing shipped wrappers after a block edit
+
+The block is inlined verbatim, so editing it does not change any wrapper that
+was already built. Re-running every app's build script (cargo/Qt/source) just
+to rewrite shared shell is the wrong cost; `build/refresh-gui-wrappers`
+rewrites only the block, byte-verified:
+
+```sh
+build/build-shell build/refresh-gui-wrappers          # apply
+build/build-shell build/refresh-gui-wrappers --check  # verify (T1 gate)
+```
+
+It reads the previous block from `git show HEAD:build/gui-wrapper-env.sh`
+(`--old-block FILE` / `--rev REV` override), rewrites:
+`build/gvim-launcher.sh`, `build/mate-terminal/mate-terminal-launcher.sh`,
+`payload/<platform>/bin/{gvim,gtkwave,rtlbrowse,surfer,twinwave,xfce4-terminal,xschem}.xz`,
+and the wrappers inside `runtime/{klayout,magic,mate-terminal}.tar.xz`. Every
+target must contain the old block exactly once or the tool refuses. It then
+runs `build/strip-all-elf-binaries`, which re-tars the archives canonically
+(pinned mtime/ownership), updates `.strip-manifest`, and regenerates
+`payload/installed-sizes.json` + `.content-manifest`. Add a new GUI consumer to
+the tool's `DIRECT` / `ARCHIVES` / `SOURCES` tables when one adopts the block;
+`tests/gui-preload-restore` fails if a shipped wrapper is left stale.
+
+A wrapper whose tree has no shim (older `gui_libs`) keeps the old pin -- the
+block only adds the shim when the file exists, so a partial install never
+loses fontconfig rendering. The same fallback applies when the shim path
+contains a space or colon: LD_PRELOAD is an unquoted space/colon-separated
+list, so such a path cannot be expressed (an install under a prefix with a
+space keeps the pre-fix child inheritance).
 
 ## strace 7.2 (added 2026-09-05)
 

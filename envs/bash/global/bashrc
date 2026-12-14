@@ -238,8 +238,8 @@ loadout_save_history() {
 bind 'set bell-style none'
 # bash checks the window size after each command and, if necessary, updates the values of LINES and COLUMNS.
 shopt -s checkwinsize
-# Don't escape vars when tab-complete. Expand instead. I would actually prefer the tcsh method of respecting
-# the var value, but just leaving it there instead of expanding. Bash can't do this AFAIK.
+# Don't escape vars when tab-complete. Expand instead. (cd is the exception: its
+# custom completion keeps $VAR in the line, tcsh-style; this stays on for the rest.)
 shopt -s direxpand
 
 ### GNU readline (key bindings) ###
@@ -586,6 +586,14 @@ cd() {
     local target="$1"
     local response=""
     local create_base=""
+    # cdable_vars form: a bare `cd VARNAME` (no $) whose variable holds a
+    # directory. Bash's builtin does this under `shopt cdable_vars`; loadout's
+    # cd() shadows the builtin, so resolve it here. Computed now because the
+    # chain below reassigns target. Bash-only: zsh/tcsh cd have no equivalent.
+    local _cd_var_value=""
+    if [[ $target =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] && declare -p -- "$target" >/dev/null 2>&1; then
+        _cd_var_value=${!target}
+    fi
 
     if [[ -d "$1" ]]; then
         target=$1
@@ -593,6 +601,9 @@ cd() {
         target=$HOME
     elif [[ "$1" == "-" ]]; then
         target="-"
+    elif [[ -n "$_cd_var_value" && -d "$_cd_var_value" ]]; then
+        # After the -d branch above, so a real directory with the same name wins.
+        target="$_cd_var_value"
     elif [[ -L "$1" || -e "$1" ]]; then
         target=$(dirname -- "$1")
     elif [[ -n "$target" ]]; then
@@ -619,7 +630,182 @@ cd() {
     fi
     # z "$target" && human_readable=0 ls
 }
-complete -o filenames -d cd
+# cd completion, with environment variables. Bash-only: zsh (compinit) and
+# tcsh (`complete cd p@1@d@`) already complete $VAR names and keep $VAR in
+# the line; plain `complete -d cd` did neither, and with direxpand on it
+# rewrote $VAR/ to the absolute path. All locals are _lcd_-prefixed so they
+# cannot leak into the variable-name candidates below.
+#   cd $MY<TAB>        -> $MYPROJ/        (dir-valued vars matching $MY)
+#   cd ${MY<TAB>       -> ${MYPROJ}/
+#   cd $MYPROJ/su<TAB> -> $MYPROJ/sub1/   ($VAR kept; dirs from the value)
+#   cd "$MYPROJ/<TAB>  -> "$MYPROJ"/sub1/ (quote kept, value never inlined)
+#   cd MYPROJ<TAB>     -> MYPROJ          (bare name; cd() resolves it above)
+#   cd ~/Doc<TAB>      -> ~/Documents/    (tilde kept)
+#   cd <TAB>           -> dirs (incl. CDPATH), bare var names, `-`
+_loadout_cd_complete() {
+    local _lcd_cur=${COMP_WORDS[COMP_CWORD]:-}
+    COMPREPLY=()
+    compopt -o filenames -o nospace
+
+    # A quote opening the word is readline's: for plain directory matches it
+    # closes and re-quotes by itself, and for $VAR matches we close it before
+    # the path tail so the value is never substituted into the line.
+    local _lcd_quote=""
+    if [[ $_lcd_cur == [\"\']* ]]; then
+        _lcd_quote=${_lcd_cur:0:1}
+        _lcd_cur=${_lcd_cur:1}
+    fi
+
+    # Split a $VAR / ${VAR} word into style, name, and the tail past the name.
+    # Inside single quotes the text is literal, not a variable.
+    local _lcd_style="" _lcd_name="" _lcd_tail=""
+    if [[ $_lcd_quote != "'" && $_lcd_cur == \$* ]]; then
+        local _lcd_rest=${_lcd_cur#\$}
+        if [[ $_lcd_rest == \{* ]]; then
+            _lcd_style='${}'
+            local _lcd_inner=${_lcd_rest#\{}
+            if [[ $_lcd_inner == *\}* ]]; then
+                _lcd_name=${_lcd_inner%%\}*}
+                _lcd_tail=${_lcd_inner#*\}}
+            else
+                _lcd_name=$_lcd_inner
+            fi
+        else
+            _lcd_style='$'
+            _lcd_name=${_lcd_rest%%[^A-Za-z0-9_]*}
+            _lcd_tail=${_lcd_rest#"$_lcd_name"}
+        fi
+        # "$VAR"/... already closed the quote: strip it; the head re-emits it.
+        if [[ -n $_lcd_quote && $_lcd_tail == "$_lcd_quote"* ]]; then
+            _lcd_tail=${_lcd_tail#"$_lcd_quote"}
+        fi
+    fi
+
+    if [[ -n $_lcd_style ]]; then
+        # -o noquote is load-bearing with `shopt -s direxpand`: filename
+        # quoting escapes the `$` and the line stops being a variable.
+        compopt -o noquote
+        local _lcd_v _lcd_vv _lcd_cand _lcd_needq=""
+
+        if [[ -z $_lcd_tail ]]; then
+            # Completing the name: every dir-valued variable matching the
+            # prefix (a still-partial name is the normal case here).
+            [[ -z $_lcd_name || $_lcd_name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || return 0
+            while IFS= read -r _lcd_v; do
+                [[ $_lcd_v == _lcd_* ]] && continue
+                declare -p -- "$_lcd_v" >/dev/null 2>&1 || continue
+                _lcd_vv=${!_lcd_v-}
+                [[ -n $_lcd_vv && -d $_lcd_vv ]] || continue
+                _lcd_needq=""
+                [[ $_lcd_vv =~ [[:space:]] || $_lcd_vv =~ [*?] || $_lcd_vv =~ \[ ]] && _lcd_needq=1
+                if [[ $_lcd_style == '$' ]]; then
+                    _lcd_cand="\$$_lcd_v"
+                else
+                    _lcd_cand="\${${_lcd_v}}"
+                fi
+                if [[ -n $_lcd_quote ]]; then
+                    _lcd_cand+="$_lcd_quote"
+                elif [[ -n $_lcd_needq ]]; then
+                    # Unquoted $VAR word-splits/globs when its value does.
+                    _lcd_cand="\"$_lcd_cand\""
+                fi
+                COMPREPLY+=("$_lcd_cand/")
+            done < <(compgen -A variable -- "$_lcd_name")
+            return 0
+        fi
+
+        # Past the name: it must be complete and hold a directory. Keep the
+        # variable in the line and complete the path under its value.
+        [[ $_lcd_name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || return 0
+        declare -p -- "$_lcd_name" >/dev/null 2>&1 || return 0
+        local _lcd_value=${!_lcd_name-}
+        [[ -n $_lcd_value && -d $_lcd_value && $_lcd_tail == /* ]] || return 0
+
+        local _lcd_dir=$_lcd_value
+        if [[ $_lcd_dir == / ]]; then
+            # Root: scan from the tail and keep the hit's leading slash.
+            _lcd_dir=""
+        elif [[ $_lcd_dir == */ ]]; then
+            _lcd_dir=${_lcd_dir%/}
+        fi
+        local _lcd_head _lcd_hit _lcd_suffix _lcd_needq=""
+        [[ $_lcd_value =~ [[:space:]] || $_lcd_value =~ [*?] || $_lcd_value =~ \[ ]] && _lcd_needq=1
+        if [[ $_lcd_style == '$' ]]; then
+            _lcd_head="\$$_lcd_name"
+        else
+            _lcd_head="\${$_lcd_name}"
+        fi
+        if [[ -n $_lcd_quote ]]; then
+            _lcd_head+="$_lcd_quote"
+        elif [[ -n $_lcd_needq ]]; then
+            # Unquoted $VAR word-splits/globs when its value does.
+            _lcd_head="\"$_lcd_head\""
+        fi
+        while IFS= read -r _lcd_hit; do
+            _lcd_suffix=${_lcd_hit#"$_lcd_dir"}
+            # The suffix sits outside any quote (the head closes it), so
+            # escape it for the shell -- never the $VAR head itself.
+            printf -v _lcd_suffix '%q' "$_lcd_suffix"
+            COMPREPLY+=("$_lcd_head$_lcd_suffix")
+        done < <(compgen -d -- "$_lcd_dir$_lcd_tail")
+        return 0
+    fi
+
+    # Plain word. `~` is not expanded by compgen, so scan $HOME and put the
+    # tilde back; ~user stays readline's business.
+    local _lcd_scan=$_lcd_cur _lcd_tilde=""
+    local _lcd_hit _lcd_v _lcd_vv
+    if [[ $_lcd_cur == "~" ]]; then
+        COMPREPLY+=("~/")
+        return 0
+    elif [[ $_lcd_cur == "~/"* ]]; then
+        _lcd_scan="$HOME/${_lcd_cur#\~/}"
+        _lcd_tilde="~"
+    fi
+
+    if [[ $_lcd_cur == "-" ]]; then
+        COMPREPLY+=(-)
+    fi
+    while IFS= read -r _lcd_hit; do
+        if [[ -z $_lcd_tilde ]]; then
+            COMPREPLY+=("$_lcd_hit")
+        elif [[ $HOME == / ]]; then
+            COMPREPLY+=("$_lcd_tilde$_lcd_hit")
+        else
+            COMPREPLY+=("$_lcd_tilde${_lcd_hit#"$HOME"}")
+        fi
+    done < <(compgen -d -- "$_lcd_scan")
+
+    # Bare variable names (cd VARNAME resolves them above), only for words
+    # that are not paths.
+    if [[ $_lcd_cur != */* ]]; then
+        while IFS= read -r _lcd_v; do
+            [[ $_lcd_v == _lcd_* ]] && continue
+            declare -p -- "$_lcd_v" >/dev/null 2>&1 || continue
+            _lcd_vv=${!_lcd_v-}
+            [[ -n $_lcd_vv && -d $_lcd_vv ]] && COMPREPLY+=("$_lcd_v")
+        done < <(compgen -A variable -- "$_lcd_cur")
+    fi
+
+    # CDPATH dirs, as in bash-completion's cd: skipped for absolute and
+    # dot-relative words, which name exactly one place, and for ~ words.
+    if [[ -n ${CDPATH:-} && $_lcd_cur != /* && $_lcd_cur != ./* && $_lcd_cur != ../* && $_lcd_cur != "~"* ]]; then
+        local _lcd_p _lcd_hit2
+        local -a _lcd_paths=()
+        IFS=: read -ra _lcd_paths <<< "$CDPATH"
+        for _lcd_p in "${_lcd_paths[@]}"; do
+            [[ -n $_lcd_p ]] || continue
+            if [[ $_lcd_p == */ && $_lcd_p != / ]]; then
+                _lcd_p=${_lcd_p%/}
+            fi
+            while IFS= read -r _lcd_hit2; do
+                COMPREPLY+=("${_lcd_hit2#"$_lcd_p/"}")
+            done < <(compgen -d -- "$_lcd_p/$_lcd_cur")
+        done
+    fi
+    return 0
+}
+complete -F _loadout_cd_complete cd
 
 extract_rpm() {
     rpm2cpio "$1" | cpio -idmv

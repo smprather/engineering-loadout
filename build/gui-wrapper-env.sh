@@ -35,6 +35,24 @@
 #       Overrides the loadout lib64 location probed from the wrapper's prefix
 #       (rare; for split-prefix layouts where lib64 is not <prefix>/lib64).
 #
+# The host-fontconfig preload would also follow the app into its CHILDREN:
+# terminals hand it to tmux, shells and bsub jobs, and every spawned tool then
+# loads the host fontconfig whether it wants to or not. The block therefore
+# preloads libloadout-preload-restore.so (shipped by gui_libs) FIRST and
+# records the caller's LD_PRELOAD in LOADOUT_CALLER_LD_PRELOAD (set, possibly
+# empty) or LOADOUT_CALLER_LD_PRELOAD_UNSET. That shim's constructor runs
+# after ld.so has mapped every preload but before main(), and restores the
+# caller's value there -- exec'd children get the caller's environment back,
+# while the wrapped process keeps the already-bound host fontconfig. Children
+# also never see the two LOADOUT_CALLER_* variables (the constructor unsets
+# them). LOADOUT_GUI_HOST_FONTCONFIG=0 exports nothing at all.
+#
+# LD_PRELOAD is a space- or colon-separated list with no quoting, so a shim
+# path containing either separator cannot be expressed at all. The block then
+# keeps the old pin-without-restore path (children inherit it) rather than
+# emitting an unloadable entry that would print ld.so warnings on every launch.
+# A caller-supplied LOADOUT_GUI_LIB64 with a space takes the same fallback.
+#
 # RPATH note: binaries carry RUNPATH (patchelf default), and LD_LIBRARY_PATH
 # outranks RUNPATH in the loader -- so direct exec of the real binary still
 # resolves everything via its baked RUNPATH, while this block can override
@@ -81,8 +99,34 @@ if [ "$_fc_mode" != "0" ]; then
     /*) _host_fc="$_fc_mode" ;;
   esac
   if [ -n "$_host_fc" ] && [ -f "$_host_fc" ]; then
-    LD_PRELOAD="$_host_fc${LD_PRELOAD:+:$LD_PRELOAD}"
+    # Record the caller's LD_PRELOAD (set and unset are distinct: a caller
+    # with LD_PRELOAD="" must not come back unset) and preload the restore
+    # shim FIRST. An already-recorded value belongs to an outer wrapper and
+    # is never overwritten. Without the shim (old tree) the old leak remains
+    # rather than losing the fontconfig pin.
+    _preload="$_host_fc"
+    _restore_shim="${LOADOUT_GUI_LIB64:-$prefix/lib64}/libloadout-preload-restore.so"
+    _shim_ok=0
+    case "$_restore_shim" in
+      *[[:space:]:]*) ;;
+      *) if [ -f "$_restore_shim" ]; then _shim_ok=1; fi ;;
+    esac
+    if [ "$_shim_ok" = "1" ]; then
+      if [ "${LOADOUT_CALLER_LD_PRELOAD+set}" != "set" ] \
+         && [ "${LOADOUT_CALLER_LD_PRELOAD_UNSET+set}" != "set" ]; then
+        if [ "${LD_PRELOAD+set}" = "set" ]; then
+          LOADOUT_CALLER_LD_PRELOAD="$LD_PRELOAD"
+          export LOADOUT_CALLER_LD_PRELOAD
+        else
+          LOADOUT_CALLER_LD_PRELOAD_UNSET=1
+          export LOADOUT_CALLER_LD_PRELOAD_UNSET
+        fi
+      fi
+      _preload="$_restore_shim:$_preload"
+    fi
+    LD_PRELOAD="$_preload${LD_PRELOAD:+:$LD_PRELOAD}"
     export LD_PRELOAD
+    unset _preload _restore_shim _shim_ok
   fi
 fi
 unset _host_fc _fc_mode

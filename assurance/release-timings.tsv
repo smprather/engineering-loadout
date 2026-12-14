@@ -20687,3 +20687,14 @@
 2026-12-12T06:18:21Z	test:total	3	PASS	flags=--fast skipped=1
 2026-12-12T07:53:01Z	test:total	47	FAIL	flags=--fast
 2026-12-12T07:53:40Z	test:total	9	PASS	flags=--fast skipped=1
+2026-12-14T05:23:18Z	build:shell	0	PASS	build-shell
+2026-12-14T05:23:21Z	build:build-gui-preload-restore.sh	0	PASS	build-shell
+2026-12-14T05:24:18Z	build:shell	54	PASS	build-shell
+2026-12-14T05:29:30Z	build:shell	60	PASS	build-shell
+2026-12-14T05:30:21Z	gate:prebuilt-binaries	38	PASS	issue-30 restore shim + refreshed wrappers
+2026-12-14T05:31:01Z	build:shell	15	PASS	build-shell
+2026-12-14T08:19:52Z	build:shell	14	PASS	build-shell
+2026-12-14T08:21:17Z	test:total	80	PASS	flags=--fast skipped=1
+2026-12-14T08:29:20Z	test:total	477	PASS	flags= skipped=1
+2026-12-14T08:35:20Z	test:total	353	PASS	flags=--container skipped=1
+2026-12-14T08:35:55Z	build:shell	15	PASS	build-shell

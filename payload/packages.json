@@ -1797,6 +1797,7 @@
         "libicuuc.so.60",
         "libjbig.so.2.1",
         "libjpeg.so.62",
+        "libloadout-preload-restore.so",
         "libpango-1.0.so.0",
         "libpangocairo-1.0.so.0",
         "libpangoft2-1.0.so.0",

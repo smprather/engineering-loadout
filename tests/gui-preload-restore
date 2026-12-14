@@ -1,0 +1,131 @@
+#!/usr/bin/env python3.15
+"""gui-preload-restore -- the GUI wrappers' LD_PRELOAD must not leak to children.
+
+build/gui-wrapper-env.sh preloads the host libfontconfig.so.1 for the wrapped
+GUI app (the bundled EL8 2.13 cannot parse newer hosts' /etc/fonts) and
+preloads libloadout-preload-restore.so FIRST. That shim's constructor runs
+after ld.so has mapped the preloads but before main(), and restores the
+caller's LD_PRELOAD (or unsets it). Exec'd children -- tmux, shells, LSF/bsub
+jobs, every spawned tool -- therefore inherit the CALLER's environment, while
+the wrapped process keeps the already-bound host fontconfig.
+
+This gate exercises the shipped shim itself (decompressed from the payload, no
+install needed) under the exact caller/helper shapes the wrapper produces, and
+also runs build/refresh-gui-wrappers --check: the block is inlined VERBATIM at
+build time, so a block edit that never reaches the shipped wrappers would
+leave deployed apps on the old text -- the leak this change removes.
+"""
+
+import json
+import lzma
+import os
+import subprocess
+import sys
+import tempfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PLATFORM = "payload/el8.x86_64.glibc2p28"
+SHIM_XZ = os.path.join(REPO, PLATFORM, "lib64", "libloadout-preload-restore.so.xz")
+BLOCK = os.path.join(REPO, "build", "gui-wrapper-env.sh")
+REFRESH = os.path.join(REPO, "build", "refresh-gui-wrappers")
+
+PARENT_HELPERS = ("LOADOUT_CALLER_LD_PRELOAD=", "LOADOUT_CALLER_LD_PRELOAD_UNSET=")
+
+
+def child_env(extra):
+    """Run /bin/sh under the shim and report the env its exec'd child sees."""
+    env = {"PATH": "/usr/bin:/bin"}
+    env.update(extra)
+    out = subprocess.run(
+        ["/bin/sh", "-c", "exec /usr/bin/env"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return out.stdout.splitlines()
+
+
+def check_child(name, lines, want_preload):
+    problems = []
+    preloads = [line for line in lines if line.startswith("LD_PRELOAD=")]
+    helpers = [line for line in lines if line.startswith(PARENT_HELPERS)]
+    if want_preload is None:
+        if preloads:
+            problems.append(f"{name}: LD_PRELOAD should be unset, got {preloads}")
+    elif preloads != [f"LD_PRELOAD={want_preload}"]:
+        problems.append(f"{name}: LD_PRELOAD={preloads}, want {want_preload!r}")
+    if helpers:
+        problems.append(f"{name}: helper variables leaked to the child: {helpers}")
+    return problems
+
+
+def main():
+    if not os.path.isfile(SHIM_XZ):
+        print(f"FAIL: {os.path.relpath(SHIM_XZ, REPO)} is missing", file=sys.stderr)
+        return 1
+    with lzma.open(SHIM_XZ, "rb") as fh:
+        shim_bytes = fh.read()
+    with tempfile.TemporaryDirectory(prefix=".loadout-gui-preload-") as tmp:
+        shim = os.path.join(tmp, "libloadout-preload-restore.so")
+        with open(shim, "wb") as fh:
+            fh.write(shim_bytes)
+
+        problems = []
+        checks = [
+            (
+                "caller value restored",
+                {"LD_PRELOAD": shim, "LOADOUT_CALLER_LD_PRELOAD": "/caller/keep.so"},
+                "/caller/keep.so",
+                "children must see the caller's preload value",
+            ),
+            (
+                "originally unset stays unset",
+                {"LD_PRELOAD": shim, "LOADOUT_CALLER_LD_PRELOAD_UNSET": "1"},
+                None,
+                "an unset LD_PRELOAD must not come back empty",
+            ),
+            (
+                "set-but-empty preserved",
+                {"LD_PRELOAD": shim, "LOADOUT_CALLER_LD_PRELOAD": ""},
+                "",
+                "empty and unset are distinct caller states",
+            ),
+            (
+                "no recorded caller fails safe",
+                {"LD_PRELOAD": shim},
+                None,
+                "without helper variables the shim must still strip the pin",
+            ),
+        ]
+        for name, extra, want, _detail in checks:
+            problems.extend(check_child(name, child_env(extra), want))
+
+    block = open(BLOCK, encoding="utf-8").read()
+    if "libloadout-preload-restore.so" not in block:
+        problems.append(f"{os.path.relpath(BLOCK, REPO)} does not preload the restore shim")
+    if "LOADOUT_CALLER_LD_PRELOAD" not in block:
+        problems.append(f"{os.path.relpath(BLOCK, REPO)} does not record the caller's LD_PRELOAD")
+
+    registry = json.load(open(os.path.join(REPO, "payload", "packages.json"), encoding="utf-8"))
+    gui_libs = registry["packages"]["gui_libs"]["libs"]
+    if "libloadout-preload-restore.so" not in gui_libs:
+        problems.append("gui_libs does not declare libloadout-preload-restore.so (shipped but unowned)")
+
+    check = subprocess.run([sys.executable, REFRESH, "--check"], capture_output=True, text=True)
+    if check.returncode != 0:
+        problems.append(
+            "shipped GUI wrappers do not carry the current block "
+            "(run build/refresh-gui-wrappers):\n" + (check.stdout + check.stderr).strip()
+        )
+
+    if problems:
+        for problem in problems:
+            print(f"FAIL: {problem}", file=sys.stderr)
+        return 1
+    print("gui-preload-restore: OK (shim restores the caller env; wrappers current)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

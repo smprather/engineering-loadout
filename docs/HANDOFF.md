@@ -13,6 +13,43 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-14 -- GUI wrappers stop leaking the host-fontconfig LD_PRELOAD (issue #30)
+
+`build/gui-wrapper-env.sh` preloaded the host `libfontconfig.so.1` for the
+wrapped app, and because `LD_PRELOAD` stays in the process environment, every
+child inherited it: terminals handed it to `tmux`, interactive shells,
+LSF/`bsub` jobs and every tool spawned inside them. The block now preloads
+`libloadout-preload-restore.so` FIRST (new `build/gui-preload-restore.c`, built
+by `build/build-gui-preload-restore.sh` in the EL8 container, shipped as a
+`gui_libs` lib) and records the caller's value in
+`LOADOUT_CALLER_LD_PRELOAD` / `_UNSET`; the shim's constructor restores it (or
+unsets it) after ld.so has mapped the preloads but before `main()`, then
+unsets both helper variables. A missing shim (older tree) or a shim path
+containing a space/colon (which `LD_PRELOAD` cannot express) keeps the old
+behavior rather than losing the Fontconfig pin.
+
+Because the block is inlined verbatim at build time, the shipped wrappers were
+rewritten in place by the new `build/refresh-gui-wrappers` (old block from
+`git show HEAD:build/gui-wrapper-env.sh`, each wrapper byte-verified; archive
+members streamed, then canonically re-tarred by `strip-all-elf-binaries`).
+That tool also refreshed `build/gvim-launcher.sh`, the committed
+mate-terminal launcher, and the wrappers inside the klayout/magic/mate-terminal
+runtime archives -- no cargo/Qt/source rebuild was needed. `--check` is wired
+into the new T1 gate `tests/gui-preload-restore`, which also runs the shipped
+shim against the caller/helper shapes the wrapper produces.
+`tests/prebuilt-binaries` now asserts the wrapper's shim ordering and helper
+state (including the spacey-prefix fallback and the no-shim old tree).
+
+Verified: shim build stage-verify (EL8 container), `refresh-gui-wrappers
+--check`, `tests/gui-preload-restore`, `tests/xfce4-fcinit-shim`,
+`tests/prebuilt-binaries` (340 binaries; klayout 13 launchers x 11 env cases),
+`docs-sync`, `registry-integrity`, `needed-closure`, `payload-xz-only`,
+`tar-safety`, `unit-resolver`, manifest/size `--check`, plus an end-to-end
+installed-wrapper run whose stub `.bin` saw exactly the caller's `LD_PRELOAD`
+and no helper variables. Tier 3 container not run (next release gate re-runs
+it). Deploy: `./loadout upgrade gui_libs` (or any install selecting it) picks
+up the shim; the changed wrapper artifacts re-extract on their own.
+
 ## 2026-12-11 (2) -- loadout2: solid muted-red active pane border, flipped fills
 
 Prototyped in the personal `tmux-user.conf` and eyeballed live by the

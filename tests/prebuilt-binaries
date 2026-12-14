@@ -771,7 +771,79 @@ def smoke_klayout_wrappers(tmpdir):
                     assert actual.get(key) == value, (
                         f"{name}: {overrides}: {key}={actual.get(key)!r}, expected {value!r}"
                     )
-    print(f"  OK   (wrapper):      klayout {len(names)} launchers x {len(cases)} environment cases")
+
+        # LD_PRELOAD is a space-separated list with no quoting, so the spacey
+        # prefix above cannot express the shim path: the block falls back to
+        # the old pin (covered by the cases). A space-free prefix exercises the
+        # shim wiring -- record the caller value, preload the shim FIRST, and
+        # never overwrite a value an outer wrapper already recorded.
+        clean = os.path.join(scratch, "clean-prefix")
+        for path in ("bin", "lib/klayout", "lib64"):
+            os.makedirs(os.path.join(clean, path))
+        cshim = os.path.join(clean, "lib64", "libloadout-preload-restore.so")
+        # A real loadable ELF is required: the stub .bin is a shell script, and
+        # preloading an empty file makes ld.so warn on stderr. libz (installed,
+        # no constructors) stands in; the shim's own constructor contract is
+        # tests/gui-preload-restore.
+        shutil.copy2(os.path.join(tmpdir, "local", "lib64", "libz.so.1"), cshim)
+        clean_bin = os.path.join(clean, "bin", names[0])
+        shutil.copy2(os.path.join(tmpdir, "local", "bin", names[0]), clean_bin)
+        clean_real = os.path.join(clean, "lib", "klayout", names[0])
+        with open(clean_real, "w") as fh:
+            fh.write("#!/bin/sh\nexec /usr/bin/env\n")
+        os.chmod(clean_real, 0o755)
+        cbase = {
+            "PATH": os.path.dirname(probe) + ":" + BASIC_PATH,
+            "HOME": clean,
+            "STUB_PRELOAD": preload,
+            "STUB_HOST": "1",
+            "LOADOUT_GUI_HOST_GL": "1",
+        }
+        ccases = [
+            (
+                {},
+                {
+                    "LD_PRELOAD": cshim + ":" + preload,
+                    "LOADOUT_CALLER_LD_PRELOAD_UNSET": "1",
+                },
+            ),
+            (
+                {"LD_PRELOAD": preload},
+                {
+                    "LD_PRELOAD": cshim + ":" + preload + ":" + preload,
+                    "LOADOUT_CALLER_LD_PRELOAD": preload,
+                },
+            ),
+            (
+                {"LD_PRELOAD": preload, "LOADOUT_CALLER_LD_PRELOAD": "/outer/keep.so"},
+                {
+                    "LD_PRELOAD": cshim + ":" + preload + ":" + preload,
+                    "LOADOUT_CALLER_LD_PRELOAD": "/outer/keep.so",
+                },
+            ),
+        ]
+        for overrides, values in ccases:
+            proc = subprocess.run(
+                [clean_bin], env=cbase | overrides, capture_output=True, text=True, timeout=10, check=True
+            )
+            assert not proc.stderr, proc.stderr
+            actual = dict(line.split("=", 1) for line in proc.stdout.splitlines() if "=" in line)
+            for key, value in values.items():
+                assert actual.get(key) == value, (
+                    f"{names[0]} shim: {overrides}: {key}={actual.get(key)!r}, expected {value!r}"
+                )
+        # Older tree without the shim: old (leaky) pin, no helper variables.
+        os.unlink(cshim)
+        proc = subprocess.run([clean_bin], env=cbase, capture_output=True, text=True, timeout=10, check=True)
+        assert not proc.stderr, proc.stderr
+        actual = dict(line.split("=", 1) for line in proc.stdout.splitlines() if "=" in line)
+        assert actual.get("LD_PRELOAD") == preload
+        assert "LOADOUT_CALLER_LD_PRELOAD" not in actual
+        assert "LOADOUT_CALLER_LD_PRELOAD_UNSET" not in actual
+    print(
+        f"  OK   (wrapper):      klayout {len(names)} launchers x {len(cases)} environment cases"
+        " + child-env restore shim"
+    )
 
 
 def smoke_marktext_wrapper(tmpdir):

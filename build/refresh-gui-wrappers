@@ -1,0 +1,342 @@
+#!/usr/bin/env python3.15
+"""refresh-gui-wrappers -- re-inline the shared GUI env block into shipped wrappers.
+
+Every GUI launcher embeds build/gui-wrapper-env.sh VERBATIM at build time (the
+installed wrapper must stay self-contained). A change to that block therefore
+has to reach the wrappers that are already in the payload -- otherwise the fix
+only lands the next time each app is rebuilt, and rebuilding surfer (cargo),
+klayout (Qt), magic/xschem (source) and the rest just to rewrite ~120 lines of
+shared shell costs hours while changing nothing else.
+
+This tool rewrites ONLY the block. It is byte-verified: each shipped wrapper
+must contain the previous block exactly once, and the replacement is written
+only after that assertion, so a wrapper that drifted (or a fragment that was
+edited in place) fails loudly instead of being silently overwritten.
+
+Old block: `git show <rev>:build/gui-wrapper-env.sh` (default rev HEAD) -- the
+workflow is edit the block, then refresh before committing. --old-block FILE
+overrides the git lookup.
+
+Targets (add a new one here when a launcher adopts the shared block):
+  build/gvim-launcher.sh, build/mate-terminal/mate-terminal-launcher.sh
+      committed composed sources
+  payload/<platform>/bin/{gvim,gtkwave,rtlbrowse,surfer,twinwave,
+                          xfce4-terminal,xschem}.xz
+  payload/<platform>/runtime/{klayout,magic,mate-terminal}.tar.xz
+      shipped wrappers, direct and inside runtime archives
+
+Archives are rewritten as a plain .tar beside the artifact and then handed to
+./build/strip-all-elf-binaries, which re-tars them canonically (pinned
+mtime/ownership) and updates .strip-manifest. Direct .xz wrappers are
+recompressed here with the payload's `xz -6 -T1` convention.
+
+--check verifies every target carries the current block and no copy of the
+previous one (the T1 gate tests/gui-preload-restore runs it). It never writes.
+
+Run inside the EL8 build container (payload bytes are EL8-only):
+    build/build-shell build/refresh-gui-wrappers
+"""
+
+import argparse
+import copy
+import glob
+import io
+import lzma
+import os
+import subprocess
+import sys
+import tarfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BLOCK_REL = "build/gui-wrapper-env.sh"
+
+DIRECT = [
+    "bin/gvim.xz",
+    "bin/gtkwave.xz",
+    "bin/rtlbrowse.xz",
+    "bin/surfer.xz",
+    "bin/twinwave.xz",
+    "bin/xfce4-terminal.xz",
+    "bin/xschem.xz",
+]
+
+ARCHIVES = [
+    "runtime/klayout.tar.xz",
+    "runtime/magic.tar.xz",
+    "runtime/mate-terminal.tar.xz",
+]
+
+SOURCES = [
+    "build/gvim-launcher.sh",
+    "build/mate-terminal/mate-terminal-launcher.sh",
+]
+
+
+def fail(msg):
+    print(f"ERROR: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def git_block(rev):
+    try:
+        return subprocess.run(
+            ["git", "-C", REPO, "show", f"{rev}:{BLOCK_REL}"],
+            check=True,
+            capture_output=True,
+        ).stdout
+    except subprocess.CalledProcessError:
+        fail(f"cannot read {BLOCK_REL} from git rev {rev!r}; pass --old-block FILE")
+
+
+def xz_decode(path):
+    with lzma.open(path, "rb") as fh:
+        return fh.read()
+
+
+def xz_encode_atomic(path, data):
+    proc = subprocess.run(["xz", "-6", "-T1", "-c"], input=data, capture_output=True, check=True)
+    tmp = f"{path}.tmp"
+    with open(tmp, "wb") as fh:
+        fh.write(proc.stdout)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+def platform_dirs():
+    dirs = []
+    for candidate in sorted(glob.glob(os.path.join(REPO, "payload", "*", "bin", "gvim.xz"))):
+        dirs.append(os.path.dirname(os.path.dirname(candidate)))
+    if not dirs:
+        fail("no payload platform directory contains bin/gvim.xz")
+    return dirs
+
+
+def swap(data, old, new):
+    """Return (data, count) with the single block occurrence replaced."""
+    count = data.count(old)
+    if count > 1:
+        return None, count
+    return (data.replace(old, new, 1) if count else data), count
+
+
+def check_block(label, data, old, new):
+    """Problems with one wrapper's block contents (empty list = current)."""
+    new_count = data.count(new)
+    old_count = data.count(old) if old != new else 0
+    problems = []
+    if new_count > 1:
+        problems.append(f"{label}: current block occurs {new_count} times")
+    if old_count:
+        problems.append(f"{label}: previous block occurs {old_count} times (refresh it)")
+    if not new_count and not old_count:
+        problems.append(f"{label}: no copy of the current block")
+    return problems
+
+
+def process_source(path, old, new, check):
+    label = os.path.relpath(path, REPO)
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if check:
+        return [], check_block(label, data, old, new), False
+    new_data, count = swap(data, old, new)
+    if new_data is None:
+        return [], [f"{label}: previous block occurs {count} times"], False
+    if count:
+        with open(path, "wb") as fh:
+            fh.write(new_data)
+        return [f"  rewrote {label}"], [], True
+    if new not in data:
+        return [], [f"{label}: no copy of the current block"], False
+    return [f"  current {label}"], [], False
+
+
+def process_direct(path, old, new, check):
+    label = os.path.relpath(path, REPO)
+    try:
+        data = xz_decode(path)
+    except (OSError, lzma.LZMAError) as exc:
+        return [], [f"{label}: {exc}"], False
+    if check:
+        return [], check_block(label, data, old, new), False
+    new_data, count = swap(data, old, new)
+    if new_data is None:
+        return [], [f"{label}: previous block occurs {count} times"], False
+    if count:
+        xz_encode_atomic(path, new_data)
+        return [f"  rewrote {label}"], [], True
+    if new not in data:
+        return [], [f"{label}: no copy of the current block"], False
+    return [f"  current {label}"], [], False
+
+
+def process_archive(path, old, new, check):
+    """Rewrite every wrapper member carrying the block.
+
+    Streaming: members are copied to a plain sibling .tar as they are read, so
+    the 200 MB klayout tree is never extracted to disk.
+    """
+    label = os.path.relpath(path, REPO)
+    out_tar = path[: -len(".xz")]
+    tmp_tar = None
+    problems = []
+    rewrites = 0
+    current = 0
+
+    if check:
+        with tarfile.open(path, "r:xz") as src:
+            for member in src:
+                if not member.isfile():
+                    continue
+                data = src.extractfile(member).read()
+                member_problems = check_block(f"{label}:{member.name}", data, old, new)
+                # Non-wrapper members (ELFs, data) legitimately carry no block.
+                problems.extend(p for p in member_problems if "no copy of the current block" not in p)
+                if new in data:
+                    current += 1
+        if not current:
+            problems.append(f"{label}: no member carries the current block")
+        return [], problems, False
+
+    try:
+        with tarfile.open(path, "r:xz") as src:
+            tmp_tar = out_tar + ".tmp"
+            with tarfile.open(tmp_tar, "w") as dst:
+                for member in src:
+                    if not member.isfile():
+                        dst.addfile(member)
+                        continue
+                    data = src.extractfile(member).read()
+                    new_data, count = swap(data, old, new)
+                    if new_data is None:
+                        problems.append(f"{label}:{member.name}: previous block occurs {count} times")
+                        dst.addfile(member, io.BytesIO(data))
+                        continue
+                    if count:
+                        rewrites += 1
+                        new_member = copy.copy(member)
+                        new_member.size = len(new_data)
+                        dst.addfile(new_member, io.BytesIO(new_data))
+                    else:
+                        dst.addfile(member, io.BytesIO(data))
+                    if new in data:
+                        current += 1
+    except (OSError, lzma.LZMAError, tarfile.TarError) as exc:
+        if tmp_tar and os.path.exists(tmp_tar):
+            os.unlink(tmp_tar)
+        return [], [f"{label}: {exc}"], False
+
+    if problems:
+        os.unlink(tmp_tar)
+        return [], problems, False
+
+    if rewrites == 0:
+        os.unlink(tmp_tar)
+        if not current:
+            return [], [f"{label}: no member carries the current block"], False
+        return [f"  current {label}"], [], False
+
+    os.replace(tmp_tar, out_tar)
+    os.unlink(path)
+    return [f"  rewrote {label} ({rewrites} member(s))"], [], True
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Re-inline build/gui-wrapper-env.sh into the shipped GUI wrappers.")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="verify every target carries the current block (no payload writes)",
+    )
+    parser.add_argument(
+        "--old-block",
+        metavar="FILE",
+        help="file holding the previous block (default: git show <rev>:build/gui-wrapper-env.sh)",
+    )
+    parser.add_argument(
+        "--rev",
+        default="HEAD",
+        metavar="REV",
+        help="git revision for the previous block (default: HEAD)",
+    )
+    args = parser.parse_args()
+
+    with open(os.path.join(REPO, BLOCK_REL), "rb") as fh:
+        new = fh.read()
+    if not new.endswith(b"\n"):
+        fail(f"{BLOCK_REL} does not end in a newline; inlining would fuse fragments")
+
+    if args.check:
+        # The old block is only needed to detect a stale copy; without
+        # --old-block the current-block check still runs.
+        old = open(args.old_block, "rb").read() if args.old_block else new
+    else:
+        old = open(args.old_block, "rb").read() if args.old_block else git_block(args.rev)
+        if old == new:
+            fail(
+                "the previous and current blocks are identical -- nothing to refresh "
+                "(did you forget to edit build/gui-wrapper-env.sh?)"
+            )
+    if not old.endswith(b"\n"):
+        fail("previous block does not end in a newline")
+
+    messages = []
+    problems = []
+    rewrote = False
+
+    for path in SOURCES:
+        full = os.path.join(REPO, path)
+        if not os.path.isfile(full):
+            problems.append(f"{path}: missing")
+            continue
+        lines, errs, changed = process_source(full, old, new, args.check)
+        messages.extend(lines)
+        problems.extend(errs)
+        rewrote = rewrote or changed
+
+    for platform in platform_dirs():
+        for rel in DIRECT:
+            full = os.path.join(platform, rel)
+            if not os.path.isfile(full):
+                problems.append(f"{os.path.relpath(full, REPO)}: missing")
+                continue
+            lines, errs, changed = process_direct(full, old, new, args.check)
+            messages.extend(lines)
+            problems.extend(errs)
+            rewrote = rewrote or changed
+        for rel in ARCHIVES:
+            full = os.path.join(platform, rel)
+            if not os.path.isfile(full):
+                problems.append(f"{os.path.relpath(full, REPO)}: missing")
+                continue
+            lines, errs, changed = process_archive(full, old, new, args.check)
+            messages.extend(lines)
+            problems.extend(errs)
+            rewrote = rewrote or changed
+
+    for line in messages:
+        print(line)
+    if problems:
+        print("", file=sys.stderr)
+        for line in problems:
+            print(line, file=sys.stderr)
+        fail(f"{len(problems)} GUI wrapper target(s) out of sync")
+
+    if args.check:
+        print(f"OK: every shipped GUI wrapper carries the current block ({BLOCK_REL})")
+        return
+
+    if not rewrote:
+        print("All GUI wrappers already carry the current block.")
+        return
+
+    print("==> Canonicalizing archives (build/strip-all-elf-binaries) ...")
+    subprocess.run([os.path.join(REPO, "build", "strip-all-elf-binaries")], check=True)
+    print("")
+    print("Next (order matters -- sizes before the manifest that hashes them):")
+    print("  python3.15 build/gen-installed-sizes")
+    print("  python3.15 build/gen-content-manifest")
+
+
+if __name__ == "__main__":
+    main()

@@ -231,6 +231,10 @@ an explicitly set `QT_QPA_PLATFORM` always wins. Native Wayland visibility is no
 verified. The shared `LOADOUT_GUI_HOST_GL` and `LOADOUT_GUI_HOST_FONTCONFIG`
 overrides also apply to KLayout; no system configuration changes are needed.
 
+The GUI launchers keep Loadout's host-Fontconfig `LD_PRELOAD` out of child
+processes: `tmux`, shells, batch jobs and tools started inside a terminal
+inherit your environment, not the Fontconfig pin the wrapper needed itself.
+
 ```bash
 tests/prebuilt-binaries-almalinux8          # binary probe only
 tests/prebuilt-binaries-almalinux8 --full   # + doctor, resolvers, unit tests,

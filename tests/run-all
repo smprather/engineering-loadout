@@ -891,6 +891,7 @@ if [ "$CONTAINER_ONLY" -eq 0 ]; then
     run_test "python-tool-source-patches" --deps payload+loader "$PY" tests/python-tool-source-patches
     run_test "payload-interpreter-abi" --deps payload+loader+build "$PY" tests/payload-interpreter-abi
     run_test "needed-closure" --deps payload+sonames "$PY" tests/needed-closure
+    run_test "gui-preload-restore" --deps payload+build "$PY" tests/gui-preload-restore
     run_test "shim-bootstrap" --deps loader tests/shim-bootstrap
     run_test "env-nvim-no-git" --deps envs tests/env-nvim-no-git
     run_test "env-nvim-smart-quit" --deps envs tests/env-nvim-smart-quit
