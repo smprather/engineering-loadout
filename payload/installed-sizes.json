@@ -1620,7 +1620,7 @@
     "envs/tcsh/global/tcshrc": 40005,
     "envs/tcsh/tcshrc": 3793,
     "envs/tmux/scripts/shell-state-export.sh": 6685,
-    "envs/tmux/scripts/tmux-3col-layout.sh": 5518,
+    "envs/tmux/scripts/tmux-3col-layout.sh": 5881,
     "envs/tmux/scripts/tmux-popin.sh": 1453,
     "envs/tmux/scripts/tmux-popout.sh": 5965,
     "envs/tmux/scripts/tmux-word-separators": 3264,

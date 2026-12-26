@@ -20725,3 +20725,6 @@
 2026-12-26T22:50:14Z	scan-for-malware	407	FAIL	full, YARA with crypto, no ClamAV on host
 2026-12-26T23:12:07Z	scan-for-malware	272	PASS	full, YARA with crypto, no ClamAV on host
 2026-12-26T23:14:14Z	test:total	90	PASS	flags=--fast skipped=5
+2026-12-26T23:32:16Z	tier3-full	1	FAIL	not run: 10 GB free, needs 12
+2026-12-26T23:37:59Z	test:total	104	FAIL	flags=--fast
+2026-12-26T23:40:22Z	test:total	89	PASS	flags=--fast skipped=5

@@ -338,7 +338,9 @@ fi
 
 # PATH order from the installed bashrc: prefer/ shims first (the explicit
 # per-tool exception), the shared bin appended behind system dirs.
-path_out=$(env -i HOME="$test_home" TERM=xterm /bin/bash -lc 'printf "%s" "$PATH"' 2>/dev/null)
+# A host's /etc/profile.d may print a notice first: take the marked line only.
+path_out=$(env -i HOME="$test_home" TERM=xterm /bin/bash -lc 'printf "\nLOADOUT_PATH=%s\n" "$PATH"' 2>/dev/null \
+    | sed -n 's/^LOADOUT_PATH=//p')
 "$prefix/bin/python3.15" - "$path_out" "$prefix" <<'PY'
 import sys
 entries = [e for e in sys.argv[1].split(":") if e]

@@ -1700,7 +1700,6 @@ sha256  61814f3fce97944980c4c4126fdda830267544a7221d2d870525a6f6eaf48be8  payloa
 sha256  6197cf163a78d3c185511b7da2cf06dd2b0b89d47094351fe73eaa37e3e3a9be  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/toml.lua
 sha256  61a3265b914e850b85317d0b3109c7f8cd35a670f963866005d6ef1d5175a12b  payload/el8.x86_64.glibc2p28/wheels/click-8.2.1-py3-none-any.whl
 sha256  61ad1537a2a0494662ce83c8bef4e229548510a5ed8cd9a9c595700490206469  payload/treesitter/prebuilt/linux-x86_64-glibc/parser/sourcepawn.so.xz
-sha256  61ad9d17fe5755cb05a7725030883e539b5aaaa978feab9c5ee71b50e0d34beb  payload/installed-sizes.json
 sha256  61b74cae9d8a10d3ae5ad8b3a1a8f3b88927ff39e7259433cfceffc5406e09db  payload/el8.x86_64.glibc2p28/bin/sby.xz
 sha256  61db4609f105e7c9c842b9e4e88dda5e4d4c30215c43cea0d254d16324b5ae86  payload/el8.x86_64.glibc2p28/lib64/libpangoft2-1.0.so.0.xz
 sha256  61ebb2c0f8e5f35f83cf234fb92df28d5586dd420b932dbbfafe42f6fe6ed317  payload/treesitter/prebuilt/linux-x86_64-glibc/parser/ocaml_interface.so.xz
@@ -2394,6 +2393,7 @@ sha256  883a54a19fbffec49056cd610f628e09189ef376bf374a98666b95dcf7f452ca  payloa
 sha256  8864c0506a5df02aa75d3c1dfd44db2b9eba471d304e4c8a3ff22c24760e1af3  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/enforce.lua
 sha256  88760e5e533b47e1ba5ed075f75677d6ec28fbddf978e0a39d14121ba3dece11  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/corn/indents.scm
 sha256  88760e5e533b47e1ba5ed075f75677d6ec28fbddf978e0a39d14121ba3dece11  payload/treesitter/vendor/nvim-treesitter/runtime/queries/corn/indents.scm
+sha256  88781921e6c64cb2e22e5fe93a12dd9c1a1189252b8557c96e3369c619bf3e1c  payload/installed-sizes.json
 sha256  888798f5fbd7f938c423d6bf6eb9c01e95ff43821e4edf54a574e95e706ff276  payload/el8.x86_64.glibc2p28/wheels/pastepack-0.1.0-py3-none-any.whl
 sha256  888b7959cb9132ccd6deba4a060d730f919300420f172ab3cfaa2e2e290f1315  payload/el8.x86_64.glibc2p28/wheels/pygwalker-0.5.0.1-py3-none-any.whl
 sha256  889bf5d0a5e2252bd5820764ff1f4da05ed0e007c9dcaba793883e11328c615e  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/foam/locals.scm

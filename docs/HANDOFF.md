@@ -59,6 +59,13 @@ and registry all change, so it ships in a class C release.
 - Test suite: cached passes could outlive their inputs; tests missing a tool now
   exit 77. New: `run-all-cache`, `install-refusals`, `update-tooling`.
 
+**Not verified:** the full Tier 3 `prebuilt-binaries-almalinux8 --full` needs
+12 GB free and the host had 10. In its place 35 commands from the changed
+packages were run on stock EL8, directly and through a symlink; klayout and
+Xephyr need host GLVND, which that container lacks. `install-nvim-deployments`
+and `install-nvim-shared-stash` need the plugin stash, which was not fetched.
+`tests/env-delete` (new refusal cases for `delete`) was not run.
+
 **Open**
 
 - `GDK_BACKEND`, `GIO_MODULE_DIR` and mate-terminal's `GSETTINGS_BACKEND` still
@@ -84,8 +91,8 @@ class C release. Tier 1/2 were run selectively and Tier 3 not at all.
   the import has to be repeated. The payload's SOURCE file links to the tag that
   publishing creates. Still unchecked: font selection on a host with fontconfig
   >= 2.17, a full EL8 desktop, and `session-check` in NoMachine.
-- **Open:** the faster `envs/tmux/scripts/tmux-3col-layout.sh` the operator has
-  is not in the repo yet.
+- The operator's faster `envs/tmux/scripts/tmux-3col-layout.sh` went in with the
+  entry above.
 
 ## 2026-12-14 (2) -- 2026.12.4 shipped; env-bash cdable_vars completion
 

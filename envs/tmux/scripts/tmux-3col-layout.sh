@@ -10,6 +10,9 @@
 #                    pane (the 2nd most recently used, tmux's pane_last)
 #                    alone in the full-height left column, and ALL remaining
 #                    panes stacked down the right column. Widths 35/35/30.
+#
+# This runs on a keypress, so it starts as few processes as it can: one tmux
+# call to read everything, one to change everything, and no subshells.
 
 MODE=classic
 case "${1:-}" in
@@ -21,10 +24,6 @@ case "${1:-}" in
         ;;
 esac
 
-W=$(tmux display-message -p '#{window_width}')
-H=$(tmux display-message -p '#{window_height}')
-active=$(tmux display-message -p '#{pane_id}')
-
 # Snapshot the pane list once: pane ids in window pane-list order, plus
 # whichever pane carries pane_last. tmux remembers exactly ONE previous pane
 # per window and marks it with pane_last, so the active pane is the most
@@ -33,10 +32,14 @@ active=$(tmux display-message -p '#{pane_id}')
 # from `split-window -d` splits, where the active pane never changed.
 panes=()
 last_pane=""
-while read -r id is_last; do
+active=""
+while read -r id is_last is_active W H; do
     panes+=("$id")
     [[ "$is_last" == 1 ]] && last_pane="$id"
-done < <(tmux list-panes -F '#{pane_id} #{pane_last}')
+    [[ "$is_active" == 1 ]] && active="$id"
+    size="$W $H"      # read clears W and H at the end of the list
+done < <(tmux list-panes -F '#{pane_id} #{pane_last} #{pane_active} #{window_width} #{window_height}')
+read -r W H <<<"$size"
 n=${#panes[@]}
 
 if (( n < 3 )); then
@@ -47,7 +50,9 @@ fi
 # Move a pane to a given index in the window's pane list. tmux select-layout
 # assigns panes to layout cells positionally (pane list order maps to
 # depth-first cell order), and swap-pane trades the two panes' positions in
-# that list, so swap and mirror the same exchange in "panes".
+# that list, so swap and mirror the same exchange in "panes". The swaps are
+# collected in "changes" and run together with the new layout.
+changes=()
 move_to_index() {
     local want=$1 idx=$2 i
     [[ -z "$want" ]] && return
@@ -55,7 +60,7 @@ move_to_index() {
     for (( i=0; i<n; i++ )); do
         [[ "${panes[$i]}" == "$want" ]] && break
     done
-    tmux swap-pane -d -s "$want" -t "${panes[$idx]}"
+    changes+=(swap-pane -d -s "$want" -t "${panes[$idx]}" ';')
     panes[$i]="${panes[$idx]}"
     panes[$idx]="$want"
 }
@@ -115,13 +120,13 @@ left_x=0
 center_x=$(( left_w + 1 ))
 right_x=$(( center_x + center_w + 1 ))
 
-# Build a vertical column layout spec.
+# Build a vertical column layout spec, in "spec".
 # Args: col_width col_x n_panes double_last start_pane_num
 build_col() {
     local cw=$1 cx=$2 np=$3 dbl=$4 sp=$5
 
     if (( np == 1 )); then
-        echo "${cw}x${H},${cx},0,${sp}"
+        spec="${cw}x${H},${cx},0,${sp}"
         return
     fi
 
@@ -144,22 +149,25 @@ build_col() {
         y=$(( y + ph + 1 ))
     done
     result+="]"
-    echo "$result"
+    spec="$result"
 }
 
-left_spec=$(build_col $left_w $left_x $n_left 0 0)
+build_col $left_w $left_x $n_left 0 0
+left_spec="$spec"
 center_spec="${center_w}x${H},${center_x},0,${n_left}"
-right_spec=$(build_col $right_w $right_x $n_right $double_last $(( n_left + 1 )))
+build_col $right_w $right_x $n_right $double_last $(( n_left + 1 ))
+right_spec="$spec"
 
 layout="${W}x${H},0,0{${left_spec},${center_spec},${right_spec}}"
 
 # Compute tmux layout checksum (required for select-layout)
 csum=0
 for (( i=0; i<${#layout}; i++ )); do
-    ch=$(printf '%d' "'${layout:$i:1}")
+    printf -v ch '%d' "'${layout:$i:1}"
     csum=$(( (csum >> 1) + ((csum & 1) << 15) + ch ))
     csum=$(( csum & 0xFFFF ))
 done
 
-tmux select-layout "$(printf '%04x' $csum),${layout}"
-tmux select-pane -t "$active"
+printf -v csum '%04x' "$csum"
+tmux "${changes[@]}" select-layout "${csum},${layout}" ';' select-pane -t "$active"
+
