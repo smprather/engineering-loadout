@@ -7986,4 +7986,8 @@ usual chain: strip-all-elf-binaries, gen-installed-sizes, gen-content-manifest.
   the C++ runtime. X libraries are dlopened, also from `gui_libs`.
 - Host supplies `/usr/share/X11/xkb` and a fontconfig setup. Without the first
   it panics (XKBNotFound); without the second it picks a proportional font.
-- The upstream terminfo entry is left out so that TERM is `xterm-256color`.
+- The upstream terminfo entry is left out, because the terminal sets
+  TERM=alacritty wherever it finds one. Hosts can have their own entry (Debian's
+  ncurses-term does), so `env-alacritty` also pins `TERM = "xterm-256color"`.
+- It reads the same `~/.config/alacritty/alacritty.toml` as Alacritty; an
+  `alacritty.lua` beside it wins.

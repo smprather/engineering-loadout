@@ -1,6 +1,13 @@
-# Alacritty terminal config (TOML, Alacritty v0.17+).
+# Alacritty terminal config (TOML, Alacritty v0.17+; also read by alacritty-2d).
 # Mirrors envs/wezterm/wezterm.lua as closely as Alacritty supports.
 # Settings with no Alacritty equivalent are documented in comments (not dropped).
+
+# --- TERM --------------------------------------------------------------------
+# Alacritty sets TERM=alacritty wherever the host has that terminfo entry, and
+# then ssh hosts and corporate tools without it see an unknown terminal. Pin the
+# name every host knows (24-bit colour is announced through COLORTERM anyway).
+[env]
+TERM = "xterm-256color"
 
 # --- Font --------------------------------------------------------------------
 # WezTerm: config.font_size = 11

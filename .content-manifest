@@ -803,7 +803,6 @@ sha256  2c973fed71a7705be4a60a0c0afba60956e275452064f61ff5824fcc2725e88b  payloa
 sha256  2cb4af5d98eab61d45a05945d3a0b38296043c2ff17529d07179816af09841ab  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/ocaml/locals.scm
 sha256  2cb4af5d98eab61d45a05945d3a0b38296043c2ff17529d07179816af09841ab  payload/treesitter/vendor/nvim-treesitter/runtime/queries/ocaml/locals.scm
 sha256  2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34  payload/el8.x86_64.glibc2p28/wheels/opentelemetry_api-1.45.2-py3-none-any.whl
-sha256  2cc5ac4c0644834368a1dc67a9eb0898504082573aee63fe2d69c1beab808f7f  payload/installed-sizes.json
 sha256  2cce6d3db610d41d80011c5f51fa567fcedb1b01511caa3434fc8ef52c878aaf  payload/el8.x86_64.glibc2p28/bin/yazi.xz
 sha256  2cf5c8eaf8bf3025f51e765d895aebb15abc81a48a9c6d9055cd69f2c0b233cf  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/nim_format_string/highlights.scm
 sha256  2cf5c8eaf8bf3025f51e765d895aebb15abc81a48a9c6d9055cd69f2c0b233cf  payload/treesitter/vendor/nvim-treesitter/runtime/queries/nim_format_string/highlights.scm
@@ -3481,6 +3480,7 @@ sha256  c9e42566883c485ff36faff124159e6eaa250d6b233200a27b40eb7ba27cb0e3  payloa
 sha256  c9e97b3d69e3bb4b5832b1d29a59db59d552a6fe1f71323e4dc5e6d9d9193737  payload/treesitter/vendor/nvim-treesitter/lua/nvim-treesitter/indent.lua
 sha256  ca0e1198ba697b216ba0b189ca9faddc69ce779ea9d41d5507907c8986f137b8  payload/el8.x86_64.glibc2p28/lib64/libXpm.so.4.xz
 sha256  ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2  payload/python-loaded/wheels/setuptools-84.2.1-py3-none-any.whl
+sha256  ca2715e19db70e84ad6961e172fd94762584c6e92ff7c7807bf8a813d0b899cd  payload/installed-sizes.json
 sha256  ca29675d0c431b664513618de6e5eb086817141f4e673f15b2d649ce9b084e68  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/tiger/injections.scm
 sha256  ca29675d0c431b664513618de6e5eb086817141f4e673f15b2d649ce9b084e68  payload/treesitter/vendor/nvim-treesitter/runtime/queries/tiger/injections.scm
 sha256  ca35b0f15e1fa86aaecda8e70a350a77521eaa321927ca9febd8dbe7d20102dc  payload/el8.x86_64.glibc2p28/runtime/rust.tar.xz.part-002

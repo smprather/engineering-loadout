@@ -61,8 +61,12 @@ fi
 # 2. doctor -- registry integrity
 # ---------------------------------------------------------------------------
 echo "--- 2. doctor ---"
-DOCTOR_OUT=$(cd "$tmp_root" && "$INSTALLER" doctor 2>&1)
-if echo "$DOCTOR_OUT" | grep -qiE "^ERROR|^FAIL|missing|unresolved"; then
+DOCTOR_RC=0
+DOCTOR_OUT=$(cd "$tmp_root" && "$INSTALLER" doctor 2>&1) || DOCTOR_RC=$?
+if [ "$DOCTOR_RC" -ne 0 ]; then
+    fail "doctor exited $DOCTOR_RC"
+    echo "$DOCTOR_OUT" >&2
+elif echo "$DOCTOR_OUT" | grep -qiE "^ERROR|^FAIL|missing|unresolved"; then
     fail "doctor reported issues"
     echo "$DOCTOR_OUT" | grep -iE "ERROR|FAIL|missing|unresolved" >&2
 else

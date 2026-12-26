@@ -147,7 +147,7 @@ version redoes the step. `reinstall` ignores the stamps.
 | **[Tmux](https://github.com/tmux/tmux)** | Sessions that survive reboot (tmux-persist), `Ctrl-\` prefix |
 | **[Helix](https://helix-editor.com)** | Editor config (`hx` binary not bundled) |
 | **[Starship](https://starship.rs)** | Cross-shell prompt, one shared config for bash, zsh and tcsh |
-| **[Alacritty](https://alacritty.org)** | Terminal emulator config (TOML) |
+| **[Alacritty](https://alacritty.org)** | Terminal emulator config (TOML), for a host Alacritty or the bundled `alacritty-2d` |
 | **[WezTerm](https://wezfurlong.org/wezterm/)** | Terminal emulator config |
 | **[EditorConfig](https://editorconfig.org)** | Consistent formatting across all editors |
 | **Command-line tools** | 100+ modern CLI utilities, ready offline -- see table below |
@@ -471,9 +471,17 @@ any GUI application:
 GPU-accelerated apps such as `surfer` also pull `mesa3d_libs`, which installs
 Mesa's EGL vendor library, GBM, DRI drivers, and LLVM runtime without bundling
 host display-driver dispatchers like `libGL.so.1`. WezTerm itself is no longer
-bundled: only the `env-alacritty` and `env-wezterm` config packages and the
-vendored WezTerm shell integration remain, so pair those configs with a
-host-installed terminal.
+bundled: only the `env-wezterm` config package and the vendored WezTerm shell
+integration remain, so pair that config with a host-installed terminal.
+
+For X11 sessions without a GPU (NoMachine, VNC) there is `alacritty-2d`, an
+Alacritty fork that draws on the CPU. It is optional and reads the
+`env-alacritty` config:
+
+```bash
+./loadout install alacritty-2d env-alacritty
+```
+
 WezTerm *shell integration* (semantic zones / OSC 7 cwd / user vars) is vendored at
 `envs/bash/global/wezterm/wezterm.sh` and sourced by the bash config from
 user-writable space (never `/etc`), so wezterm users get it with or without tmux;

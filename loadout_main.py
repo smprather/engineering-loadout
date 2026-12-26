@@ -9246,6 +9246,7 @@ def cmd_doctor(args, registry, repo_dir):
     print()
 
     missing = []
+    stash_unfetched = False
     checked = 0
     for name in sorted(registry):
         entry = registry[name]
@@ -9272,13 +9273,21 @@ def cmd_doctor(args, registry, repo_dir):
                 # once that happens. Accept the chunks as a present archive.
                 matches = glob_paths_glob(full_path + ".part-*")
             if not matches:
-                missing.append((name, kind, resolved))
+                if name == "nvim-plugin-stash":
+                    stash_unfetched = True
+                else:
+                    missing.append((name, kind, resolved))
     if missing:
         print(f"Missing archives ({len(missing)} of {checked} checked):")
         for n, k, p in missing:
             print(f"  [{k}] {n}: {p}")
     else:
-        print(f"All {checked} runtime/data/font/python-base archives present.")
+        present = checked - 1 if stash_unfetched else checked
+        print(f"All {present} bundled runtime/data/font/python-base archives present.")
+    if stash_unfetched:
+        # A release asset, not git payload: every fresh clone starts without it,
+        # so its absence is a note and never a damaged payload.
+        print("nvim-plugin-stash is a release asset and is not fetched yet: run ./tools/fetch-stash")
     print()
 
     # Bin/lib artifact check. doctor previously only validated runtime archives, so a

@@ -240,7 +240,9 @@ def collect():
         base = os.path.join(REPO, top)
         if not os.path.isdir(base):
             continue
-        for root, _dirs, files in os.walk(base):
+        for root, dirs, files in os.walk(base):
+            # Bytecode a test run left behind is never shipped (gitignored).
+            dirs[:] = [d for d in dirs if d != "__pycache__"]
             for f in files:
                 rel = os.path.relpath(os.path.join(root, f), REPO)
                 if any(s in rel for s in SKIP_SUBSTRINGS):

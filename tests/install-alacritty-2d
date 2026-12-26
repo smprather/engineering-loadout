@@ -6,7 +6,8 @@
 #   1. `alacritty-2d --version` prints the registry version.
 #   2. under Xvfb it starts its shell, with EL's cairo/pango/X11 and no GL
 #      library mapped, and draws text.
-#   3. the shell inherits none of the launcher's variables.
+#   3. the shell inherits none of the launcher's variables, and the shipped
+#      env-alacritty config loads without complaint and pins TERM.
 #   4. SpawnNewInstance opens a second window through the launcher.
 set -euo pipefail
 
@@ -71,6 +72,8 @@ sleep 60
 S
 chmod +x "$T/shell"
 cat >"$T/c.toml" <<C
+[general]
+import = ["$REPO/envs/alacritty/alacritty.toml"]
 [keyboard]
 bindings = [{ key = "F5", action = "SpawnNewInstance" }]
 [terminal]
@@ -100,6 +103,7 @@ check_instance() { # files of one shell: suffix
         ! grep -q "$DEST/lib64/libfontconfig" "$T/out/maps.$1" || fail "the launcher was bypassed: bundled fontconfig on a host that has one"
     fi
 }
+! grep -E '\[(WARN|ERROR)' "$T/term.log" || fail "the shipped alacritty.toml does not load cleanly"
 first=$(basename "$(find "$T/out" -name 'ready.*')")
 check_instance "${first#ready.}"
 echo "  OK: window up, bundled libraries, no GL, clean shell environment"

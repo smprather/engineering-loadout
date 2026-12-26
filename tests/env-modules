@@ -32,6 +32,7 @@ so no modulefile, network or installed `modules` package is involved.
 
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -40,6 +41,7 @@ import tempfile
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASH_ROOT = os.path.join(REPO, "envs", "bash")
 TCSH_ROOT = os.path.join(REPO, "envs", "tcsh")
+HAVE_TCSH = shutil.which("tcsh") is not None
 
 FAILS = []
 
@@ -214,88 +216,89 @@ def main():
                 f"stdout={res.stdout.strip()!r} want={want!r} stderr={res.stderr.strip()[-240:]!r}",
             )
 
-        # --- #17 tcsh: a NON-interactive tcsh gets `module` ----------------
-        env = base_env(home)
-        env.update(
-            TCSH_CONFIG_DIR=TCSH_ROOT,
-            LOADOUT_CFG_SHARED_PREFIX=prefix,
-            LOADOUT_CFG_USE_LOADOUT_MODULES="1",
-            LOADOUT_CFG_SHM_DIR=os.path.join(tmp, "shm"),
-            PATH=f"/usr/bin:/bin:{shared_bin}",
-        )
-        res = run(
-            [
-                "tcsh",
-                "-c",
-                'source "$TCSH_CONFIG_DIR/global/tcshrc" >& /dev/null; '
-                "which module >& /dev/null && echo HAVE_MODULE; "
-                # csh has no $( ): command substitution is backticks.
-                'echo loaded=`printenv FAKE_EM_LOADED`; echo "PATH=`printenv PATH`"',
-            ],
-            env,
-        )
-        check(
-            "tcsh -c (non-interactive): modules-init runs and defines module",
-            "HAVE_MODULE" in res.stdout and "loaded=1" in res.stdout,
-            f"stdout={res.stdout.strip()!r} stderr={res.stderr.strip()[:120]!r}",
-        )
-        path_line = res.stdout.partition("PATH=")[2].strip()
-        path_entries = path_line.split(":")
-        check(
-            "tcsh: Modules initialization keeps a literal shared bin entry once",
-            res.returncode == 0 and path_entries[-3:] == env["PATH"].split(":") and path_entries.count(shared_bin) == 1,
-            f"stdout={res.stdout.strip()!r}",
-        )
+        if HAVE_TCSH:
+            # --- #17 tcsh: a NON-interactive tcsh gets `module` ----------------
+            env = base_env(home)
+            env.update(
+                TCSH_CONFIG_DIR=TCSH_ROOT,
+                LOADOUT_CFG_SHARED_PREFIX=prefix,
+                LOADOUT_CFG_USE_LOADOUT_MODULES="1",
+                LOADOUT_CFG_SHM_DIR=os.path.join(tmp, "shm"),
+                PATH=f"/usr/bin:/bin:{shared_bin}",
+            )
+            res = run(
+                [
+                    "tcsh",
+                    "-c",
+                    'source "$TCSH_CONFIG_DIR/global/tcshrc" >& /dev/null; '
+                    "which module >& /dev/null && echo HAVE_MODULE; "
+                    # csh has no $( ): command substitution is backticks.
+                    'echo loaded=`printenv FAKE_EM_LOADED`; echo "PATH=`printenv PATH`"',
+                ],
+                env,
+            )
+            check(
+                "tcsh -c (non-interactive): modules-init runs and defines module",
+                "HAVE_MODULE" in res.stdout and "loaded=1" in res.stdout,
+                f"stdout={res.stdout.strip()!r} stderr={res.stderr.strip()[:120]!r}",
+            )
+            path_line = res.stdout.partition("PATH=")[2].strip()
+            path_entries = path_line.split(":")
+            check(
+                "tcsh: Modules initialization keeps a literal shared bin entry once",
+                res.returncode == 0 and path_entries[-3:] == env["PATH"].split(":") and path_entries.count(shared_bin) == 1,
+                f"stdout={res.stdout.strip()!r}",
+            )
 
-        # --- #18 tcsh: a broken inherited state is PURGED -------------------
-        open(log, "w").close()
-        env = base_env(home)
-        env.update(
-            TCSH_CONFIG_DIR=TCSH_ROOT,
-            LOADOUT_CFG_SHARED_PREFIX=prefix,
-            LOADOUT_CFG_USE_LOADOUT_MODULES="1",
-            LOADOUT_CFG_SHM_DIR=os.path.join(tmp, "shm"),
-            MODULEPATH="/caller/mpath",
-            PATH=f"{shared_bin}:/usr/bin:/bin",
-        )
-        # LOADEDMODULES=foo with an EMPTY _LMFILES_ is the inconsistency the
-        # flush exists for (counted 1 vs 0).
-        env["LOADEDMODULES"] = "foo"
-        env["_LMFILES_"] = ""
-        res = run(
-            [
-                "tcsh",
-                "-c",
-                # The submitting shell had EM initialized, so a `module`
-                # command exists for the flush to use (issue #18's premise).
-                'source "$LOADOUT_CFG_SHARED_PREFIX/preinit.tcsh"; '
-                'source "$TCSH_CONFIG_DIR/global/tcshrc" >& /dev/null; '
-                'echo "PATH=`printenv PATH`"; echo "MODULEPATH=`printenv MODULEPATH`"; '
-                'echo "LOADEDMODULES=`printenv LOADEDMODULES`"',
-            ],
-            env,
-        )
-        calls = open(log, encoding="utf-8").read() if os.path.isfile(log) else ""
-        check(
-            "tcsh broken state: the stale modules are purged, not just forgotten",
-            "[--silent][purge]" in calls and "[--silent][reset][-f]" in calls,
-            f"module calls={calls.strip()!r}",
-        )
-        check(
-            "tcsh broken state: Loadout bin is appended after module purge",
-            f"PATH=/clean-path:/usr/bin:/bin:{shared_bin}" in res.stdout.splitlines(),
-            f"stdout={res.stdout.strip()!r}",
-        )
-        check(
-            "tcsh broken state: the caller's MODULEPATH survives reset -f",
-            "MODULEPATH=/caller/mpath" in res.stdout,
-            f"stdout={res.stdout.strip()!r}",
-        )
-        check(
-            "tcsh broken state: EM state variables are cleared",
-            "LOADEDMODULES=" in res.stdout and "LOADEDMODULES=foo" not in res.stdout,
-            f"stdout={res.stdout.strip()!r}",
-        )
+            # --- #18 tcsh: a broken inherited state is PURGED -------------------
+            open(log, "w").close()
+            env = base_env(home)
+            env.update(
+                TCSH_CONFIG_DIR=TCSH_ROOT,
+                LOADOUT_CFG_SHARED_PREFIX=prefix,
+                LOADOUT_CFG_USE_LOADOUT_MODULES="1",
+                LOADOUT_CFG_SHM_DIR=os.path.join(tmp, "shm"),
+                MODULEPATH="/caller/mpath",
+                PATH=f"{shared_bin}:/usr/bin:/bin",
+            )
+            # LOADEDMODULES=foo with an EMPTY _LMFILES_ is the inconsistency the
+            # flush exists for (counted 1 vs 0).
+            env["LOADEDMODULES"] = "foo"
+            env["_LMFILES_"] = ""
+            res = run(
+                [
+                    "tcsh",
+                    "-c",
+                    # The submitting shell had EM initialized, so a `module`
+                    # command exists for the flush to use (issue #18's premise).
+                    'source "$LOADOUT_CFG_SHARED_PREFIX/preinit.tcsh"; '
+                    'source "$TCSH_CONFIG_DIR/global/tcshrc" >& /dev/null; '
+                    'echo "PATH=`printenv PATH`"; echo "MODULEPATH=`printenv MODULEPATH`"; '
+                    'echo "LOADEDMODULES=`printenv LOADEDMODULES`"',
+                ],
+                env,
+            )
+            calls = open(log, encoding="utf-8").read() if os.path.isfile(log) else ""
+            check(
+                "tcsh broken state: the stale modules are purged, not just forgotten",
+                "[--silent][purge]" in calls and "[--silent][reset][-f]" in calls,
+                f"module calls={calls.strip()!r}",
+            )
+            check(
+                "tcsh broken state: Loadout bin is appended after module purge",
+                f"PATH=/clean-path:/usr/bin:/bin:{shared_bin}" in res.stdout.splitlines(),
+                f"stdout={res.stdout.strip()!r}",
+            )
+            check(
+                "tcsh broken state: the caller's MODULEPATH survives reset -f",
+                "MODULEPATH=/caller/mpath" in res.stdout,
+                f"stdout={res.stdout.strip()!r}",
+            )
+            check(
+                "tcsh broken state: EM state variables are cleared",
+                "LOADEDMODULES=" in res.stdout and "LOADEDMODULES=foo" not in res.stdout,
+                f"stdout={res.stdout.strip()!r}",
+            )
 
         # --- #20 bash: the cache fallback honours XDG_CACHE_HOME ------------
         # LOADOUT_CFG_SHM_DIR points at a regular FILE, so the shm candidate can
@@ -328,31 +331,32 @@ def main():
         )
         check("bash: the fallback runtime dir is private (0700)", mode == 0o700, f"mode={oct(mode)}")
 
-        # --- #20 tcsh: same fallback ---------------------------------------
-        cache2 = os.path.join(tmp, "cache2")
-        env = base_env(home)
-        env.update(
-            TCSH_CONFIG_DIR=TCSH_ROOT,
-            LOADOUT_CFG_SHM_DIR=not_a_dir,
-            XDG_CACHE_HOME=cache2,
-        )
-        res = run(
-            [
-                "tcsh",
-                "-c",
-                # The runtime-dir block is inside the interactive section, so
-                # set a prompt first: that is what makes $?prompt true for a
-                # `tcsh -c` without a PTY.
-                'set prompt = "% "; source "$TCSH_CONFIG_DIR/global/tcshrc" >& /dev/null; printenv XDG_RUNTIME_DIR',
-            ],
-            env,
-        )
-        want = os.path.join(cache2, "loadout", "runtime")
-        check(
-            "tcsh: fallback runtime dir is $XDG_CACHE_HOME/loadout/runtime",
-            res.stdout.strip() == want,
-            f"got {res.stdout.strip()!r}, want {want!r}",
-        )
+        if HAVE_TCSH:
+            # --- #20 tcsh: same fallback ---------------------------------------
+            cache2 = os.path.join(tmp, "cache2")
+            env = base_env(home)
+            env.update(
+                TCSH_CONFIG_DIR=TCSH_ROOT,
+                LOADOUT_CFG_SHM_DIR=not_a_dir,
+                XDG_CACHE_HOME=cache2,
+            )
+            res = run(
+                [
+                    "tcsh",
+                    "-c",
+                    # The runtime-dir block is inside the interactive section, so
+                    # set a prompt first: that is what makes $?prompt true for a
+                    # `tcsh -c` without a PTY.
+                    'set prompt = "% "; source "$TCSH_CONFIG_DIR/global/tcshrc" >& /dev/null; printenv XDG_RUNTIME_DIR',
+                ],
+                env,
+            )
+            want = os.path.join(cache2, "loadout", "runtime")
+            check(
+                "tcsh: fallback runtime dir is $XDG_CACHE_HOME/loadout/runtime",
+                res.stdout.strip() == want,
+                f"got {res.stdout.strip()!r}, want {want!r}",
+            )
 
         # --- #20 seed-history: history follows the cache, never $HOME ------
         cache3 = os.path.join(tmp, "cache3")
@@ -400,6 +404,10 @@ def main():
         for f in FAILS:
             print(f"  - {f}")
         return 1
+    if not HAVE_TCSH:
+        # Everything else passed, but a partial run must not be cached as green.
+        print("\nenv-modules: SKIP (tcsh not installed; its cases did not run)")
+        return 77
     print("\nenv-modules: OK")
     return 0
 

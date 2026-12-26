@@ -101,7 +101,7 @@ Per-user (`$HOME`):
 | `~/.config/nvim/` | `envs/nvim/` |
 | `~/.config/helix/` | `envs/helix/` |
 | `~/.config/starship/starship.toml` | `envs/starship/starship.toml` + `envs/starship/config-schema.json` |
-| `~/.config/alacritty/alacritty.toml` | `envs/alacritty/alacritty.toml` (managed Alacritty config) |
+| `~/.config/alacritty/alacritty.toml` | `envs/alacritty/alacritty.toml` (managed config for Alacritty and `alacritty-2d`) |
 | `~/.config/xfce4/terminal/terminalrc`, `~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-terminal.xml` | `envs/xfce4-terminal/` (seeded once; the terminal/user owns them) |
 | `~/.config/gtk-3.0/gtk.css` | `envs/xfce4-terminal/gtk.css` (marked VTE padding block merged; theme imports preserved) |
 | `~/.local/share/fonts/` | `payload/fonts/*.zip` (Nerd Font archives; a shared tree outside `$HOME` installs them once to `<prefix>/share/fonts` instead, with a generated `<prefix>/etc/fonts/loadout-fonts.conf`) |
