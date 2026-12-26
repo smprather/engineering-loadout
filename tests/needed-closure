@@ -94,6 +94,7 @@ EL8_ONLY = {
     "libcrypto.so.1.1": "OpenSSL 1.1; newer hosts ship OpenSSL 3 (libcrypto.so.3)",
     "libjpeg.so.62": "libjpeg-turbo 6.2 ABI; newer hosts ship libjpeg.so.8",
     "libreadline.so.7": "readline 7; newer hosts ship libreadline.so.8",
+    "libpcre.so.1": "PCRE1; dropped by newer hosts (absent on Ubuntu 24.04), needed by EL8 GLib",
     "libcrypt.so.1": "glibc libcrypt; newer hosts ship libxcrypt's libcrypt.so.2",
     "libtinfo.so.6": "split ncurses tinfo; not every newer host carries it",
     "libxml2.so.2": "libxml2 2.14+ is libxml2.so.16",
