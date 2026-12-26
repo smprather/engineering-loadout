@@ -24,9 +24,12 @@ class C release. Tier 1/2 were run selectively and Tier 3 not at all.
   declared it, so a minimal `install xfce4-terminal` failed to load on hosts
   without PCRE1. `needed-closure` lists it in `EL8_ONLY`.
 - **alacritty-2d** (new package, not in the registry yet): launcher and import
-  script are committed. Blocked on the fork: release v2026.12.1 is immutable and
-  was published before its assets existed, so it is empty for good. Needs a new
-  version whose workflow uploads to a draft and publishes last. Then: run the
+  script are committed. v2026.12.1 is locked and empty (immutable releases);
+  v2026.12.2 is a draft with both packages, waiting for the operator to publish
+  it. Its EL8 tarball passed the import in a scratch copy, and the window,
+  child environment and SpawnNewInstance were checked with EL's libraries on
+  Ubuntu 24.04 and in almalinux:8.10. It needs the host's `/usr/share/X11/xkb`
+  (xkeyboard-config), like Xephyr, and panics without it. Then: run the
   import; add the registry entry (`optional`, depends `gui_libs`, member of
   `@gui-suite`); add both launcher copies to `build/refresh-gui-wrappers`
   (SOURCES and DIRECT); farm-versions, verify-binaries and update entries; a
