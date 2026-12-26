@@ -1,0 +1,102 @@
+# Alacritty terminal config (TOML, Alacritty v0.17+).
+# Mirrors envs/wezterm/wezterm.lua as closely as Alacritty supports.
+# Settings with no Alacritty equivalent are documented in comments (not dropped).
+
+# --- Font --------------------------------------------------------------------
+# WezTerm: config.font_size = 11
+#          config.font = wezterm.font_with_fallback({
+#              { family = "Iosevka Nerd Font Mono", weight = "Medium" },
+#              { family = "Hack Nerd Font Mono",   weight = "Medium" },
+#          })
+#          config.line_height = 0.9
+# Alacritty has no font fallback list: it uses one family and fontconfig picks a
+# fallback automatically. "Iosevka Nerd Font Mono" Medium is the primary face.
+# "Hack Nerd Font Mono" fallback and the relative line_height = 0.9 have no
+# direct Alacritty keys (Alacritty only supports integer-pixel font.offset /
+# font.glyph_offset, not a line-height factor). Omitted intentionally.
+[font]
+size = 11.0
+
+[font.normal]
+family = "Iosevka Nerd Font Mono"
+style = "Medium"
+
+# --- Selection ---------------------------------------------------------------
+# WezTerm copies selections to the clipboard by default (CompleteSelection
+# defaults to ClipboardAndPrimarySelection); the local wezterm.lua does not set
+# a selection key. save_to_clipboard copies the selection to both the primary
+# selection and the clipboard (Alacritty default is false).
+[selection]
+save_to_clipboard = true
+
+# --- Bell --------------------------------------------------------------------
+# WezTerm: config.audible_bell = "Disabled"
+#          config.visual_bell = { fade_in_duration_ms = 0, fade_out_duration_ms = 0,
+#                                 target = "CursorColor" }
+# Alacritty has no audible bell and no visual-bell fade/target controls. A zero
+# duration disables the visual bell flash (no bell.command is configured).
+[bell]
+duration = 0
+
+# --- Keyboard ----------------------------------------------------------------
+# WezTerm disables default assignments for these keys so the terminal/app
+# receives them. Alacritty's ReceiveChar removes the default binding and allows
+# the key to be received as input (the closest equivalent).
+#
+# WezTerm: config.enable_kitty_keyboard = true
+# Alacritty enables the Kitty keyboard protocol unconditionally (no config key).
+#
+# Unset defaults / pass-through bindings (Linux has no built-in Alt+Enter
+# fullscreen or Ctrl+Shift+Left/Right window bindings; these are declarative).
+[[keyboard.bindings]]
+key = "Return"
+mods = "Alt"
+action = "ReceiveChar"
+
+[[keyboard.bindings]]
+key = "Left"
+mods = "Control|Shift"
+action = "ReceiveChar"
+
+[[keyboard.bindings]]
+key = "Right"
+mods = "Control|Shift"
+action = "ReceiveChar"
+
+# --- Mouse -------------------------------------------------------------------
+# WezTerm binds Right/Middle down (no mods) to PasteFrom("Clipboard") and, when
+# mouse reporting is active, Shift+Left/Right/Middle selection/paste helpers.
+# Alacritty mouse bindings trigger on button press (or wheel) only -- there is no
+# release/drag trigger, no Nop action, no per-mouse_reporting selector, and no
+# SelectText/ExtendSelection mouse action. These cover the direct paste bindings;
+# the Shift+* mouse_reporting-specific WezTerm bindings have no Alacritty
+# equivalent and are intentionally omitted.
+#
+# WezTerm: config.bypass_mouse_reporting_modifiers = "ALT"
+# Alacritty hardcodes Shift as the mouse-reporting bypass modifier (not
+# configurable). Shift-held mouse events bypass app mouse reporting, so these
+# no-mod bindings still apply when Shift is the bypass modifier.
+#
+# WezTerm: config.swallow_mouse_click_on_window_focus = true
+# No Alacritty equivalent (focus-click is not configurable as a swallow action).
+[[mouse.bindings]]
+mouse = "Right"
+action = "Paste"
+
+[[mouse.bindings]]
+mouse = "Middle"
+action = "Paste"
+
+# --- WezTerm-only settings (no Alacritty equivalent) -------------------------
+# config.exit_behavior = "Close"
+#   Alacritty exits on window close by default (no config key).
+# config.adjust_window_size_when_changing_font_size = false
+#   Alacritty font-size actions do not resize the window (no config key).
+# config.hide_tab_bar_if_only_one_tab = true
+#   Alacritty has no tab bar.
+# config.window_close_confirmation = "NeverPrompt"
+#   Alacritty has no close-confirmation prompt (no config key).
+# config.swallow_mouse_click_on_window_focus = true
+#   No Alacritty equivalent (see mouse note above).
+# config.bypass_mouse_reporting_modifiers = "ALT"
+#   Hardcoded to Shift in Alacritty (see mouse note above).

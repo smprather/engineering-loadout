@@ -3426,6 +3426,19 @@
       ],
       "description": "WezTerm config (Lua)"
     },
+    "env-alacritty": {
+      "kind": "env",
+      "source": "envs/alacritty/alacritty.toml",
+      "install_to": "~/.config/alacritty/alacritty.toml",
+      "platforms": [
+        "linux"
+      ],
+      "tags": [
+        "env",
+        "terminal"
+      ],
+      "description": "Alacritty config (TOML)"
+    },
     "env-xfce4-terminal": {
       "kind": "env",
       "source": "envs/xfce4-terminal/",

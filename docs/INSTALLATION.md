@@ -101,6 +101,7 @@ Per-user (`$HOME`):
 | `~/.config/nvim/` | `envs/nvim/` |
 | `~/.config/helix/` | `envs/helix/` |
 | `~/.config/starship/starship.toml` | `envs/starship/starship.toml` + `envs/starship/config-schema.json` |
+| `~/.config/alacritty/alacritty.toml` | `envs/alacritty/alacritty.toml` (managed Alacritty config) |
 | `~/.config/xfce4/terminal/terminalrc`, `~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-terminal.xml` | `envs/xfce4-terminal/` (seeded once; the terminal/user owns them) |
 | `~/.config/gtk-3.0/gtk.css` | `envs/xfce4-terminal/gtk.css` (marked VTE padding block merged; theme imports preserved) |
 | `~/.local/share/fonts/` | `payload/fonts/*.zip` (Nerd Font archives; a shared tree outside `$HOME` installs them once to `<prefix>/share/fonts` instead, with a generated `<prefix>/etc/fonts/loadout-fonts.conf`) |
@@ -493,7 +494,7 @@ snapshots (large and reproducible).
 Backup and restore share one target table (`_env_snapshot_targets`): the
 loadout-managed shell/editor config and entrypoints (bash, tcsh, zsh, vim,
 nvim, tmux, st, helix, pip, starship, editorconfig, and every generic env file
-such as wezterm/btop). The user override layers are not in it, so a restore
+such as alacritty/wezterm/btop). The user override layers are not in it, so a restore
 never touches them. Restore removes only the targets the snapshot actually
 holds, then copies the snapshot back; it works on a sealed (read-only) managed
 tree. `snapshot create` on a HOME with nothing to back up says
