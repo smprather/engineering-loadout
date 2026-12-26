@@ -1,0 +1,18 @@
+Tell a program about its next resize after 100 ms instead of 250 ms.
+
+After a pane was resized, tmux holds back the next change of its size from the
+program in it for this long. Unzooming a pane 150 ms after zooming it left an
+editor at the wrong size for another 100 ms, and during a border drag programs
+redrew at most four times a second, now ten.
+
+--- a/server-client.c
++++ b/server-client.c
+@@ -1984,7 +1984,7 @@
+ server_client_check_pane_resize(struct window_pane *wp)
+ {
+ 	struct window_pane_resize	*r, *first, *last;
+-	struct timeval			 tv = { .tv_usec = 250000 };
++	struct timeval			 tv = { .tv_usec = 100000 };
+ 
+ 	if (TAILQ_EMPTY(&wp->resize_queue))
+ 		return;

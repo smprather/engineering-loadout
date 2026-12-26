@@ -220,7 +220,7 @@ sha256  6a8aa56cf87a754b099d02ae6c62ad9068b4391ae50c4bf3fcd869477ace305b  payloa
 sha256  63478c5d5e0f69fccbc5bb03136ea8ad72f3184df4306aac1b76fbd448ecddef  payload/el8.x86_64.glibc2p28/bin/test.xz
 sha256  9d73dfd9427914e4c7663eed977a727a29ce138d1941ac52339b8f167ddabb51  payload/el8.x86_64.glibc2p28/bin/timeout.xz
 sha256  53b69f60056983c0a1b992990cb819848fc1e1b91cf38efdf839a40e0490425b  payload/el8.x86_64.glibc2p28/bin/tkdiff.xz
-sha256  d11220464a6de566381a14a70864eb7a4cbd54c95ed371d5e84b3c85717027a0  payload/el8.x86_64.glibc2p28/bin/tmux.xz
+sha256  b435aeb1b11d90da99004aff9aba92ed86f48f277a9f4b15d44d8010e559556f  payload/el8.x86_64.glibc2p28/bin/tmux.xz
 sha256  34bad022c5e9fc016f4ab5eea5162dedd6176fe438de2f30e8cdd1f3ae51bca3  payload/el8.x86_64.glibc2p28/bin/tokei.xz
 sha256  2433f68a6aaf03b1828235bf4169530bd319efa0f99578c28f1f50f5d8dfb5b5  payload/el8.x86_64.glibc2p28/bin/touch.xz
 sha256  307d3ea470186886961efd21a1de110268bc40a8ed044bb914dded2f0ab0ce54  payload/el8.x86_64.glibc2p28/bin/tr.xz

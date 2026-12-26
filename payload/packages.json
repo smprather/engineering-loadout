@@ -1801,6 +1801,7 @@
         "libpango-1.0.so.0",
         "libpangocairo-1.0.so.0",
         "libpangoft2-1.0.so.0",
+        "libpcre.so.1",
         "libpcre2-16.so.0",
         "libpcre2-8.so.0",
         "libpixman-1.so.0",
