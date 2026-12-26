@@ -271,6 +271,14 @@ def is_dynamic(path):
     return "dynamically linked" in r.stdout
 
 
+def is_go(path):
+    """True for a Go ELF (.go.buildinfo). Exits if readelf cannot answer."""
+    r = subprocess.run(["readelf", "-S", "-W", path], capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(f"readelf failed on {path}: {r.stderr.strip()}")
+    return ".go.buildinfo" in r.stdout
+
+
 def stamp(reg_path, tool, ver):
     """Write one tool's version into packages.json, immediately.
 
@@ -353,7 +361,11 @@ def main():
             else:
                 # extract() always lands the file at tmp/<basename(member)>.
                 binpath = extract(archive, member, tmp)
-            subprocess.run(["/usr/bin/strip", binpath], capture_output=True)
+            # Never strip Go after the build: GC/unwind metadata the runtime needs.
+            if is_go(binpath):
+                print("   Go ELF, not stripped")
+            else:
+                subprocess.run(["/usr/bin/strip", binpath], capture_output=True)
             if is_dynamic(binpath):
                 if not os.path.exists(PATCHELF):
                     sys.exit(f"patchelf not found ({PATCHELF}); set LOADOUT_PATCHELF or install patchelf")
@@ -367,6 +379,13 @@ def main():
             # discovering it on a farm node.  Not a hard assertion because a
             # few tools print no parseable version from -V.
             probe = subprocess.run([binpath, "--version"], capture_output=True, text=True, timeout=30)
+            # A signal or a loader failure (126/127) is a dead binary: stop
+            # before it replaces the payload or the registry claims the version.
+            if probe.returncode < 0 or probe.returncode in (126, 127):
+                sys.exit(
+                    f"{tool} {ver}: --version probe died (rc={probe.returncode}) {probe.stderr.strip()[:200]}\n"
+                    f"  nothing written for {tool}"
+                )
             first = (probe.stdout or probe.stderr).splitlines()
             if first:
                 print(f"   runs: {first[0][:70]}")

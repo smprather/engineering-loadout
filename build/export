@@ -235,6 +235,15 @@ def check_payload(skip_verify):
     return True
 
 
+def check_dest_outside_repo(dest):
+    """--force empties DEST: it must not be, contain, or lie inside the repo."""
+    real, repo = os.path.realpath(dest), os.path.realpath(REPO)
+    if os.path.commonpath([real, repo]) in (real, repo):
+        eprint(f"\nRefusing to export: {dest} is, contains, or is inside the repository {repo}.")
+        return False
+    return True
+
+
 def do_archive(dest, force):
     if os.path.exists(dest) and os.listdir(dest):
         if not force:
@@ -409,6 +418,8 @@ def main(dest, allow_dirty, skip_verify, force, with_sums, fetch_stash, no_stash
     payload file against .content-manifest exactly as a clone does.
     """
     dest = os.path.abspath(dest)
+    if not check_dest_outside_repo(dest):
+        raise SystemExit(1)
 
     _heading("Pre-export checks")
     if not check_clean_tree(allow_dirty):

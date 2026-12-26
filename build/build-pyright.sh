@@ -151,14 +151,20 @@ cat >"$STAGE/bin/pyright" <<WRAPPER
 #!/bin/sh
 # loadout wrapper: pyright CLI on loadout's bundled Node.js (absolute path --
 # works without any PATH setup).
-PREFIX=\$(CDPATH= cd -- "\$(dirname -- "\$0")/.." && pwd)
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=\$0
+[ -L "\$_self" ] && _self=\$(readlink -f -- "\$_self")
+PREFIX=\$(CDPATH= cd -- "\$(dirname -- "\$_self")/.." && pwd)
 exec "\$PREFIX/bin/node" "\$PREFIX/lib/node_modules/pyright/index.js" "\$@"
 WRAPPER
 
 cat >"$STAGE/bin/pyright-langserver" <<WRAPPER
 #!/bin/sh
 # loadout wrapper: pyright language server on loadout's bundled Node.js.
-PREFIX=\$(CDPATH= cd -- "\$(dirname -- "\$0")/.." && pwd)
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=\$0
+[ -L "\$_self" ] && _self=\$(readlink -f -- "\$_self")
+PREFIX=\$(CDPATH= cd -- "\$(dirname -- "\$_self")/.." && pwd)
 exec "\$PREFIX/bin/node" "\$PREFIX/lib/node_modules/pyright/langserver.index.js" "\$@"
 WRAPPER
 chmod 755 "$STAGE/bin/pyright" "$STAGE/bin/pyright-langserver"

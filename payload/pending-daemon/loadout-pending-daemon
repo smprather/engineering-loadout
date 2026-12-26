@@ -20,6 +20,7 @@ Pending state directory: <temp-root>/loadout-pending-<user>/
   daemon.log    - activity log (appended)
 """
 
+import bz2
 import contextlib
 import datetime
 import errno
@@ -28,6 +29,7 @@ import getpass
 import grp
 import hashlib
 import json
+import lzma
 import os
 import pwd
 import shutil
@@ -198,6 +200,36 @@ def _find_pgrep():
     return p if os.path.isfile(p) and os.access(p, os.X_OK) else None
 
 
+def _sha256_of(fh):
+    h = hashlib.sha256()
+    for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+        h.update(chunk)
+    return h.hexdigest()
+
+
+def expected_staged_sha(op):
+    """The sha256 the staged (decompressed) file must have, or None when it
+    cannot be established -- the op is then dropped, never applied unverified.
+
+    Entries from older installers carry no staged_sha256, only src_sha256: the
+    hash of the COMPRESSED source. For those the expected bytes are derived
+    from that source, provided it is still there and unchanged."""
+    if op.get("staged_sha256"):
+        return op["staged_sha256"]
+    src = op.get("src_archive") or op.get("src_bz2")
+    if not src or not op.get("src_sha256"):
+        return None
+    opener = bz2.open if src.endswith(".bz2") else lzma.open
+    try:
+        with open(src, "rb") as fh:
+            if _sha256_of(fh) != op["src_sha256"]:
+                return None
+        with opener(src, "rb") as fh:
+            return _sha256_of(fh)
+    except OSError, EOFError, lzma.LZMAError:
+        return None
+
+
 def apply_op(op):
     """Try to apply one op. Returns 'done', 'drop', or 'retry'."""
     staged = op.get("staged", "")
@@ -208,23 +240,22 @@ def apply_op(op):
         log(f"staged file gone for {dest}, dropping op")
         return "drop"
 
-    # Re-verify the staged bytes against the recorded source hash before
-    # applying: the staged file sits in a shared temp root for up to a week,
-    # and applying whatever bytes are there now would install an outdated
-    # (or swapped-in) build over the live binary.
-    expected_sha = op.get("src_sha256")
-    if expected_sha:
-        h = hashlib.sha256()
-        try:
-            with open(staged, "rb") as fh:
-                for chunk in iter(lambda: fh.read(1024 * 1024), b""):
-                    h.update(chunk)
-        except OSError as exc:
-            log(f"could not hash staged file for {dest} ({exc}), dropping op")
-            return "drop"
-        if h.hexdigest() != expected_sha:
-            log(f"staged file for {dest} no longer matches its recorded source hash, dropping op")
-            return "drop"
+    # Re-verify the staged bytes before applying: the staged file sits in a
+    # shared temp root for up to a week, and applying whatever bytes are there
+    # now would install an outdated (or swapped-in) build over the live binary.
+    expected_sha = expected_staged_sha(op)
+    if not expected_sha:
+        log(f"cannot verify the staged file for {dest}, dropping op -- re-run the install")
+        return "drop"
+    try:
+        with open(staged, "rb") as fh:
+            actual_sha = _sha256_of(fh)
+    except OSError as exc:
+        log(f"could not hash staged file for {dest} ({exc}), dropping op")
+        return "drop"
+    if actual_sha != expected_sha:
+        log(f"staged file for {dest} does not match its recorded hash, dropping op")
+        return "drop"
 
     dest_dir = os.path.dirname(dest)
     if not os.path.isdir(dest_dir):
@@ -277,16 +308,15 @@ def write_pidfile():
 
 
 def cleanup():
-    for path in (PID_FILE,):
-        try:
-            os.unlink(path)
-        except OSError:
-            pass
-    files_dir = os.path.join(PENDING_DIR, "files")
+    """Remove the pidfile if it is still ours: after we released it, the
+    installer may already have spawned a successor that wrote its own. files/
+    stays, since an installer may be staging into it right now."""
     try:
-        if os.path.isdir(files_dir) and not os.listdir(files_dir):
-            os.rmdir(files_dir)
-    except OSError:
+        with open(PID_FILE) as f:
+            if int(f.read().strip()) != os.getpid():
+                return
+        os.unlink(PID_FILE)
+    except OSError, ValueError:
         pass
 
 
@@ -343,20 +373,24 @@ def main():
 
     try:
         while True:
+            # Exit decisions release the pidfile before the lock is dropped, so
+            # an installer adding ops afterwards sees no daemon and spawns one.
             with _pending_lock():
                 ops_by_dest, last_activity = read_pending_state()
 
-            if not ops_by_dest:
-                log("no pending ops, exiting")
-                break
+                if not ops_by_dest:
+                    log("no pending ops, exiting")
+                    cleanup()
+                    break
 
-            # Timeout check: 1 week from last_activity, reset whenever
-            # ./loadout writes new or updated ops.
-            last_ts = _parse_iso(last_activity)
-            if last_ts and (time.time() - last_ts) > TIMEOUT_SECS:
-                log(f"timeout: no install activity since {last_activity}, giving up")
-                log("re-run ./loadout to try again")
-                break
+                # Timeout check: 1 week from last_activity, reset whenever
+                # ./loadout writes new or updated ops.
+                last_ts = _parse_iso(last_activity)
+                if last_ts and (time.time() - last_ts) > TIMEOUT_SECS:
+                    log(f"timeout: no install activity since {last_activity}, giving up")
+                    log("re-run ./loadout to try again")
+                    cleanup()
+                    break
 
             remaining = dict(ops_by_dest)
             made_progress = False
@@ -367,16 +401,7 @@ def main():
                     continue
 
                 result = apply_op(op)
-                if result == "done":
-                    remaining.pop(dest, None)
-                    staged = op.get("staged", "")
-                    if staged and os.path.isfile(staged):
-                        try:
-                            os.unlink(staged)
-                        except OSError:
-                            pass
-                    made_progress = True
-                elif result == "drop":
+                if result in ("done", "drop"):
                     remaining.pop(dest, None)
                     made_progress = True
                 # 'retry': leave in remaining, try again next poll
@@ -390,20 +415,32 @@ def main():
                     # matches what we applied -- if the installer replaced it,
                     # leave the new entry so the daemon applies it next cycle.
                     current, last_activity = read_pending_state()
-                    for dest in list(ops_by_dest.keys()):
-                        if dest not in remaining:
-                            if current.get(dest) == ops_by_dest.get(dest):
-                                current.pop(dest, None)
-                            else:
-                                log(
-                                    f"entry for {os.path.basename(dest)} was superseded by installer "
-                                    "while applying; keeping new entry"
-                                )
+                    for dest, op in ops_by_dest.items():
+                        if dest in remaining:
+                            continue
+                        newer = current.get(dest)
+                        if newer == op:
+                            current.pop(dest, None)
+                        elif newer is not None:
+                            log(
+                                f"entry for {os.path.basename(dest)} was superseded by installer "
+                                "while applying; keeping new entry"
+                            )
+                        staged = op.get("staged", "")
+                        in_use = any(o.get("staged") == staged for o in current.values())
+                        if staged and not in_use and os.path.isfile(staged):
+                            try:
+                                os.unlink(staged)
+                            except OSError:
+                                pass
                     write_pending_state(current, last_activity)
-
-            if not remaining:
-                log("all ops applied, exiting")
-                break
+                    # The re-read decides, not our snapshot: ops the installer
+                    # added while we were applying still need a daemon.
+                    if not current:
+                        log("all ops applied, exiting")
+                        cleanup()
+                        break
+                    remaining = current
 
             # Throttled heartbeat: lets the dev-log show daemon is alive +
             # what it's still waiting on, without spamming every 10s.

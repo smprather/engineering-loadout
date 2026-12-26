@@ -9,8 +9,12 @@
 # Library resolution is by baked RPATH ($ORIGIN + ../../lib64 + ../../lib), not
 # LD_LIBRARY_PATH -- the LD_LIBRARY_PATH set below is only for the Mesa vendor
 # libraries, which are dlopen'd by GLVND rather than linked.
-prefix=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=$0
+[ -L "$_self" ] && _self=$(readlink -f -- "$_self")
+prefix=$(CDPATH='' cd -- "$(dirname -- "$_self")/.." && pwd -P)
 name=${0##*/}
+[ -x "$prefix/lib/klayout/$name" ] || name=${_self##*/}
 real="$prefix/lib/klayout/$name"
 if [ ! -x "$real" ]; then
     echo "$name: missing $real -- the klayout runtime archive is not installed" >&2

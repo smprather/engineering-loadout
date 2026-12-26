@@ -179,7 +179,10 @@ cat >"$STAGE/bin/typescript-language-server" <<WRAPPER
 # loadout wrapper: typescript-language-server on loadout's bundled Node.js.
 # Executes node by absolute path, so GUI-launched nvim and env-only shells do
 # not need PATH setup beyond this wrapper.
-PREFIX=\$(CDPATH= cd -- "\$(dirname -- "\$0")/.." && pwd)
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=\$0
+[ -L "\$_self" ] && _self=\$(readlink -f -- "\$_self")
+PREFIX=\$(CDPATH= cd -- "\$(dirname -- "\$_self")/.." && pwd)
 exec "\$PREFIX/bin/node" "\$PREFIX/lib/node_modules/typescript-language-server/$CLI_PATH" "\$@"
 WRAPPER
 chmod 755 "$STAGE/bin/typescript-language-server"

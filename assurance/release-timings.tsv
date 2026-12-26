@@ -20718,3 +20718,10 @@
 2026-12-26T08:12:00Z	build:tmux	350	PASS	3.8 EL8 rebuild incl. full strip pass
 2026-12-26T21:04:27Z	test:total	121	FAIL	flags=--fast
 2026-12-26T22:02:08Z	test:total	117	FAIL	flags=--fast
+2026-12-26T22:27:06Z	build-tmux	635	PASS	defer-reflow history fix
+2026-12-26T22:32:44Z	build-yara	78	FAIL	with static libcrypto
+2026-12-26T22:40:45Z	scan-for-malware	348	FAIL	full, YARA with crypto, no ClamAV on host
+2026-12-26T22:42:07Z	test:total	194	FAIL	flags=--fast
+2026-12-26T22:50:14Z	scan-for-malware	407	FAIL	full, YARA with crypto, no ClamAV on host
+2026-12-26T23:12:07Z	scan-for-malware	272	PASS	full, YARA with crypto, no ClamAV on host
+2026-12-26T23:14:14Z	test:total	90	PASS	flags=--fast skipped=5

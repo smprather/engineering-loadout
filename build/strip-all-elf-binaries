@@ -3,6 +3,7 @@
 # base binutils 2.30 cannot parse newer ELF sections (.relr.dyn, hit on yazi).
 # `--strip PATH` (or $STRIP) still overrides the choice.
 
+import glob
 import hashlib
 import lzma
 import os
@@ -470,13 +471,28 @@ def add_tree_to_tar(tf, source_dir):
             tf.add(path, arcname=arcname, recursive=False, filter=_normalize_tarinfo)
 
 
+def remove_stale_parts(path):
+    """Delete path.part-NNN left from an earlier, chunked build of `path`.
+
+    A whole file supersedes any chunk set beside it. A tail part that the new
+    split does not overwrite (3 parts before, 2 now) would be rejoined onto the
+    new bytes by the installer, and the manifests would pin it as valid.
+    """
+    for stale in glob.glob(glob.escape(path) + ".part-[0-9][0-9][0-9]"):
+        os.unlink(stale)
+        print(f"  removed stale {stale}")
+
+
 def split_large_file(path, chunk_size=CHUNK_THRESHOLD):
     """Split path into path.part-000, path.part-001, ... and remove original.
 
     Returns the number of chunks created, or 0 if the file is within threshold.
+    Any older chunk set of `path` is removed either way.
     Caller is responsible for updating any manifest entry after splitting.
     """
-    if os.path.getsize(path) <= chunk_size:
+    size = os.path.getsize(path)
+    remove_stale_parts(path)
+    if size <= chunk_size:
         return 0
     i = 0
     with open(path, "rb") as f:
@@ -487,6 +503,12 @@ def split_large_file(path, chunk_size=CHUNK_THRESHOLD):
             with open(f"{path}.part-{i:03d}", "wb") as pf:
                 pf.write(data)
             i += 1
+    # A previous, longer split leaves higher-numbered parts that would be
+    # concatenated onto this one.
+    stale = i
+    while os.path.exists(f"{path}.part-{stale:03d}"):
+        os.unlink(f"{path}.part-{stale:03d}")
+        stale += 1
     os.unlink(path)
     return i
 
@@ -509,11 +531,10 @@ def chunk_large_payload(repo_dir, dry_run=False):
             if any(name.startswith(p) for p in NOSTRIP_ARCHIVE_PREFIXES):
                 continue
             path = os.path.join(root, name)
-            if os.path.getsize(path) <= CHUNK_THRESHOLD:
-                continue
             if dry_run:
-                print(f"would chunk: {path}")
-                chunked += 1
+                if os.path.getsize(path) > CHUNK_THRESHOLD:
+                    print(f"would chunk: {path}")
+                    chunked += 1
                 continue
             n = split_large_file(path)
             if n:
@@ -552,8 +573,9 @@ def process_tar(repo_dir, manifest, strip_bin, tar_path, tmp_dir, dry_run, stats
     out_path = tar_xz_path(tar_path)
     out_rel = repo_rel(repo_dir, out_path)
     # Already processed and chunked -- first part stands in for the whole archive.
+    # Only when no whole file exists: a fresh one beside old parts supersedes them.
     chunk0 = out_path + ".part-000"
-    if os.path.isfile(chunk0) and manifest.tar_hit(out_rel + ".part-000", chunk0):
+    if not os.path.isfile(out_path) and os.path.isfile(chunk0) and manifest.tar_hit(out_rel + ".part-000", chunk0):
         print(f"manifest hit (already processed tar): {out_path}")
         stats["skipped_manifest"] += 1
         return

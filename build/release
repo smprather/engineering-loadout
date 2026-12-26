@@ -6,6 +6,7 @@ Usage:
     ./build/release                  # derive the next YYYY.M.N tag, create release
     ./build/release --tag 2026.9.7   # exact tag (repair/overwrite, or a pinned release)
     ./build/release --dry-run        # run gates only, no tag or GitHub release
+                               # (a dirty tree only WARNS here)
     ./build/release --skip-scan      # skip the malware scan (NOT recommended; for a
                                # known yara false positive only)
     ./build/release --allow-unsigned # release with an UNSIGNED tag (breaks trust chain)
@@ -14,6 +15,11 @@ A preflight runs FIRST, before any gate: it checks `gh` auth and proves the tag
 signer produces a real signature with no tty, askpass or DISPLAY. Authentication
 problems therefore surface at kickoff, while the operator is still at the
 keyboard, instead of hanging an hour later when the slow gates have finished.
+
+The working tree must be CLEAN: the gates and sha256sums.txt read the files on
+disk while the tag points at HEAD. Only what this script itself appends to
+tracked files is exempt (assurance/release-timings.tsv, assurance/downloads.log).
+It is checked before the gates and again before tagging; --dry-run only warns.
 
 Every release then runs independent pre-release gates in parallel: malware scan,
 binary smoke test, version table, and checksum generation. The final tag and
@@ -138,6 +144,64 @@ def _first_blocking_gate(results):
         if result is not None and result.returncode != 0:
             return name, _BLOCKING_MESSAGES[name]
     return None
+
+
+# Tracked files a release run itself appends to (gate timings; --skip-scan's
+# audit row). Everything else it writes is gitignored.
+_RELEASE_WRITES = ("assurance/release-timings.tsv", "assurance/downloads.log")
+
+
+def _dirty_paths(script_dir):
+    """Uncommitted paths that make the working tree differ from HEAD."""
+    r = subprocess.run(
+        ["git", "-C", script_dir, "status", "--porcelain", "-z", "--untracked-files=normal"],
+        capture_output=True,
+        text=True,
+    )
+    if r.returncode != 0:
+        print(f"Release blocked: git status failed: {r.stderr.strip()}", file=sys.stderr)
+        sys.exit(1)
+    dirty = []
+    fields = iter(r.stdout.split("\0"))
+    for field in fields:
+        if not field:
+            continue
+        status, path = field[:2], field[3:]
+        if "R" in status or "C" in status:
+            next(fields, None)  # the rename/copy source
+        if path not in _RELEASE_WRITES:
+            dirty.append(path)
+    return dirty
+
+
+def _head_commit(script_dir):
+    r = subprocess.run(["git", "-C", script_dir, "rev-parse", "HEAD"], capture_output=True, text=True)
+    return r.stdout.strip()
+
+
+def _require_clean_tree(script_dir, dry_run, gated_head=None):
+    """Refuse when what the gates read is not what the tag would publish.
+
+    gated_head: the commit the gates started on; HEAD must not have moved.
+    """
+    if gated_head is not None and _head_commit(script_dir) != gated_head:
+        print("Release blocked: HEAD moved while the gates were running.", file=sys.stderr)
+        sys.exit(1)
+    dirty = _dirty_paths(script_dir)
+    if not dirty:
+        return
+    listing = "".join(f"\n    {p}" for p in dirty[:10])
+    if len(dirty) > 10:
+        listing += f"\n    ... and {len(dirty) - 10} more"
+    if dry_run:
+        print(f"  WARNING: uncommitted changes (a real release would refuse):{listing}", file=sys.stderr)
+        return
+    print(
+        f"\nRelease blocked: {len(dirty)} uncommitted path(s). The gates and {SHA256SUMS_NAME}\n"
+        f"would describe files the tag does not contain. Commit or stash them:{listing}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
 
 
 def _signing_configured():
@@ -582,6 +646,27 @@ def _checksum_step(script_dir):
 # scan-for-malware clean-cache: pass-only, double-checked key, keyed on real bytes.
 SMOKE_CACHE_SCHEMA = 1
 SMOKE_CACHE_DIR_NAME = os.path.join("engineering-loadout", "release-smoke-v1")
+# Keep in step with what tests/prebuilt-binaries and the installer read.
+SMOKE_INPUTS = (
+    "payload",
+    "loadout",
+    "loadout_main.py",
+    "installer_vendor",
+    "envs",
+    ".content-manifest",
+    "tests/prebuilt-binaries",
+    "build/gui-wrapper-env.sh",
+    "build/repair-libpython-dynsym",
+    "build/build-klayout.sh",
+    "build/klayout",
+    "build/firefox",
+    "build/openroad",
+    "build/marktext",
+    "build/pdftotext",
+    "build/yosys",
+    "build/iverilog",
+    "build/markdown-oxide",
+)
 
 
 def _smoke_cache_dir():
@@ -598,18 +683,16 @@ def _smoke_source_fingerprint(script_dir):
     all of payload/ (not a per-platform subset) plus the installer and the probe
     script itself.
 
+    It also covers the repo files the installer and the probes read outside
+    payload/ (SMOKE_INPUTS).
+
     Delegates to build/fingerprint.py --exact (byte hashes, folded in sorted
     order, platform-keyed) -- the same trust semantics as the previous inline
     implementation, one implementation shared with the test suite."""
     fp = os.path.join(script_dir, "build", "fingerprint.py")
-    roots = [
-        os.path.join(script_dir, "payload"),
-        os.path.join(script_dir, "loadout"),
-        os.path.join(script_dir, "loadout_main.py"),
-        os.path.join(script_dir, "tests", "prebuilt-binaries"),
-    ]
+    roots = [os.path.join(script_dir, *rel.split("/")) for rel in SMOKE_INPUTS]
     proc = subprocess.run(
-        [sys.executable, fp, "--exact", "--roots", *roots],
+        [sys.executable, fp, "--exact", "--exclude", "__pycache__", "--roots", *roots],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -823,6 +906,17 @@ def _abort_oom(avail):
     os._exit(3)
 
 
+def _timed_step(name, title, fn, *args):
+    """(result, seconds) with the clock started in the WORKER: timing from
+    submit would add the wait for a free worker to the gate's duration."""
+    t0 = time.monotonic()
+    try:
+        result = fn(*args)
+    except Exception as exc:  # noqa: BLE001 - release gate must surface any worker failure.
+        result = StepResult(name=name, title=title, returncode=1, output=f"{exc}\n")
+    return result, time.monotonic() - t0
+
+
 def _run_parallel_pre_release_steps(
     script_dir, smoke_test, registry_path, malware_scan, tag, skip_scan, use_smoke_cache, scan_flags, smoke_flags
 ):
@@ -897,53 +991,42 @@ def _run_parallel_pre_release_steps(
     watcher.start()
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
-        futures = {}
-        submit_times = {}
+        futures = []
 
-        def submit(fn, *args):
-            fut = executor.submit(fn, *args)
-            submit_times[fut] = time.monotonic()
-            return fut
+        def submit(name, title, fn, *args):
+            futures.append(executor.submit(_timed_step, name, title, fn, *args))
 
         if skip_scan:
-            future = submit(_skip_scan_step, script_dir, tag)
+            submit("malware scan", STEP_SCAN_TITLE, _skip_scan_step, script_dir, tag)
         else:
-            future = submit(_command_step, "malware scan", STEP_SCAN_TITLE, [malware_scan, *scan_flags])
-        futures[future] = ("malware scan", STEP_SCAN_TITLE)
+            cmd = [malware_scan, *scan_flags]
+            submit("malware scan", STEP_SCAN_TITLE, _command_step, "malware scan", STEP_SCAN_TITLE, cmd)
 
-        future = submit(_smoke_step, script_dir, smoke_test, use_smoke_cache, smoke_flags)
-        futures[future] = ("binary smoke test", STEP_SMOKE_TITLE)
+        submit(
+            "binary smoke test",
+            STEP_SMOKE_TITLE,
+            _smoke_step,
+            script_dir,
+            smoke_test,
+            use_smoke_cache,
+            smoke_flags,
+        )
 
         # Cheap (seconds) and independent of the container smoke: the payload
         # must agree with the interpreter it ships. Run it FIRST-class in the
         # release gate so a payload that cannot install is caught here, not
         # by a user on a node.
-        future = submit(_payload_consistency_step, script_dir)
-        futures[future] = ("payload consistency", STEP_PAYLOAD_TITLE)
-
-        future = submit(_version_step, registry_path)
-        futures[future] = ("version table", STEP_VERSIONS_TITLE)
-
-        future = submit(_checksum_step, script_dir)
-        futures[future] = ("checksums", STEP_CHECKSUMS_TITLE)
-
-        future = submit(_manifest_export_step, script_dir)
-        futures[future] = ("manifest export", STEP_MANIFEST_TITLE)
-
-        future = submit(_secret_scan_step, script_dir)
-        futures[future] = ("secret scan", STEP_SECRET_TITLE)
-
-        future = submit(_vuln_scan_step, script_dir)
-        futures[future] = ("vulnerability scan", STEP_VULN_TITLE)
+        submit("payload consistency", STEP_PAYLOAD_TITLE, _payload_consistency_step, script_dir)
+        submit("version table", STEP_VERSIONS_TITLE, _version_step, registry_path)
+        submit("checksums", STEP_CHECKSUMS_TITLE, _checksum_step, script_dir)
+        submit("manifest export", STEP_MANIFEST_TITLE, _manifest_export_step, script_dir)
+        submit("secret scan", STEP_SECRET_TITLE, _secret_scan_step, script_dir)
+        submit("vulnerability scan", STEP_VULN_TITLE, _vuln_scan_step, script_dir)
 
         results = {}
         for future in concurrent.futures.as_completed(futures):
-            name, title = futures[future]
-            try:
-                result = future.result()
-            except Exception as exc:  # noqa: BLE001 - release gate must surface any worker failure.
-                result = StepResult(name=name, title=title, returncode=1, output=f"{exc}\n")
-            _log_gate_result(result, time.monotonic() - submit_times.get(future, time.monotonic()), tag)
+            result, seconds = future.result()
+            _log_gate_result(result, seconds, tag)
             _emit_step_result(result)
             results[result.name] = result
 
@@ -1341,7 +1424,7 @@ def _record_skip_scan_justification(script_dir, tag):
     "--dry-run",
     "dry_run",
     is_flag=True,
-    help="Run pre-release gates only; skip tagging and GitHub release.",
+    help="Run pre-release gates only; skip tagging and GitHub release. Warns (does not refuse) on a dirty tree.",
 )
 @click.option(
     "--skip-scan",
@@ -1402,6 +1485,8 @@ def main(tag, dry_run, skip_scan, allow_unsigned, no_cache, clear_cache):
     smoke_flags = ["--no-cache"] if (no_cache or clear_cache) else []
 
     signing = _preflight(dry_run, allow_unsigned)
+    _require_clean_tree(script_dir, dry_run)
+    gated_head = _head_commit(script_dir)
 
     # Tag derivation needs the authenticated gh (release state) and the network
     # (remote tags). Settling it here means a counter collision or a
@@ -1486,6 +1571,9 @@ def main(tag, dry_run, skip_scan, allow_unsigned, no_cache, clear_cache):
         print("  NOTE: no nvim-plugin-stash.tar.bz2 -- releasing without it.")
         print("        Users will get nvim with no plugins. Build it with")
         print("        build/build-nvim-plugin-stash if that is not what you want.")
+
+    # The gates take long enough for the tree to change under them.
+    _require_clean_tree(script_dir, dry_run, gated_head)
 
     print()
     _print_heading(f"Step 6: Creating tag and GitHub release: {tag}")

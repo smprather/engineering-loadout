@@ -871,8 +871,10 @@ def fmt_text(results):
 @click.option(
     "--bin-dir",
     "bin_dir",
-    default=lambda: os.path.expanduser("~/.local/bin"),
-    show_default="~/.local/bin",
+    default=lambda: os.path.join(
+        os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "loadout", "bin"
+    ),
+    show_default="${XDG_DATA_HOME:-~/.local/share}/loadout/bin",
     metavar="DIR",
     help="Directory containing installed binaries.",
 )

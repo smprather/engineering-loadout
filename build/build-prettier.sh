@@ -92,7 +92,10 @@ cp -r "$WORK_DIR/package/." "$STAGE/lib/node_modules/prettier/"
 cat > "$STAGE/bin/prettier" <<'LAUNCHER'
 #!/bin/sh
 # loadout prettier launcher -- prefix-derived, no embedded path.
-here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=$0
+[ -L "$_self" ] && _self=$(readlink -f -- "$_self")
+here=$(CDPATH= cd -- "$(dirname -- "$_self")" && pwd -P)
 prefix=$(CDPATH= cd -- "$here/.." && pwd -P)
 exec "$prefix/bin/node" "$prefix/lib/node_modules/prettier/bin/prettier.cjs" "$@"
 LAUNCHER

@@ -365,7 +365,10 @@ for b in $GUI_WRAPPED; do
         printf '# the real binary is the sibling .bin and carries no build prefix).\n'
         printf '# Composed of: prefix header + build/gui-wrapper-env.sh +\n'
         printf '# build/gtk3-launcher-env.sh -- see those files for what each fixes.\n'
-        printf 'here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)\n'
+        printf '%s\n' '# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).'
+        printf '%s\n' '_self=$0'
+        printf '%s\n' '[ -L "$_self" ] && _self=$(readlink -f -- "$_self")'
+        printf 'here=$(CDPATH= cd -- "$(dirname -- "$_self")" && pwd -P)\n'
         printf 'prefix=$(CDPATH= cd -- "$here/.." && pwd -P)\n'
         cat "$GUI_ENV_BLOCK" "$GTK_ENV_BLOCK"
         printf 'exec "$here/%s.bin" "$@"\n' "$b"

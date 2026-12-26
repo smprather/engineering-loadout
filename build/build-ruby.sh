@@ -193,7 +193,10 @@ cat > "$tree/usr/bin/ruby" << 'WRAPEOF'
 # loadout ruby launcher. EL8's ruby is not built --enable-load-relative, so its
 # compiled-in $LOAD_PATH points at /usr regardless of where this tree lives;
 # export RUBYLIB/GEM_* derived from this script's location instead.
-prefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=$0
+[ -L "$_self" ] && _self=$(readlink -f -- "$_self")
+prefix=$(CDPATH= cd -- "$(dirname -- "$_self")/.." && pwd -P)
 _rl="$prefix/lib64/ruby:$prefix/share/ruby:$prefix/share/rubygems"
 if [ -n "${RUBYLIB:-}" ]; then
     RUBYLIB="$_rl:$RUBYLIB"
@@ -214,7 +217,10 @@ for s in gem irb rdbg; do
 # The stock script carries a #!/usr/bin/ruby shebang, which resolves to the
 # SYSTEM ruby (EL8 default stream is 2.5, or absent entirely). Run the real
 # script under the loadout ruby instead.
-prefix=\$(CDPATH= cd -- "\$(dirname -- "\$0")/.." && pwd -P)
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=\$0
+[ -L "\$_self" ] && _self=\$(readlink -f -- "\$_self")
+prefix=\$(CDPATH= cd -- "\$(dirname -- "\$_self")/.." && pwd -P)
 exec "\$prefix/bin/ruby" "\$prefix/libexec/ruby/$s" "\$@"
 WRAPEOF
     chmod 755 "$tree/usr/bin/$s"
@@ -223,8 +229,8 @@ echo "  wrapped ruby + gem/irb/rdbg"
 
 # libruby lives in lib64 as its own payload artifact so klayout (and anything
 # else embedding Ruby) links against exactly this copy.
-"$LOADOUT_PATCHELF" --set-rpath '$ORIGIN/../lib64' "$tree/usr/bin/ruby.bin"
 strip "$tree/usr/bin/ruby.bin" 2> /dev/null || true
+"$LOADOUT_PATCHELF" --set-rpath '$ORIGIN/../lib64' "$tree/usr/bin/ruby.bin"
 
 echo "Fixup 4/5: generating the default-gem specs EL8 omits ..."
 # EL8 ships share/gems/specifications/default/ EMPTY, so gems like psych and irb
@@ -348,8 +354,8 @@ mkdir -p "$RUNTIME_DIR" "$LIB_DIR"
 libruby_real=$(cd "$tree/usr/lib64" && ls libruby.so."$series".* 2> /dev/null | head -1)
 [ -n "$libruby_real" ] || { echo "ERROR: libruby.so.$series.* not found" >&2; exit 1; }
 cp "$tree/usr/lib64/$libruby_real" "$workdir/libruby.so.$series"
-"$LOADOUT_PATCHELF" --set-rpath '$ORIGIN' "$workdir/libruby.so.$series"
 strip "$workdir/libruby.so.$series" 2> /dev/null || true
+"$LOADOUT_PATCHELF" --set-rpath '$ORIGIN' "$workdir/libruby.so.$series"
 xz -6 -T1 -f "$workdir/libruby.so.$series"
 cp "$workdir/libruby.so.$series.xz" "$LIB_DIR/libruby.so.$series.xz"
 chmod 644 "$LIB_DIR/libruby.so.$series.xz"

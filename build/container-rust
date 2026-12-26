@@ -59,7 +59,8 @@ PY
     /cache/rustup-init -y --profile minimal --no-modify-path >/dev/null
 fi
 
-if [ ! -x "$UV_DIR/uv" ]; then
+# The version check makes a UV_VERSION bump replace the cached binary.
+if [ "$("$UV_DIR/uv" --version 2>/dev/null | awk '{print $2}')" != "$UV_VERSION" ]; then
     echo "container-rust: installing uv $UV_VERSION into $UV_DIR"
     "$PY" - "$UV_VERSION" <<'PY'
 import sys, tarfile, urllib.request

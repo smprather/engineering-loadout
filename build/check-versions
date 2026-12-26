@@ -56,6 +56,28 @@ HTTP_TIMEOUT = 10
 USER_AGENT = "loadout-check-versions"
 
 
+# Sources for packages farm-versions cannot cover (no usable version probe, or
+# no probed binary).  GitHub ones go through the authenticated API path.
+EXTRA_HOMEPAGES = {
+    "clang": "https://github.com/llvm/llvm-project",
+    "llvm-bolt": "https://github.com/llvm/llvm-project",
+    "gocheat": "https://github.com/Achno/gocheat",
+    "mermaid-ascii": "https://github.com/AlexanderGrooff/mermaid-ascii",
+}
+EXTRA_SCRAPES = {
+    # The npm registry is where the build-*.sh scripts fetch these from.
+    **{
+        name: (f"https://registry.npmjs.org/{name}/latest", r'"version":\s*"([0-9]+(?:\.[0-9]+)+)"')
+        for name in ("netlistsvg", "prettier", "pyright")
+    },
+    "urxvt": ("http://dist.schmorp.de/rxvt-unicode/", r"rxvt-unicode-([0-9]+\.[0-9]+)\.tar"),
+    "firefox": (
+        "https://repo.almalinux.org/almalinux/8/AppStream/x86_64/os/Packages/",
+        r"firefox-([0-9]+\.[0-9]+\.[0-9]+)-[^\"<>]*\.x86_64\.rpm",
+    ),
+}
+
+
 # --------------------------------------------------------------------- loaders
 
 
@@ -80,6 +102,8 @@ def load_homepages():
         if homepage:
             by_name.setdefault(binary_name, homepage)
             by_name.setdefault(display_name, homepage)
+    for name, homepage in EXTRA_HOMEPAGES.items():
+        by_name.setdefault(name, homepage)
     return by_name
 
 
@@ -227,6 +251,11 @@ def upstream_for(name, entry, homepages):
             accept = entry.get("version_url_accept")
             ua = entry.get("version_url_ua")
             return ("scrape", scrape_latest(entry["version_url"], entry["version_pattern"], accept=accept, ua=ua), None)
+        except Exception as e:
+            return ("scrape", "", str(e))
+    if name in EXTRA_SCRAPES:
+        try:
+            return ("scrape", scrape_latest(*EXTRA_SCRAPES[name]), None)
         except Exception as e:
             return ("scrape", "", str(e))
     if entry.get("kind") == "python-tool" and entry.get("uv_tool"):

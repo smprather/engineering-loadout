@@ -447,7 +447,10 @@ done
     printf '# Resolves the install prefix from the installed path (never $HOME, so a\n'
     printf '# --dest-dir install works) and execs the sibling .bin.\n\n'
     # shellcheck disable=SC2016  # $0/$prefix must stay literal here
-    printf 'prefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)\n\n'
+    printf '%s\n' '# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).'
+    printf '%s\n' '_self=$0'
+    printf '%s\n' '[ -L "$_self" ] && _self=$(readlink -f -- "$_self")'
+    printf 'prefix=$(CDPATH= cd -- "$(dirname -- "$_self")/.." && pwd -P)\n\n'
     cat "$GUI_ENV_BLOCK" "$GTK3_ENV_BLOCK"
     # Host fontconfig 2.17+ warns when an app uses fontconfig before FcInit();
     # xfce4-terminal 1.0.4 does not call it. Append our constructor shim AFTER

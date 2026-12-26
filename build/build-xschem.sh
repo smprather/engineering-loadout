@@ -308,7 +308,10 @@ GUI_ENV_BLOCK="$REPO/build/gui-wrapper-env.sh"
     printf '# carries the private Tcl/Tk 8.6 runtime).\n'
     printf '# Composed of: prefix header + build/gui-wrapper-env.sh + the\n'
     printf '# XSCHEM_SHAREDIR handoff -- see that file for what the block fixes.\n'
-    printf 'here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)\n'
+    printf '%s\n' '# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).'
+    printf '%s\n' '_self=$0'
+    printf '%s\n' '[ -L "$_self" ] && _self=$(readlink -f -- "$_self")'
+    printf 'here=$(CDPATH= cd -- "$(dirname -- "$_self")" && pwd -P)\n'
     printf 'prefix=$(CDPATH= cd -- "$here/.." && pwd -P)\n'
     cat "$GUI_ENV_BLOCK"
     printf 'XSCHEM_SHAREDIR="$prefix/share/xschem"\n'

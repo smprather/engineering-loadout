@@ -48,6 +48,8 @@ case "$0" in
     /*) _self=$0 ;;
     *) _self=$(command -v -- "$0") || _self=$0 ;;
 esac
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+[ -L "$_self" ] && _self=$(readlink -f -- "$_self")
 _prefix=$(CDPATH='' cd -- "$(dirname -- "$_self")/.." && pwd 2>/dev/null) || _prefix=""
 
 USER_THEMES=${XDG_CONFIG_HOME:-$HOME/.config}/btop/themes

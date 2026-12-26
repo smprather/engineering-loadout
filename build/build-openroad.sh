@@ -93,9 +93,6 @@ PKG="openroad"
 RELEASES_URL="https://github.com/The-OpenROAD-Project/OpenROAD/tags"
 CLONE_URL="https://github.com/The-OpenROAD-Project/OpenROAD.git"
 
-DEPS_PREFIX="${OPENROAD_DEPS_PREFIX:-${LOADOUT_BUILD_CACHE:-/tmp}/openroad-deps}"
-ORTOOLS_PREFIX="${OPENROAD_ORTOOLS_PREFIX:-${LOADOUT_BUILD_CACHE:-/tmp}/or-tools-install-9.14}"
-INSTALL_PREFIX="${OPENROAD_INSTALL_PREFIX:-${LOADOUT_BUILD_CACHE:-/tmp}/openroad-install-26Q3}"
 JOBS="${JOBS:-$(nproc)}"
 
 BOOST_VERSION=1.87.0
@@ -108,6 +105,13 @@ LEMON_TAG=1.3.1
 CUDD_TAG=3.0.0
 YAMLCPP_TAG=yaml-cpp-0.6.3
 GTEST_TAG=v1.17.0
+
+# /cache outlives a run, so every cached prefix is named for what is in it: a
+# version bump must never link the previous build.
+DEPS_KEY=$(printf '%s ' "$BOOST_VERSION" "$SWIG_TAG" "$BISON_VERSION" "$SPDLOG_TAG" \
+    "$EIGEN_TAG" "$LEMON_TAG" "$CUDD_TAG" "$YAMLCPP_TAG" "$GTEST_TAG" | cksum | cut -d' ' -f1)
+DEPS_PREFIX="${OPENROAD_DEPS_PREFIX:-${LOADOUT_BUILD_CACHE:-/tmp}/openroad-deps-$DEPS_KEY}"
+ORTOOLS_PREFIX="${OPENROAD_ORTOOLS_PREFIX:-${LOADOUT_BUILD_CACHE:-/tmp}/or-tools-install-${ORTOOLS_TAG#v}}"
 
 # The solver libs OR-Tools leaves shared even in a static build. These are the
 # only things this package has to bundle; everything else in the closure is EL8
@@ -147,6 +151,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 loadout_require_tag "$tag" "$0" "$RELEASES_URL" "26Q3"
+INSTALL_PREFIX="${OPENROAD_INSTALL_PREFIX:-${LOADOUT_BUILD_CACHE:-/tmp}/openroad-install-$tag}"
 loadout_require_cmds git cmake curl xz strip readelf tar autoreconf nm objdump
 
 [ -r /opt/rh/gcc-toolset-14/enable ] || {
@@ -191,7 +196,7 @@ build_deps() {
     # the resume into a full rebuild (which is what happened on the first try:
     # include/cudd/cudd.h and include/lemon/lemon/lemon.h are real headers but
     # not at those paths).
-    if cache_ok "$DEPS_PREFIX/.loadout-deps-21" \
+    if cache_ok "$DEPS_PREFIX/.loadout-deps-21-$DEPS_KEY" \
         "$DEPS_PREFIX/bin/bison" \
         "$DEPS_PREFIX/bin/swig" \
         "$DEPS_PREFIX/include/yaml-cpp/yaml.h" \
@@ -284,7 +289,7 @@ build_deps() {
         && ./b2 install -q -j"$JOBS" --with-iostreams --with-serialization --with-system \
              --with-thread --with-test --with-filesystem --with-program_options \
              link=static runtime-link=shared cxxflags=-fPIC > /dev/null 2>&1 )
-    cache_stamp "$DEPS_PREFIX/.loadout-deps-21" \
+    cache_stamp "$DEPS_PREFIX/.loadout-deps-21-$DEPS_KEY" \
         "$DEPS_PREFIX/bin/bison" "$DEPS_PREFIX/bin/swig" \
         "$DEPS_PREFIX/include/yaml-cpp/yaml.h" "$DEPS_PREFIX/include/lemon/lemon.h" \
         "$DEPS_PREFIX/include/cudd.h" "$DEPS_PREFIX/include/boost/version.hpp" \

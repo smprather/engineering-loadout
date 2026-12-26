@@ -154,14 +154,20 @@ cat >"$STAGE/bin/netlistsvg" <<WRAPPER
 #!/bin/sh
 # loadout wrapper: netlistsvg CLI on loadout's bundled Node.js (absolute path --
 # works without any PATH setup).
-PREFIX=\$(CDPATH= cd -- "\$(dirname -- "\$0")/.." && pwd)
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=\$0
+[ -L "\$_self" ] && _self=\$(readlink -f -- "\$_self")
+PREFIX=\$(CDPATH= cd -- "\$(dirname -- "\$_self")/.." && pwd)
 exec "\$PREFIX/bin/node" "\$PREFIX/lib/node_modules/netlistsvg/bin/netlistsvg.js" "\$@"
 WRAPPER
 
 cat >"$STAGE/bin/netlistsvg-dumplayout" <<WRAPPER
 #!/bin/sh
 # loadout wrapper: netlistsvg layout dumper on loadout's bundled Node.js.
-PREFIX=\$(CDPATH= cd -- "\$(dirname -- "\$0")/.." && pwd)
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=\$0
+[ -L "\$_self" ] && _self=\$(readlink -f -- "\$_self")
+PREFIX=\$(CDPATH= cd -- "\$(dirname -- "\$_self")/.." && pwd)
 exec "\$PREFIX/bin/node" "\$PREFIX/lib/node_modules/netlistsvg/bin/exportLayout.js" "\$@"
 WRAPPER
 chmod 755 "$STAGE/bin/netlistsvg" "$STAGE/bin/netlistsvg-dumplayout"

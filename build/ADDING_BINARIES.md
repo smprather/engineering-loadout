@@ -200,7 +200,8 @@ strategy_first(
 
 # Custom extraction (e.g. gnuplot: "6.0 patchlevel 2" -> "6.0.2")
 lambda binary: (lambda m: re.sub(r" patchlevel ", ".", m.group(1)) if m else None)(
-    re.search(r"toolname ([0-9]+\.[0-9]+ patchlevel [0-9]+)", _run([binary, "--version"])))
+    re.search(r"toolname ([0-9]+\.[0-9]+ patchlevel [0-9]+)", _run([binary, "--version"]))
+)
 ```
 
 ### 7. Register in packages.json
@@ -4441,7 +4442,7 @@ Per-tool notes, and why each flag is there:
 
 | tool | configure | why |
 |---|---|---|
-| `yara` | `./bootstrap.sh && ./configure --disable-magic --disable-cuckoo --without-crypto` | the magic and cuckoo modules need libmagic and jansson, which the loadout does not bundle and EL8 does not guarantee. `scan-for-malware` only uses the core scanner. |
+| `yara` | `./bootstrap.sh && ./configure --disable-magic --disable-cuckoo --with-crypto --disable-shared`, with a static libcrypto from the pinned OpenSSL tarball | the magic and cuckoo modules need libmagic and jansson, which the loadout does not bundle and EL8 does not guarantee. Crypto is required: the rules import `hash` and use pe signature fields. Until 2026-12-26 it was built `--without-crypto`, could not compile the rules, and exited 1 without scanning; the scan script read that as CLEAN. The build now compiles the shipped rules as a check. |
 | `rsync` | `./configure --disable-md2man` | skips the man-page toolchain. Do **not** disable xxhash/lz4/zstd: `packages.json` ships `libxxhash.so.0` for rsync, and the rest are EL8 base. |
 | `htop` | `./autogen.sh && ./configure --disable-unicode --enable-static=no` | dynamic against the bundled ncurses. |
 | `xsel` | `./autogen.sh \|\| autoreconf -fi; ./configure` | upstream's `missing` script is older than the host automake, which prints a warning and is harmless. |
@@ -6241,8 +6242,14 @@ silently passes everything would sail through a version probe.
 ### Farm-versions
 
 ```python
-("tclint", "tclint", "https://github.com/nmoroze/tclint",
- strategy_flag(["--version"], r"tclint ([0-9]+\.[0-9]+\.[0-9]+)")),
+(
+    (
+        "tclint",
+        "tclint",
+        "https://github.com/nmoroze/tclint",
+        strategy_flag(["--version"], r"tclint ([0-9]+\.[0-9]+\.[0-9]+)"),
+    ),
+)
 ```
 
 `tclint --version` prints `tclint 0.9.0`. `tclfmt --version` prints the
@@ -7933,8 +7940,8 @@ end to end on 24 CPUs (2026-12-07), including the payload strip/repack chain.
 
 `build/build-shell ./build/build-tmux.sh --tag 3.8` applies every
 `build/tmux/<tag>-*.patch` in name order; none depends on another. The tag in
-the file name selects them, so a tmux bump silently drops all three until they
-are re-ported under the new tag.
+the file name selects them. A bump to a tag without its own patches stops the
+build: port the three to the new tag, or pass `--no-patches`.
 
 | patch | effect |
 |---|---|
@@ -7942,8 +7949,12 @@ are re-ported under the new tag.
 | `3.8-defer-reflow.patch` | a width change rewraps only the visible lines; older history is rewrapped when something reads it |
 | `3.8-faster-resize.patch` | a program hears about its next resize after 100 ms instead of 250 ms |
 
-The last two come from smprather/alacritty-2d `contrib/tmux` (tag v2026.12.1);
-that directory also holds `reflow-fuzz`, which drives two binaries with the same
+The last two come from smprather/alacritty-2d `contrib/tmux` (tag v2026.12.1).
+`3.8-defer-reflow.patch` here has one fix that copy lacks: pending lines are
+rewrapped before `history-limit` trims anything. Without it a pane that was
+narrow and then widened counted old lines at their narrow width and lost
+scrollback stock tmux keeps (63 of 120 long lines in the case that found it).
+That directory also holds `reflow-fuzz`, which drives two binaries with the same
 output and layouts and compares text, colours, screen and cursor:
 
 ```bash

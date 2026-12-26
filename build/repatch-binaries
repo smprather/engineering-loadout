@@ -61,11 +61,19 @@ def is_dynamic_elf(path, patchelf):
     return proc.returncode == 0
 
 
+def is_go(path):
+    with open(path, "rb") as fh:
+        return b".go.buildinfo\0" in fh.read()
+
+
 def get_rpath(path, patchelf):
+    """RPATH/RUNPATH of `path`, or None when patchelf cannot read it."""
     proc = subprocess.run(
         [patchelf, "--print-rpath", path],
         capture_output=True,
     )
+    if proc.returncode != 0:
+        return None
     return proc.stdout.decode("utf-8", "replace").strip()
 
 
@@ -85,17 +93,24 @@ def repatch_archive(archive_path, patchelf, dry_run):
             return "skip"
 
         current = get_rpath(tmp_elf, patchelf)
-        if current == RPATH:
-            print(f"  already patched: {archive_path}")
+        if current is None:
+            print(f"  ERROR: cannot read the RPATH of {archive_path}")
+            return "error"
+        # Any RPATH/RUNPATH means it was already stripped and patchelf'd (some
+        # carry their own order on purpose). Stripping again corrupts it.
+        if current:
+            print(f"  already patched: {archive_path} (rpath {current!r})")
             return "skip"
 
         if dry_run:
-            print("  [dry-run] would patch: {} (current rpath: {!r})".format(archive_path, current or "(none)"))
+            print(f"  [dry-run] would patch: {archive_path} (no rpath)")
             return "would-patch"
 
         # Strip before patchelf: strip after patchelf can leave .dynstr outside
         # a PT_LOAD segment and corrupt the binary at load time.
-        subprocess.run(["/usr/bin/strip", tmp_elf], capture_output=True)
+        # Go is never stripped after the build.
+        if not is_go(tmp_elf):
+            subprocess.run(["/usr/bin/strip", tmp_elf], capture_output=True)
 
         proc = subprocess.run(
             [patchelf, "--set-rpath", RPATH, tmp_elf],
@@ -116,7 +131,7 @@ def repatch_archive(archive_path, patchelf, dry_run):
 
         os.rename(tmp_archive, archive_path)
         tmp_archive = None
-        print("  patched: {} (was: {!r})".format(archive_path, current or "(none)"))
+        print(f"  patched: {archive_path} (was: none)")
         return "patched"
 
     finally:

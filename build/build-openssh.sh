@@ -146,7 +146,10 @@ cat > "$_ssh10_wrapper" << 'EOF'
 # directive. Skip host /etc/ssh/ssh_config by supplying -F unless the caller
 # already supplied one. Normal `ssh` is deliberately left to /usr/bin/ssh.
 
-bin_dir=$(unset CDPATH; cd "$(dirname "$0")" && pwd -P) || exit 1
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=$0
+[ -L "$_self" ] && _self=$(readlink -f -- "$_self")
+bin_dir=$(unset CDPATH; cd "$(dirname "$_self")" && pwd -P) || exit 1
 real="$bin_dir/ssh10.bin"
 
 if [ ! -x "$real" ]; then

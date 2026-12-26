@@ -72,11 +72,48 @@ case "$TOOL" in
     yara)
         # --disable-magic/--disable-cuckoo: those modules need libmagic and
         # jansson, which the loadout does not bundle and EL8 does not guarantee.
-        # scan-for-malware only needs the core scanner.
+        # libcrypto is REQUIRED: the shipped rules import "hash" and use the pe
+        # signature fields, which exist only in a crypto build. A --without-crypto
+        # yara cannot compile them and exits 1 without scanning anything. It is
+        # linked statically, since hosts newer than EL8 have no libcrypto.so.1.1,
+        # and from a pinned OpenSSL tarball, since EL8 has no openssl-static.
+        # OPENSSL_SRC names an already downloaded copy.
+        OPENSSL_VERSION=3.5.10
+        OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+        SSL_TAR="${OPENSSL_SRC:-$STAGE/openssl.tar.gz}"
+        [ -f "$SSL_TAR" ] || curl -fsSL -o "$SSL_TAR" \
+            "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz"
+        echo "$OPENSSL_SHA256  $SSL_TAR" | sha256sum -c - >/dev/null || {
+            echo "ERROR: $SSL_TAR is not openssl-$OPENSSL_VERSION" >&2
+            exit 1
+        }
+        mkdir "$STAGE/ssl-src"
+        tar xzf "$SSL_TAR" -C "$STAGE/ssl-src" --strip-components=1
+        (
+            cd "$STAGE/ssl-src"
+            ./Configure linux-x86_64 no-shared no-tests no-apps no-docs no-dso no-engine no-module \
+                --prefix="$STAGE/ssl" --libdir=lib >/dev/null
+            make -j"$(nproc)" build_generated >/dev/null
+            make -j"$(nproc)" libcrypto.a >/dev/null
+        )
+        mkdir -p "$STAGE/static"
+        cp "$STAGE/ssl-src/libcrypto.a" "$STAGE/static/"
         ./bootstrap.sh >/dev/null 2>&1
-        ./configure --disable-magic --disable-cuckoo --without-crypto >/dev/null
+        ./configure --disable-magic --disable-cuckoo --with-crypto --disable-shared \
+            CPPFLAGS="-I$STAGE/ssl-src/include" \
+            LDFLAGS="-L$STAGE/static" LIBS="-ldl -lpthread" >/dev/null
         make -j"$(nproc)" >/dev/null
         BUILT="$SRC/yara"
+        if readelf -d "$BUILT" | grep -q 'libcrypto'; then
+            echo "ERROR: yara links libcrypto dynamically" >&2
+            exit 1
+        fi
+        bzip2 -dc "$REPO/build/yara/yara-rules-full.yar.bz2" >"$STAGE/rules.yar"
+        echo probe >"$STAGE/probe"
+        "$BUILT" -w "$STAGE/rules.yar" "$STAGE/probe" || {
+            echo "ERROR: this yara cannot compile build/yara's rules" >&2
+            exit 1
+        }
         ;;
     rsync)
         # --disable-md2man avoids the doc toolchain; --disable-xxhash etc. are
@@ -265,6 +302,12 @@ if [ "$TOOL" = "nethogs" ]; then
     chmod 644 "$LIB_DIR/$PCAP_SO.xz"
     rm -rf "$PCAP_TMP"
     echo "Staged: payload/el8.x86_64.glibc2p28/lib64/$PCAP_SO.xz"
+fi
+
+if [ "$TOOL" = "yara" ]; then
+    # Not a package: no version to stamp in packages.json.
+    echo "Staged: build/yara/yara.bz2"
+    exit 0
 fi
 
 python3 - "$REPO/payload/packages.json" "$TOOL" "${TAG#v}" <<'PYEOF'

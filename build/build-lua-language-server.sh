@@ -129,7 +129,10 @@ chmod 755 "$stage/share/lua-language-server/bin/lua-language-server"
 # install resolves the share tree without any build-time prefix baked in.
 cat > "$workdir/wrapper" << 'WRAPEOF'
 #!/bin/sh
-bindir=$(CDPATH= cd "$(dirname "$0")" 2>/dev/null && pwd) || exit 1
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=$0
+[ -L "$_self" ] && _self=$(readlink -f -- "$_self")
+bindir=$(CDPATH= cd "$(dirname "$_self")" 2>/dev/null && pwd) || exit 1
 exec "$bindir/../share/lua-language-server/bin/lua-language-server" "$@"
 WRAPEOF
 chmod 755 "$workdir/wrapper"
