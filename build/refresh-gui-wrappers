@@ -18,9 +18,10 @@ workflow is edit the block, then refresh before committing. --old-block FILE
 overrides the git lookup.
 
 Targets (add a new one here when a launcher adopts the shared block):
-  build/gvim-launcher.sh, build/mate-terminal/mate-terminal-launcher.sh
+  build/alacritty-2d-launcher.sh, build/gvim-launcher.sh,
+  build/mate-terminal/mate-terminal-launcher.sh
       committed composed sources
-  payload/<platform>/bin/{gvim,gtkwave,rtlbrowse,surfer,twinwave,
+  payload/<platform>/bin/{alacritty-2d,gvim,gtkwave,rtlbrowse,surfer,twinwave,
                           xfce4-terminal,xschem}.xz
   payload/<platform>/runtime/{klayout,magic,mate-terminal}.tar.xz
       shipped wrappers, direct and inside runtime archives
@@ -51,6 +52,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BLOCK_REL = "build/gui-wrapper-env.sh"
 
 DIRECT = [
+    "bin/alacritty-2d.xz",
     "bin/gvim.xz",
     "bin/gtkwave.xz",
     "bin/rtlbrowse.xz",
@@ -67,6 +69,7 @@ ARCHIVES = [
 ]
 
 SOURCES = [
+    "build/alacritty-2d-launcher.sh",
     "build/gvim-launcher.sh",
     "build/mate-terminal/mate-terminal-launcher.sh",
 ]

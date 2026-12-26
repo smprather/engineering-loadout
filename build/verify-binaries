@@ -170,6 +170,7 @@ _SKIP_REASONS = {
     # build script pins the source RPM NVR and guards the NEEDED closure; there
     # is nothing for the download+strip+compare pipeline to do (it extracts
     # tar/zip/gz archives, not RPMs).
+    "alacritty-2d": "first-party EL8 release tarball; build-alacritty-2d.sh checks its published sha256 (RUNPATH added after)",
     "xfce4-terminal": "EL8 EPEL RPM repack (xfce4-terminal-1.0.4-1.el8); pinned by the build script, no upstream binary release",
     # EL8 source builds -- old Rust toolchain links libpthread.so.0/libdl.so.2 separately;
     # official releases use newer Rust (>=1.62) where these are folded into glibc.

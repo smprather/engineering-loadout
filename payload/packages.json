@@ -2471,6 +2471,31 @@
       ],
       "description": "MATE Terminal — GTK3 tabbed VTE terminal (shanghai bundle from EL8 EPEL; GSettings keyfile backend, no dconf-service needed)"
     },
+    "alacritty-2d": {
+      "kind": "bin",
+      "bins": [
+        "alacritty-2d",
+        "alacritty-2d.bin"
+      ],
+      "archive": "payload/PLATFORM/runtime/alacritty-2d.tar.xz",
+      "sentinel": "share/licenses/alacritty-2d/VTE-COPYING.LGPL3",
+      "install_to": "~/.local",
+      "version": "2026.12.2",
+      "version_url": "https://github.com/smprather/alacritty-2d/releases",
+      "platforms": [
+        "linux"
+      ],
+      "tags": [
+        "terminal",
+        "gui",
+        "x11"
+      ],
+      "optional": true,
+      "depends": [
+        "gui_libs"
+      ],
+      "description": "Alacritty fork that draws on the CPU for X11 without a GPU (NoMachine, VNC). Opt-in: install with ./loadout install alacritty-2d"
+    },
     "xfce4-terminal": {
       "kind": "bin",
       "bins": [
@@ -3775,6 +3800,7 @@
         "st",
         "mate-terminal",
         "xfce4-terminal",
+        "alacritty-2d",
         "xephyr",
         "firefox"
       ],

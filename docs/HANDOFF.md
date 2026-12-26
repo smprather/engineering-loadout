@@ -13,7 +13,7 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
-## 2026-12-26 -- patched tmux 3.8, gui_libs PCRE1 fix, alacritty-2d prepared
+## 2026-12-26 -- patched tmux 3.8, gui_libs PCRE1 fix, alacritty-2d added
 
 On branch `claude/nifty-ride-gt3ehb`; touches the registry, so it ships in a
 class C release. Tier 1/2 were run selectively and Tier 3 not at all.
@@ -23,19 +23,14 @@ class C release. Tier 1/2 were run selectively and Tier 3 not at all.
 - **gui_libs** now declares `libpcre.so.1`. Its GLib needs it and only zsh
   declared it, so a minimal `install xfce4-terminal` failed to load on hosts
   without PCRE1. `needed-closure` lists it in `EL8_ONLY`.
-- **alacritty-2d** (new package, not in the registry yet): launcher and import
-  script are committed. v2026.12.1 is locked and empty (immutable releases);
-  v2026.12.2 is a draft with both packages, waiting for the operator to publish
-  it. Its EL8 tarball passed the import in a scratch copy, and the window,
-  child environment and SpawnNewInstance were checked with EL's libraries on
-  Ubuntu 24.04 and in almalinux:8.10. It needs the host's `/usr/share/X11/xkb`
-  (xkeyboard-config), like Xephyr, and panics without it. Then: run the
-  import; add the registry entry (`optional`, depends `gui_libs`, member of
-  `@gui-suite`); add both launcher copies to `build/refresh-gui-wrappers`
-  (SOURCES and DIRECT); farm-versions, verify-binaries and update entries; a
-  Tier 2 Xvfb test (text drawn, no GL library mapped, EL's cairo/pango used,
-  clean child environment, SpawnNewInstance re-runs the launcher). Check font
-  selection on a host with fontconfig >= 2.17, and `session-check` in NoMachine.
+- **alacritty-2d 2026.12.2** added: optional, in `@gui-suite`, see AGENTS.md and
+  ADDING_BINARIES.md. It was imported from the fork's DRAFT release, tarball
+  sha256 `33aa8e0c...`. Before EL ships it, the operator must publish that draft
+  on GitHub, and the published `.sha256` must still be that one: a push to the
+  fork's `main` before publishing rebuilds the draft with other bytes, and then
+  the import has to be repeated. The payload's SOURCE file links to the tag that
+  publishing creates. Still unchecked: font selection on a host with fontconfig
+  >= 2.17, a full EL8 desktop, and `session-check` in NoMachine.
 - **Open:** the faster `envs/tmux/scripts/tmux-3col-layout.sh` the operator has
   is not in the repo yet.
 
