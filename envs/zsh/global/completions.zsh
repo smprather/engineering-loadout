@@ -13,9 +13,8 @@
 # functions) via the same archive to <root>/share/zsh. The BINARY's built-in
 # fpath and module_path both point at the build prefix, which is gone -- so both
 # have to be repointed at the installed tree, honouring the shared prefix.
-_zsh_root="${LOADOUT_CFG_SHARED_PREFIX:-$HOME/.local}"
-_zsh_share="${LOADOUT_CFG_SHARED_PREFIX:+$LOADOUT_CFG_SHARED_PREFIX/share/zsh}"
-_zsh_share="${_zsh_share:-$HOME/.local/share/zsh}"
+_zsh_root="${LOADOUT_CFG_SHARED_PREFIX:-$HOME/.local/share/loadout}"
+_zsh_share="$_zsh_root/share/zsh"
 _zsh_module_dir="$_zsh_root/lib/zsh/$ZSH_VERSION"
 if [[ -d "$_zsh_module_dir" ]]; then
     module_path=("$_zsh_module_dir" $module_path)

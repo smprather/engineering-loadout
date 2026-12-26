@@ -16,17 +16,19 @@ TERM = "xterm-256color"
 #              { family = "Hack Nerd Font Mono",   weight = "Medium" },
 #          })
 #          config.line_height = 0.9
-# Alacritty has no font fallback list: it uses one family and fontconfig picks a
-# fallback automatically. "Iosevka Nerd Font Mono" Medium is the primary face.
-# "Hack Nerd Font Mono" fallback and the relative line_height = 0.9 have no
-# direct Alacritty keys (Alacritty only supports integer-pixel font.offset /
-# font.glyph_offset, not a line-height factor). Omitted intentionally.
+# Alacritty has no font fallback list: it uses one family, and alacritty-2d falls
+# back to a proportional font when that family is missing. Iosevka is no longer
+# bundled, so the family here is the bundled "Hack Nerd Font Mono" (wezterm.lua's
+# own fallback). With Iosevka installed on the host, switch by setting
+# family = "Iosevka Nerd Font Mono" and style = "Medium" below.
+# The relative line_height = 0.9 has no direct Alacritty key (only integer-pixel
+# font.offset / font.glyph_offset, not a line-height factor). Omitted intentionally.
 [font]
 size = 11.0
 
 [font.normal]
-family = "Iosevka Nerd Font Mono"
-style = "Medium"
+family = "Hack Nerd Font Mono"
+style = "Regular"
 
 # --- Selection ---------------------------------------------------------------
 # WezTerm copies selections to the clipboard by default (CompleteSelection

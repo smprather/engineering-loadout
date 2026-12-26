@@ -21,7 +21,8 @@
 # finds the processes on THIS host holding such files, offers to kill each one
 # from a terminal (SIGTERM; SIGKILL only if asked again), and retries. Holders
 # it cannot see, on another host or another user's, are reported, never
-# guessed at. "This shell" is $PPID: every caller runs this as a direct child
+# guessed at. ".", "..", "/" and $HOME (however spelled) are refused outright.
+# "This shell" is $PPID: every caller runs this as a direct child
 # of the interactive shell, which is never offered for killing.
 #
 # tests/env-delete runs it through all three shells (NFS emulated);
@@ -192,6 +193,33 @@ while (($# > 0)); do
     shift
 done
 ((${#targets[@]} > 0)) || usage
+
+# Refuse, before anything is touched, every PATH that is or resolves to ".",
+# "..", "/", $HOME or a directory holding $HOME: rm refuses some of these, but
+# the chmod pass below would already have unsealed the whole tree. A symlink
+# given with a trailing slash means the link itself, never its target.
+home=
+[[ -n ${HOME:-} ]] && home=$(command realpath -m -- "$HOME")
+for i in "${!targets[@]}"; do
+    target=${targets[i]}
+    bare=$target
+    while [[ $bare == ?*/ ]]; do bare=${bare%/}; done
+    case ${bare##*/} in
+    . | ..) real=/ ;;
+    *)
+        if [[ -L $bare ]]; then
+            targets[i]=$bare
+            continue
+        fi
+        [[ -e $target ]] || continue
+        real=$(command realpath -m -- "$target") || real=/
+        ;;
+    esac
+    if [[ $real == / || $home == "$real" || $home == "$real"/* ]]; then
+        printf "delete: refusing to remove '%s'\n" "$target" >&2
+        exit 1
+    fi
+done
 
 rc=0
 for target in "${targets[@]}"; do

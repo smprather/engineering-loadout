@@ -1,7 +1,7 @@
 ####################################################################################################
 ###################################        Notes       #############################################
 ####################################################################################################
-# * All vars that start with _ will be destroyed before exitting bashrc
+# * Loadout's scratch vars (_lo_*, _loadout_*) are destroyed before exiting bashrc
 #
 ####################################################################################################
 ###################################       Debug        #############################################
@@ -92,8 +92,8 @@ fi
 #BASHRC_STARTUP_TRACE_VARS="PATH FOO"
 #BASHRC_STARTUP_TRACE_VARS=(PATH FOO)
 if [[ -n ${BASHRC_STARTUP_TRACE_VARS[*]:-} ]]; then
-    # State/function use non "_" names so unset_bashrc_local_vars (which wipes
-    # _* just before teardown) can't clear them mid-run.
+    # State/function use non "_" names so unset_bashrc_local_vars (run just
+    # before teardown) can't clear them mid-run.
     declare -A BASHRC_TRACE_PREV=()
     BASHRC_TRACE_SRC=
     BASHRC_TRACE_LOC="(init)"

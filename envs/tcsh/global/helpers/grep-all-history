@@ -2,7 +2,7 @@
 # Search every per-PID shell history file this user owns.
 #
 # Backs the `gah` alias; mirrors gah() in envs/bash/global/aliases.sh, extended
-# to cover tcsh's own per-PID history files as well as bash's -- a user on tcsh
+# to cover tcsh's and zsh's per-PID history files as well as bash's -- a user on tcsh
 # still accumulates bash histories from scripts and from tmux panes running bash.
 
 [ $# -ge 1 ] || { echo "usage: gah PATTERN..." >&2; exit 2; }
@@ -12,9 +12,13 @@
 # word-split of $files below is intentional.
 files=''
 for candidate in /run/user/*/bash_history.* /run/user/*/tcsh_history.* \
+                 /run/user/*/zsh_history.* \
                  "${XDG_RUNTIME_DIR:-/nonexistent}"/bash_history.* \
-                 "${XDG_RUNTIME_DIR:-/nonexistent}"/tcsh_history.*; do
+                 "${XDG_RUNTIME_DIR:-/nonexistent}"/tcsh_history.* \
+                 "${XDG_RUNTIME_DIR:-/nonexistent}"/zsh_history.*; do
     [ -e "$candidate" ] || continue
+    # XDG_RUNTIME_DIR is often /run/user/<uid>: list each file once.
+    case " $files " in *" $candidate "*) continue ;; esac
     files="$files $candidate"
 done
 

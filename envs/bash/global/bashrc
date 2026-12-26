@@ -21,7 +21,6 @@ _loadout_global_hook 1
 if [[ -r $HOME/.nvm ]]; then
     export NVM_DIR="$HOME/.nvm"
     [[ -s "$NVM_DIR/nvm.sh" ]] && source "$NVM_DIR/nvm.sh"
-    [[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
 fi
 
 # Add common user-level bins used by local tooling.
@@ -303,43 +302,6 @@ if is_truthy "${LOADOUT_CFG_ENABLE_SSH_AGENT}"; then
     fi
 fi
 
-# fzf: shell integration (CTRL-T file picker, CTRL-R history, ALT-C cd)
-if command -v fzf >&/dev/null && is_truthy "${LOADOUT_CFG_ENABLE_FZF}"; then
-    if [[ -n $_bat_exec ]]; then
-        # https://junegunn.github.io/fzf/shell-integration/
-        # Preview file content using bat (https://github.com/sharkdp/bat)
-        export FZF_CTRL_T_OPTS="--walker-skip .git,.snapshot --preview 'bat -n --color=always {}' --bind 'ctrl-/:change-preview-window(down|hidden|)'"
-    else
-        export FZF_CTRL_T_OPTS="--walker-skip .git,.snapshot --preview 'cat {}' --bind 'ctrl-/:change-preview-window(down|hidden|)'"
-    fi
-    # https://github.com/junegunn/fzf?tab=readme-ov-file#key-bindings-for-command-line
-    eval "$(fzf --bash)"
-fi
-
-# zoxide: smart cd with frecency tracking (z/zi commands)
-if command -v zoxide >/dev/null && is_truthy "${LOADOUT_CFG_ENABLE_ZOXIDE}"; then
-    eval "$(zoxide init bash)"
-    # Every zoxide jump (z, zi, and its internal paths) funnels through
-    # __zoxide_cd, whose generated body is `builtin cd -- "$@"` -- which skips
-    # the ls that the cd wrapper runs. Re-point that one choke point at the cd
-    # function so "changing directory always lists" stays true for z/zi too.
-    # Overriding here rather than wrapping z/zi covers future zoxide verbs.
-    __zoxide_cd() { cd "$@" || return; }
-fi
-
-# tmux-path-store: create per-path tmux session aliases.
-# The EXECUTABLE is kebab-case (upstream renamed it in v1.0.1); the CONFIG VARIABLE
-# stays LOADOUT_CFG_ENABLE_TMUX_PATH_STORE -- it is a shell variable name, so it
-# cannot take a dash. `${LOADOUT_CFG_ENABLE_tmux-path-store}` is not a typo bash
-# rejects: it parses as ${LOADOUT_CFG_ENABLE_tmux-...}, i.e. parameter
-# LOADOUT_CFG_ENABLE_tmux with the default "path-store", which is always unset, so
-# it expands to "path-store" -- and is_truthy() treats any non-empty string as true.
-# The toggle then silently stops working (always on, =0 ignored) and `bash -n` is
-# perfectly happy. Do not "finish" the rename here.
-if is_truthy "${LOADOUT_CFG_ENABLE_TMUX_PATH_STORE}" && command -v tmux-path-store >/dev/null; then
-    eval $(tmux-path-store --bash)
-fi
-
 # Environment Modules moved ABOVE the non-interactive return: batch jobs and
 # `ssh host cmd` need `module` too (issue #17, tests/env-bash-runtime).
 
@@ -510,15 +472,57 @@ if declare -F _comp_complete_minimal >/dev/null; then
     complete -r -D 2>/dev/null
     complete -D -F _comp_complete_minimal
 fi
-for _layer in global corp site team project user; do
-    for _comp_file in $BASH_CONFIG_DIR/$_layer/completions/*.bash; do
+for _lo_layer in global corp site team project user; do
+    for _lo_comp_file in $BASH_CONFIG_DIR/$_lo_layer/completions/*.bash; do
         # Must check for exist since no-glob-match in bash resolves to the whole glob string with the * in it
-        source_if_exists $_comp_file
+        source_if_exists $_lo_comp_file
     done
 done
-for _cmd in uv ruff ty; do
-    command -v $_cmd >/dev/null && eval "$($_cmd generate-shell-completion bash)"
+for _lo_cmd in uv ruff ty; do
+    command -v $_lo_cmd >/dev/null && eval "$($_lo_cmd generate-shell-completion bash)"
 done
+# Integrations that register completions or prompt hooks come after the
+# `complete -r` above and the prompt block's PROMPT_COMMAND reset, which would
+# otherwise wipe what they register.
+[[ -r $HOME/.nvm && -s $NVM_DIR/bash_completion ]] && source "$NVM_DIR/bash_completion"
+
+# fzf: shell integration (CTRL-T file picker, CTRL-R history, ALT-C cd)
+if command -v fzf >&/dev/null && is_truthy "${LOADOUT_CFG_ENABLE_FZF}"; then
+    if [[ -n $_bat_exec ]]; then
+        # https://junegunn.github.io/fzf/shell-integration/
+        # Preview file content using bat (https://github.com/sharkdp/bat)
+        export FZF_CTRL_T_OPTS="--walker-skip .git,.snapshot --preview 'bat -n --color=always {}' --bind 'ctrl-/:change-preview-window(down|hidden|)'"
+    else
+        export FZF_CTRL_T_OPTS="--walker-skip .git,.snapshot --preview 'cat {}' --bind 'ctrl-/:change-preview-window(down|hidden|)'"
+    fi
+    # https://github.com/junegunn/fzf?tab=readme-ov-file#key-bindings-for-command-line
+    eval "$(fzf --bash)"
+fi
+
+# zoxide: smart cd with frecency tracking (z/zi commands)
+if command -v zoxide >/dev/null && is_truthy "${LOADOUT_CFG_ENABLE_ZOXIDE}"; then
+    eval "$(zoxide init bash)"
+    # Every zoxide jump (z, zi, and its internal paths) funnels through
+    # __zoxide_cd, whose generated body is `builtin cd -- "$@"` -- which skips
+    # the ls that the cd wrapper runs. Re-point that one choke point at the cd
+    # function so "changing directory always lists" stays true for z/zi too.
+    # Overriding here rather than wrapping z/zi covers future zoxide verbs.
+    __zoxide_cd() { cd "$@" || return; }
+fi
+
+# tmux-path-store: create per-path tmux session aliases.
+# The EXECUTABLE is kebab-case (upstream renamed it in v1.0.1); the CONFIG VARIABLE
+# stays LOADOUT_CFG_ENABLE_TMUX_PATH_STORE -- it is a shell variable name, so it
+# cannot take a dash. `${LOADOUT_CFG_ENABLE_tmux-path-store}` is not a typo bash
+# rejects: it parses as ${LOADOUT_CFG_ENABLE_tmux-...}, i.e. parameter
+# LOADOUT_CFG_ENABLE_tmux with the default "path-store", which is always unset, so
+# it expands to "path-store" -- and is_truthy() treats any non-empty string as true.
+# The toggle then silently stops working (always on, =0 ignored) and `bash -n` is
+# perfectly happy. Do not "finish" the rename here.
+if is_truthy "${LOADOUT_CFG_ENABLE_TMUX_PATH_STORE}" && command -v tmux-path-store >/dev/null; then
+    eval $(tmux-path-store --bash)
+fi
+
 # 6: after bash completions loaded.
 _loadout_global_hook 6
 
@@ -556,6 +560,10 @@ if fpcmp $_glibc -gt 2.17; then
     elif [[ ${LOADOUT_CFG_PREFERRED_LS} == "ls" ]]; then
         eval "
         ls() {
+            if [[ \$1 == '-1' ]]; then
+                /bin/ls \"\$@\"
+                return
+            fi
             local option_a=\$([[ \$list_all == 1 ]] && echo -n '-a' || echo -n '')
             local option_h=\$([[ \$human_readable == 1 ]] && echo -n '' || echo -n '--human-readable')
             local option_g=\$([[ \$show_group == 1 ]] && echo -n '' || echo -n '--no-group')
@@ -576,6 +584,17 @@ source_if_exists "$BASH_CONFIG_DIR/global/aliases.sh"
 cd() {
     if [[ "$1" == "cd" ]]; then
         shift
+    fi
+    # Leading -L/-P/-e/-@ belong to the builtin. Any other dash word that is not
+    # a directory goes to it too, to be rejected rather than offered for mkdir.
+    local -a _cd_opts=()
+    while [[ $1 == -[LPe@]* && $1 != -*[!LPe@]* ]]; do
+        _cd_opts+=("$1")
+        shift
+    done
+    if [[ $1 == -?* && $1 != -- && ! -d $1 ]]; then
+        builtin cd "${_cd_opts[@]}" "$@"
+        return
     fi
     # `--` ends the options: what follows is a path even when it starts with a
     # dash. tmux-path-store's cd0..cd9 hooks and the ERR trap below pass it.
@@ -613,7 +632,8 @@ cd() {
         done
 
         if [[ -d "$create_base" && -w "$create_base" ]]; then
-            read -r -p "$target does not exist. Create it with parent directories? [y]/n " response
+            # EOF (Ctrl-D, closed stdin) is a no, not an empty "yes".
+            read -r -p "$target does not exist. Create it with parent directories? [y]/n " response || return 1
             if [[ -z "$response" || $response =~ ^[Yy]$ ]]; then
                 mkdir -p -- "$target" || return
             else
@@ -624,9 +644,9 @@ cd() {
 
     # A dash-led name is a path, not an option; a bare `-` stays OLDPWD.
     if [[ $target == -?* ]]; then
-        builtin cd -- "$target" && human_readable=0 ls
+        builtin cd "${_cd_opts[@]}" -- "$target" && human_readable=0 ls
     else
-        builtin cd "$target" && human_readable=0 ls
+        builtin cd "${_cd_opts[@]}" "$target" && human_readable=0 ls
     fi
     # z "$target" && human_readable=0 ls
 }
@@ -812,7 +832,8 @@ extract_rpm() {
 }
 
 zhead() {
-    zcat "${@: -1}" | head $(array_slice 0:-1 ${@})
+    [[ $# -gt 0 ]] || return 2
+    zcat -- "${@: -1}" | head "${@:1:$#-1}"
 }
 
 # Executing a directory will cd to that directory. Makes it so that you can

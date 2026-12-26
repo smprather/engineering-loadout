@@ -80,7 +80,7 @@ tree() {
 ### Editing ###
 vi() { "${LOADOUT_CFG_PREFERRED_VI:-nvim}" "$@"; }
 vim() { vi "$@"; }
-vic() { "${LOADOUT_CFG_PREFERRED_VI:-nvim}" --clean -u "$HOME/.vimrc" "$@"; }
+vic() { "${LOADOUT_CFG_PREFERRED_VI:-nvim}" --clean -u "$HOME/.config/vim/vimrc" "$@"; }
 vii() {
     local target
     target=$(
@@ -92,7 +92,7 @@ vii() {
     [[ -n $target ]] || return 1
     vi "$target"
 }
-vimdiff() { NVIM_WRAPPER_OPTS='-d -R' "${LOADOUT_CFG_PREFERRED_VI:-nvim}" "$@"; }
+vimdiff() { "${LOADOUT_CFG_PREFERRED_VI:-nvim}" -d -R "$@"; }
 vid() { "${LOADOUT_CFG_PREFERRED_VI:-nvim}" -d "$@"; }
 ovi() { command vim "$@"; }
 fls() {
@@ -179,6 +179,12 @@ else
     f() { find . "$@"; }
 fi
 fc() {
+    # zsh's history builtin is also `fc`, and fzf's Ctrl-R widget calls
+    # `fc -rl 1`: an option as the first argument means the builtin there.
+    if [[ -n ${ZSH_VERSION:-} && ${1:-} == -* ]]; then
+        builtin fc "$@"
+        return
+    fi
     if [[ $loadout_find_uses_fd == 1 || $# -eq 0 ]]; then
         f "$@" | wc -l
     else
@@ -196,12 +202,15 @@ gah() {
     local candidates=(
         /run/user/*/bash_history.*
         /run/user/*/tcsh_history.*
+        /run/user/*/zsh_history.*
         "${XDG_RUNTIME_DIR:-/nonexistent}"/bash_history.*
         "${XDG_RUNTIME_DIR:-/nonexistent}"/tcsh_history.*
+        "${XDG_RUNTIME_DIR:-/nonexistent}"/zsh_history.*
     )
     local history_files=() f
     for f in "${candidates[@]}"; do
-        [[ -e $f ]] && history_files+=("$f")
+        # XDG_RUNTIME_DIR is often /run/user/<uid>: list each file once.
+        [[ -e $f && " ${history_files[*]} " != *" $f "* ]] && history_files+=("$f")
     done
     [[ ${#history_files[@]} -gt 0 ]] || return 1
     if command -v rg >/dev/null 2>&1; then
@@ -258,16 +267,16 @@ alias rs='rsync --archive --info=progress2 --info=name0 --no-inc-recursive --exc
 unalias du dum 2>/dev/null || true
 du() {
     if [[ $# -eq 0 ]]; then
-        command du --block-size=G -s -- * | sort -r -n -k 1
+        command du --block-size=G -s -- * | sort -r -h -k 1
     else
-        command du --block-size=G -s -- "$@" | sort -r -n -k 1
+        command du --block-size=G -s "$@" | sort -r -h -k 1
     fi
 }
 dum() {
     if [[ $# -eq 0 ]]; then
-        command du --block-size=M -s -- * | sort -r -n -k 1
+        command du --block-size=M -s -- * | sort -r -h -k 1
     else
-        command du --block-size=M -s -- "$@" | sort -r -n -k 1
+        command du --block-size=M -s "$@" | sort -r -h -k 1
     fi
 }
 unalias df 2>/dev/null || true
@@ -367,15 +376,52 @@ if [[ -n $_bat_exec ]]; then
     catp() { "$loadout_bat_exec" "$@"; }
 fi
 lns() {
-    # Assume deletion of any existing sym-link
-    if [[ -n $2 ]]; then
-        if [[ -L $2 ]]; then
-            rm -f -- "$2"
+    # Replace an existing symlink at the destination. ln's options are skipped
+    # when picking operands, so `lns -s SRC DST` never removes SRC. With -t, or
+    # more than two operands, nothing is removed.
+    local arg first='' second='' count=0 skip=0 opts=1 target_dir=0
+    for arg in "$@"; do
+        if [[ $skip == 1 ]]; then
+            skip=0
+            continue
         fi
-    else
+        if [[ $opts == 1 ]]; then
+            case $arg in
+            --)
+                opts=0
+                continue
+                ;;
+            --target-directory=*)
+                target_dir=1
+                continue
+                ;;
+            --target-directory | -t | -[!-]*t)
+                target_dir=1
+                skip=1
+                continue
+                ;;
+            --suffix | -S | -[!-]*S)
+                skip=1
+                continue
+                ;;
+            -?*) continue ;;
+            esac
+        fi
+        count=$((count + 1))
+        case $count in
+        1) first=$arg ;;
+        2) second=$arg ;;
+        esac
+    done
+    if [[ $target_dir == 0 && $count == 2 ]]; then
+        if [[ -L $second && $first != "$second" ]]; then
+            rm -f -- "$second"
+        fi
+    elif [[ $target_dir == 0 && $count == 1 ]]; then
         local b
-        b=$(basename -- "$1")
-        if [[ -L $b ]]; then
+        b=$(basename -- "$first")
+        # Not when the operand IS ./b: that would remove the source itself.
+        if [[ -L $b && ! $(dirname -- "$first") -ef . ]]; then
             rm -f -- "$b"
         fi
     fi

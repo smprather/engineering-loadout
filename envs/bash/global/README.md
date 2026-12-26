@@ -52,6 +52,7 @@ alone -- tightening it would trust whatever a co-tenant already planted there
 | `PYTHONPYCACHEPREFIX` | `$LOADOUT_CFG_SHM_DIR/$USER/pycache` | unset (Python's own `__pycache__`) |
 | eza copy run by `ls` | `$LOADOUT_CFG_SHM_DIR/$USER/bin/eza` | eza in place |
 | nvim swap dir / vitmp | `<TMPDIR or shm>/$USER/{vim,vitmp}` | `stdpath("state")/{swap,vitmp}` |
+| vim vitmp (same file as nvim's) | `<TMPDIR or shm>/$USER/vitmp` | `~/.cache/vim/vitmp` |
 
 `LOADOUT_CFG_SHM_DIR` defaults to `/dev/shm`; it exists mainly so
 `tests/env-private-dirs` can point it at a temp dir. tcsh applies the same rule

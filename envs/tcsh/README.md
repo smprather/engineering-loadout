@@ -78,7 +78,7 @@ Modules' `module`/`_module_raw`/`ml`, gawk path helpers, site tooling) are
 preserved. The loadout only overrides aliases it defines itself.
 
 For split installs, `loadout install @envs` bakes
-`LOADOUT_CFG_SHARED_PREFIX=<shared>/local` into both bash and tcsh global config
+`LOADOUT_CFG_SHARED_PREFIX=<shared>` into both bash and tcsh global config
 defaults. A direct tcsh login then finds shared `bin/`, `TERMINFO_DIRS`, typelibs,
 GUI helper paths, and any shared fonts (`FONTCONFIG_FILE`) without relying on the
 parent process to export the prefix.

@@ -22,7 +22,10 @@ return {
                 comments = { italic = true },
             },
         })
-        vim.cmd([[colorscheme tokyonight-night]])
+        -- A scheme that will not load must not leave the editor unstyled.
+        if not pcall(vim.cmd.colorscheme, vim.g.cfg_colorscheme or "tokyonight-night") then
+            vim.cmd.colorscheme("tokyonight-night")
+        end
         vim.api.nvim_set_hl(0, "Comment",                    { fg = "#EECC99" })
         vim.api.nvim_set_hl(0, "DiagnosticUnderlineError",   { sp = "Red",  undercurl = true })
         vim.api.nvim_set_hl(0, "DiagnosticUnderlineWarn",    { sp = "Cyan", undercurl = true })

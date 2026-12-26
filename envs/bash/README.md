@@ -52,7 +52,7 @@ bashrc
   `-- team/bashrc                      # (if exists)
   `-- project/bashrc
   `-- user/bashrc
-  `-- unset_bashrc_local_vars          # clears all _* locals
+  `-- unset_bashrc_local_vars          # clears loadout's _lo_*/_loadout_* scratch
   `-- path_trim PATH                   # deduplicates PATH entries
 ```
 
@@ -126,7 +126,7 @@ tcsh.
 | `LOADOUT_CFG_ENABLE_FZF` | `0` | bash, zsh | fzf key bindings and completion. |
 | `LOADOUT_CFG_ENABLE_ZOXIDE` | `0` | bash, zsh | zoxide `z` integration. |
 | `LOADOUT_CFG_ENABLE_WEZTERM_SHELL_INTEGRATION` | `1` | bash, zsh | WezTerm semantic zones, OSC 7 cwd reporting and user vars. The script self-skips non-interactive and dumb terminals. |
-| `LOADOUT_CFG_ONLINE_CACHE_TTL` | `86400` | bash, tcsh | Seconds the startup online verdict is cached on disk, so only the first login pays for probes. `0` disables the cache. zsh does not read it yet and probes on every login. |
+| `LOADOUT_CFG_ONLINE_CACHE_TTL` | `86400` | all | Seconds the startup online verdict is cached on disk, so only the first login pays for probes. `0` disables the cache. |
 | `LOADOUT_CFG_PRESERVE_FUNCTIONS` | `module _module_raw ml` | bash | Space-separated function names that survive bashrc's start-of-source `unset -f` reset (for example the Environment Modules functions inherited via `export -f`). The reset runs before the config layers load, so a first source uses the inherited value, or this default when it is unset (`module` from `/etc/profile.d` survives a first login); a value set in a corp…user layer takes effect from child and `exec bash` shells. Empty clears all. |
 | `LOADOUT_CFG_ZSH_ENABLE_COMPLETION` | `1` | zsh | Run `compinit` at startup. The most expensive part of zsh startup on a slow filesystem. |
 | `LOADOUT_CFG_ZSH_ENABLE_BASHCOMPINIT` | `0` | zsh | Load the bash-format completions under `bash/global/completions/` through zsh's bashcompinit bridge. |

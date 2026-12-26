@@ -25,8 +25,11 @@ Phases (in order, see `init.lua`):
 2. **Bootstrap lazy.nvim** (offline-safe — if `lazy.nvim` is missing and
    `git` cannot clone it, sets `vim.g.loadout_plugins_enabled = false`
    and continues so the core editor still starts on locked-down machines).
+   With no plugin stash and offline, no clone is attempted: plugins are skipped
+   with one warning, and lazy.nvim installs nothing that is missing.
 3. **Plugin specs.** Collect lazy.nvim specs from each layer's `plugins/`
-   directory via `{ import = "LAYER.plugins" }`.
+   directory (or a single `plugins.lua`) via `{ import = "LAYER.plugins" }`.
+   `vim.g.loadout_user_plugins_only = true` skips the global ones.
 4. **Per-layer `init.lua`.** Source `lua/<layer>/init.lua` for options,
    keymaps, autocmds, and LSP setup.
 
@@ -50,7 +53,6 @@ per plugin. Versions are locked in `lazy-lock.json`. Notable inclusions:
   dashboard, filetype `snacks_dashboard`)
 - `gitsigns.nvim` — git status in the gutter
 - `conform.nvim` — formatters
-- `nvim-lint` — linters
 - `nvim-treesitter` (offline parsers via the loadout vendor tree)
 - `tokyonight.nvim` — default colorscheme
 - `mini.trailspace` — trailing whitespace highlighter
@@ -80,7 +82,8 @@ loadout-bundled JS/TS support through `ts_ls` when
 
 326 prebuilt parsers ship in `treesitter/prebuilt/<platform>/`. The
 installer decompresses matching parsers to
-`~/.local/share/nvim/tree-sitter-parsers/parser/*.so` and copies queries,
+`<prefix>/share/nvim/tree-sitter-parsers/parser/*.so` (`<prefix>` is the install
+root, default `~/.local/share/loadout`) and copies queries,
 parser-info, registry cache, and build-info into the same tree. Neovim
 v0.12+ appends that directory to `runtimepath` and starts native
 Tree-sitter highlighting offline.

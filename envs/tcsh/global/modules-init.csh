@@ -11,7 +11,7 @@
 # tcsh_completion hooks); a plain csh would get init/csh. $?tcsh distinguishes
 # them -- tcsh sets it, csh does not.
 
-set _lo_mod_prefix = "$HOME/.local"
+set _lo_mod_prefix = "$HOME/.local/share/loadout"
 if ( $?LOADOUT_CFG_SHARED_PREFIX ) then
     if ( "$LOADOUT_CFG_SHARED_PREFIX" != "" ) set _lo_mod_prefix = "$LOADOUT_CFG_SHARED_PREFIX"
 endif

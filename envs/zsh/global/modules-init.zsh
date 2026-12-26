@@ -7,7 +7,7 @@
 # `module` function here. Shared deployments resolve through
 # LOADOUT_CFG_SHARED_PREFIX exactly as in bash.
 
-_loadout_modules_prefix="${LOADOUT_CFG_SHARED_PREFIX:-$HOME/.local}/lib/modules"
+_loadout_modules_prefix="${LOADOUT_CFG_SHARED_PREFIX:-$HOME/.local/share/loadout}/lib/modules"
 _loadout_modules_init="$_loadout_modules_prefix/init/zsh"
 
 if [[ -r "$_loadout_modules_init" ]]; then

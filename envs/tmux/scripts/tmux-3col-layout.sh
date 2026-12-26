@@ -60,26 +60,13 @@ move_to_index() {
     panes[$idx]="$want"
 }
 
+# Panes per side column.
 if [[ "$MODE" == left-last ]]; then
-    # Left column: the 2nd most recently used pane, alone and full height.
-    # Fall back to the first non-active pane when no pane_last is recorded.
-    left_pane="$last_pane"
-    [[ "$left_pane" == "$active" ]] && left_pane=""
-    if [[ -z "$left_pane" ]]; then
-        for (( i=0; i<n; i++ )); do
-            [[ "${panes[$i]}" != "$active" ]] && left_pane="${panes[$i]}" && break
-        done
-    fi
-    move_to_index "$left_pane" 0
-    move_to_index "$active"    1
-
     n_left=1
     n_right=$(( n - 2 ))
 else
     n_right=$(( (n - 1) / 2 ))
     n_left=$(( n - 1 - n_right ))
-
-    move_to_index "$active" "$n_left"
 fi
 
 # Column widths.
@@ -97,12 +84,36 @@ else
     right_w=$(( side_w - left_w ))
 fi
 
+# Even total? Bottom-right pane gets 2x height
+double_last=$(( n % 2 == 0 ? 1 : 0 ))
+
+# Check the fit BEFORE swapping anything, so a refusal leaves the panes alone.
+# A column of k panes needs k rows plus k-1 borders, one more if doubled.
+if (( left_w < 1 || center_w < 1 || right_w < 1 ||
+      H < 2 * n_left - 1 || H < 2 * n_right - 1 + double_last )); then
+    tmux display-message "3col layout: $n panes do not fit in ${W}x${H}"
+    exit 0
+fi
+
+if [[ "$MODE" == left-last ]]; then
+    # Left column: the 2nd most recently used pane, alone and full height.
+    # Fall back to the first non-active pane when no pane_last is recorded.
+    left_pane="$last_pane"
+    [[ "$left_pane" == "$active" ]] && left_pane=""
+    if [[ -z "$left_pane" ]]; then
+        for (( i=0; i<n; i++ )); do
+            [[ "${panes[$i]}" != "$active" ]] && left_pane="${panes[$i]}" && break
+        done
+    fi
+    move_to_index "$left_pane" 0
+    move_to_index "$active"    1
+else
+    move_to_index "$active" "$n_left"
+fi
+
 left_x=0
 center_x=$(( left_w + 1 ))
 right_x=$(( center_x + center_w + 1 ))
-
-# Even total? Bottom-right pane gets 2x height
-double_last=$(( n % 2 == 0 ? 1 : 0 ))
 
 # Build a vertical column layout spec.
 # Args: col_width col_x n_panes double_last start_pane_num

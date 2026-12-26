@@ -2,7 +2,7 @@ local utils = require("global.utils")
 
 return {
     "saghen/blink.cmp",
-    cond         = utils.buf_smaller_than(10),
+    cond         = vim.g.cfg_enable_completion ~= false and utils.buf_smaller_than(10),
     event        = "VimEnter",
     version      = "1.*",
     dependencies = {

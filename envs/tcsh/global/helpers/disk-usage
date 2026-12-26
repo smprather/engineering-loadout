@@ -10,6 +10,7 @@
 
 block=${1:-G}
 [ "$#" -gt 0 ] && shift
-[ "$#" -gt 0 ] || set -- *
+# No `--` before the caller's words, so du's own options still work.
+[ "$#" -gt 0 ] || set -- -- *
 
-du --block-size="$block" -s -- "$@" | sort -r -n -k 1
+du --block-size="$block" -s "$@" | sort -r -h -k 1

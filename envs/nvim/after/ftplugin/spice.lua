@@ -41,7 +41,7 @@ if vim.g.cfg_enable_lsp ~= false and executable(lsp_cmd) then
     -- Format-on-save through the LSP (`textDocument/formatting`) for standalone
     -- drop-in use. The full loadout plugin layer already has a global conform
     -- BufWritePre hook with LSP fallback, so avoid double-formatting there.
-    if vim.g.loadout_plugins_enabled ~= true then
+    if vim.g.loadout_plugins_enabled ~= true and vim.g.cfg_enable_format ~= false then
         local format_group = vim.api.nvim_create_augroup("SpicefmtFormatOnSave", { clear = false })
         vim.api.nvim_clear_autocmds({ group = format_group, buffer = 0 })
         vim.api.nvim_create_autocmd("BufWritePre", {

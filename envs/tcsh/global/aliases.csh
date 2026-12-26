@@ -85,10 +85,12 @@ if ( "$LOADOUT_CFG_PREFERRED_LS" == "eza" ) then
     alias tree  'eza -T'
 else
     alias ls    "$_lo_helpers/ls-command"
-    alias lh    'ls --color -lrt --no-group'
-    alias la    'ls --color -lrt --no-group --human-readable -a'
-    alias lg    'ls --color -lrt --human-readable'
-    alias lah   'ls --color -lrt --no-group -a'
+    # /bin/ls, not the `ls` alias: ls-command always adds --human-readable and
+    # --no-group, which would undo what lh and lg are for.
+    alias lh    '/bin/ls --color -lrt --no-group'
+    alias la    '/bin/ls --color -lrt --no-group --human-readable -a'
+    alias lg    '/bin/ls --color -lrt --human-readable'
+    alias lah   '/bin/ls --color -lrt --no-group -a'
     if ( -X tree ) then
         alias tree 'tree'
     else
@@ -107,7 +109,7 @@ alias lsg       'lg'
 # before this file is sourced, so these never point at a missing binary.
 alias vi        '$LOADOUT_CFG_PREFERRED_VI'
 alias vim       '$LOADOUT_CFG_PREFERRED_VI'
-alias vic       '$LOADOUT_CFG_PREFERRED_VI --clean -u "$HOME/.vimrc"'
+alias vic       '$LOADOUT_CFG_PREFERRED_VI --clean -u "$HOME/.config/vim/vimrc"'
 alias vid       '$LOADOUT_CFG_PREFERRED_VI -d'
 alias vimdiff   '$LOADOUT_CFG_PREFERRED_VI -d -R'
 alias vii       'set _lo_f = "`'"$_lo_helpers"'/recent-file`" ; if ( "$_lo_f" != "" ) $LOADOUT_CFG_PREFERRED_VI "$_lo_f" ; unset _lo_f'
@@ -155,10 +157,9 @@ alias hg        'history | /bin/grep -i'
 alias gah       "$_lo_helpers/grep-all-history"
 
 # ---- git ---------------------------------------------------------------------
-# `ga` with no argument stages everything; with arguments it stages those. csh
-# cannot branch on $#argv inside an alias, so this uses git's own semantics:
-# `git add --all` with no pathspec is repo-wide, and with pathspecs is scoped.
-alias ga        'git add --all \!* ; git status'
+# `ga` with no argument stages the current directory's subtree (NOT the whole
+# repo); with arguments it stages those. csh cannot branch inside an alias.
+alias ga        "$_lo_helpers/git-add"
 alias gc        'git commit'
 alias gs        'git status'
 alias gp        'git push'
@@ -192,7 +193,7 @@ alias lns       "$_lo_helpers/safe-symlink"
 alias delete    "$_lo_helpers/delete"
 alias extract_rpm "$_lo_helpers/extract-rpm"
 alias zhead     "$_lo_helpers/zhead"
-alias vman      'env MANPAGER="nvim +Man\!" man'
+alias vman      'env MANPAGER="nvim +Man\\!" man'
 alias clean_bash 'echo "/usr/bin/env --ignore-environment PATH=/bin HOME=$HOME USER=`/bin/whoami` /bin/bash --rcfile ~/.clean.bashrc"'
 alias agrep     'alias | g'
 # `a`: dump the alias table to a temp file and edit it. The bash version also
@@ -325,6 +326,6 @@ alias source_if_exists 'if ( -r \!:1 ) source \!:1'
 # Exit-status helpers: use them as `if ( { is_truthy "$VAR" } ) then ... endif`.
 alias is_truthy    "$_lo_helpers/is-truthy"
 alias vercmp       "$_lo_helpers/vercmp"
-alias fpcmp        "$_lo_helpers/vercmp"
+alias fpcmp        "$_lo_helpers/fpcmp"
 
 unset _lo_helpers

@@ -15,9 +15,10 @@
 #     shell_state_export [outfile]      # prints the path it wrote
 #     bash --rcfile "$(shell_state_export)"   # spawn a clone of this shell
 #
-# The pop-out helper normally calls this through a hidden tmux send-keys command
-# when the source pane is bash. If that snapshot fails, pop-out falls back to
-# env+cwd cloning with `bash --norc`.
+# `tmux-popout.sh --capture-state` calls this through a hidden tmux send-keys
+# command when the source pane is at a bash prompt (it discards a half-typed
+# line first). Without the flag, or if the snapshot fails, pop-out clones env+cwd
+# only, with `bash --norc`.
 
 shell_state_export() {
     local out
