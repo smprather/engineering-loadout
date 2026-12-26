@@ -31,6 +31,7 @@ dest_dir=$(mktemp -d "$tmp_root/loadout-depcapture-dest.XXXXXX")
 # tests/run-all arms the marker for the WHOLE run now that installer tests
 # overlap, so this gate must put the marker back the way it found it: removing
 # it outright would silently stop capture for every test after this one.
+dest2=""
 marker_prearmed=0
 [ -e "$marker" ] && marker_prearmed=1
 restore_marker() {
@@ -50,8 +51,8 @@ cleanup() {
     # leaks the whole tree into $TMPDIR and the next test that
     # installs a shared tree then dies with ENOSPC. Make it writable
     # first, then remove it.
-    chmod -R u+w "$test_home" "$dest_dir" 2>/dev/null || true
-    rm -rf "$test_home" "$dest_dir"
+    chmod -R u+w "$test_home" "$dest_dir" ${dest2:+"$dest2"} 2>/dev/null || true
+    rm -rf "$test_home" "$dest_dir" ${dest2:+"$dest2"}
 }
 trap cleanup EXIT
 

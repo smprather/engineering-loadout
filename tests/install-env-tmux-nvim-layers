@@ -405,6 +405,7 @@ if [ -n "$tmux_bin" ]; then
     esac
 else
     echo "SKIP: tmux theme/FFM server check (no tmux >= 3.8)"
+    skipped=1
 fi
 
 nvim_lua="$fresh_home/.config/nvim/lua"
@@ -500,6 +501,7 @@ if command -v script >/dev/null 2>&1; then
         || fail "declined migration did not explain the legacy file is no longer loaded"
 else
     echo "SKIP: interactive tmux migration cases (no 'script' PTY helper)"
+    skipped=1
 fi
 
 migrate_unattended="$TEST_ROOT/migrate-unattended"
@@ -637,4 +639,8 @@ if printf '%s\n' "$tmux_update_dry" | grep -qF 'No @plugin entries found'; then
     fail "tmux plugin updater parsed the dispatcher instead of the global layer"
 fi
 
+if [ "${skipped:-0}" -eq 1 ]; then
+    echo "install-env-tmux-nvim-layers: SKIP (some checks did not run; the rest passed)"
+    exit 77
+fi
 echo "install-env-tmux-nvim-layers: OK"

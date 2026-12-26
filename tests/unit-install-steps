@@ -1208,6 +1208,213 @@ def test_generic_env_containment(m, tmp):
     check("a directory source through the generic handler is refused", rc is False)
 
 
+def _quiet(fn, *args):
+    import io
+    from contextlib import redirect_stderr, redirect_stdout
+
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        try:
+            got = fn(*args)
+        except BaseException as exc:
+            got = exc
+    return got, out.getvalue() + err.getvalue()
+
+
+def _put(path, text="x"):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as fh:
+        fh.write(text)
+
+
+def _read(path):
+    try:
+        with open(path) as fh:
+            return fh.read()
+    except OSError:
+        return None
+
+
+def test_symlinked_nvim_config_is_materialized(m, tmp):
+    home, dot = os.path.join(tmp, "home"), os.path.join(tmp, "dot")
+    mine = {
+        "init.lua": "-- mine",
+        "lsp/mine.lua": "-- lsp",
+        "lua/global/mine.lua": "-- opt",
+        "lua/user/u.lua": "-- user",
+        "after/ftplugin/mine.lua": "-- ft",
+        "lazy-lock.json": "{}",
+    }
+    for rel, text in mine.items():
+        _put(os.path.join(dot, rel), text)
+    config = os.path.join(home, ".config", "nvim")
+    os.makedirs(os.path.dirname(config))
+    os.symlink(dot, config)
+    got, text = _quiet(m._install_env_nvim, REPO, home)
+    check("env-nvim installs over a symlinked config", got is None, f"{got!r} {text[-300:]}")
+    check("... as a real directory", os.path.isdir(config) and not os.path.islink(config))
+    changed = [rel for rel, body in mine.items() if _read(os.path.join(dot, rel)) != body]
+    check(
+        "... leaving the link target untouched",
+        not changed and not os.path.lexists(os.path.join(dot, "lua", "project")),
+        repr(changed),
+    )
+    lost = [
+        r
+        for r in ("lua/user/u.lua", "after/ftplugin/mine.lua", "lazy-lock.json")
+        if _read(os.path.join(config, r)) != mine[r]
+    ]
+    check("... keeping lua/user, user ftplugins and the lockfile", not lost, repr(lost))
+
+
+def test_symlinked_st_config_keeps_layers(m, tmp):
+    home, dot = os.path.join(tmp, "home"), os.path.join(tmp, "dot")
+    for layer in ("user", "corp"):
+        _put(os.path.join(dot, layer, "st.xresources"), layer)
+    st = os.path.join(home, ".config", "st")
+    os.makedirs(os.path.dirname(st))
+    os.symlink(dot, st)
+    _quiet(m._install_env_st, REPO, home)
+    got = [_read(os.path.join(st, layer, "st.xresources")) for layer in ("user", "corp")]
+    check("env-st keeps the layers of a symlinked config", got == ["user", "corp"], repr(got)[:200])
+
+
+def test_refused_generic_env_is_fail_row(m, tmp):
+    home, outside = os.path.join(tmp, "home"), os.path.join(tmp, "outside")
+    os.makedirs(os.path.join(home, ".config"))
+    os.makedirs(outside)
+    os.symlink(outside, os.path.join(home, ".config", "alacritty"))
+    with open(os.path.join(REPO, "payload", "packages.json")) as fh:
+        data = json.load(fh)
+    m.INSTALL_RESULTS.clear()
+    _quiet(m.install_copy_mode, REPO, home, ["env-alacritty"], data.get("packages", data))
+    rows = _rows(m, "env-alacritty")
+    check("a refused env package is a FAIL row", [r[1] for r in rows] == ["FAIL"], repr(rows))
+    m.INSTALL_RESULTS.clear()
+    _quiet(
+        m.install_copy_mode,
+        REPO,
+        home,
+        ["env-x"],
+        {"env-x": {"kind": "env", "source": "envs/nope", "install_to": "~/x"}},
+    )
+    rows = _rows(m, "env-x")
+    check("a missing env source is a FAIL row", [r[1] for r in rows] == ["FAIL"], repr(rows))
+
+
+def test_extract_keeps_existing_dir_modes(m, tmp):
+    import stat
+    import tarfile
+
+    src, dest = os.path.join(tmp, "src"), os.path.join(tmp, "dest")
+    for rel in ("bin/tool", "share/f", "new/g"):
+        _put(os.path.join(src, rel))
+    archive = os.path.join(tmp, "a.tar.xz")
+    with tarfile.open(archive, "w:xz") as tf:
+        tf.add(src, arcname=".")
+
+    def mode(name):
+        return stat.S_IMODE(os.stat(os.path.join(dest, name)).st_mode)
+
+    old = os.umask(0o022)
+    try:
+        for umask, bin_mode, share_mode in ((0o077, 0o2775, 0o755), (0o022, 0o700, 0o555)):
+            for name, want in (("bin", bin_mode), ("share", share_mode)):
+                os.makedirs(os.path.join(dest, name), exist_ok=True)
+                os.chmod(os.path.join(dest, name), want)
+            os.umask(umask)
+            m.extract_tar_replacing(archive, dest)
+            got = (mode("bin"), mode("share"))
+            check(
+                f"umask {umask:03o}: existing dir modes survive extraction",
+                got == (bin_mode, share_mode | 0o300),
+                f"{got[0]:o} {got[1]:o}",
+            )
+    finally:
+        os.umask(old)
+
+
+def test_snapshot_extract_refuses_paths_through_links(m, tmp):
+    import io
+    import tarfile
+
+    outside = os.path.join(tmp, "outside")
+    os.makedirs(outside)
+
+    def member(name, kind=tarfile.REGTYPE, link=""):
+        info = tarfile.TarInfo(name)
+        info.type, info.linkname = kind, link
+        return info
+
+    def sym(name, link):
+        return member(name, tarfile.SYMTYPE, link)
+
+    cases = {
+        "a file below a symlink member": [sym("b/d", outside), member("b/d/f")],
+        "the file listed before the link": [member("b/d/f"), sym("b/d", outside)],
+        "a file over a symlink member": [sym("b/d", outside + "/f"), member("b/d")],
+        "a link below a link": [sym("b/d", outside), sym("b/d/l", "x")],
+        "a hardlink through a link": [sym("b/d", outside), member("b/h", tarfile.LNKTYPE, "b/d/f")],
+        "a traversal name": [member("../f")],
+        "an absolute name": [member(outside + "/f")],
+        "a device": [member("b/dev", tarfile.CHRTYPE)],
+    }
+    for i, (label, members) in enumerate(cases.items()):
+        archive, dest = os.path.join(tmp, f"{i}.tar"), os.path.join(tmp, f"x{i}")
+        os.makedirs(dest)
+        with tarfile.open(archive, "w") as tf:
+            for info in members:
+                tf.addfile(info, io.BytesIO(b"") if info.isreg() else None)
+        with tarfile.open(archive) as tf:
+            got, _ = _quiet(m._extract_snapshot, tf, dest)
+        refused = isinstance(got, (RuntimeError, tarfile.TarError))
+        check(f"snapshot extraction refuses {label}", refused and not os.listdir(outside), repr(got))
+
+
+def test_restore_ignores_targets_behind_a_link(m, tmp):
+    backup, home, other = (os.path.join(tmp, n) for n in ("backup", "home", "other"))
+    _put(os.path.join(other, "nvim", "init.lua"), "planted")
+    _put(os.path.join(home, ".config", "nvim", "init.lua"), "mine")
+    _put(os.path.join(backup, ".editorconfig"), "ok")
+    os.symlink(other, os.path.join(backup, ".config"))
+    _quiet(m._restore_backup_dir, backup, home, None, {})
+    check(
+        "nothing is restored through a symlinked parent",
+        _read(os.path.join(home, ".config", "nvim", "init.lua")) == "mine",
+    )
+
+
+def test_font_alias_is_not_generated_metadata(m, tmp):
+    live, backup = os.path.join(tmp, "fonts"), os.path.join(tmp, "fonts.bak")
+    os.makedirs(live)
+    _put(os.path.join(backup, "fonts.alias"), "mine")
+    _put(os.path.join(backup, "fonts.dir"), "0")
+    m._clean_font_backups([live], set())
+    check("clean --font-backups keeps a user's fonts.alias", _read(os.path.join(backup, "fonts.alias")) == "mine")
+    check("... and still removes fonts.dir", not os.path.exists(os.path.join(backup, "fonts.dir")))
+
+
+def test_failed_mate_terminal_extract_keeps_install(m, tmp):
+    import lzma
+
+    repo, home = os.path.join(tmp, "repo"), os.path.join(tmp, "home")
+    binary = os.path.join(home, "bin", "mate-terminal.bin")
+    _put(binary, "old")
+    saved = (m.select_prebuilt_platform_dir, m._archive.resolve, m.pv_extract_tar)
+
+    def broken(*_a, **_k):
+        raise lzma.LZMAError("corrupt")
+
+    m.select_prebuilt_platform_dir = lambda _p: tmp
+    m._archive.resolve = lambda p: p
+    m.pv_extract_tar = broken
+    try:
+        _quiet(m.install_mate_terminal_runtime, repo, home, ["mate-terminal"])
+    finally:
+        m.select_prebuilt_platform_dir, m._archive.resolve, m.pv_extract_tar = saved
+    check("a failed mate-terminal extract leaves the old binary", _read(binary) == "old")
+
+
 TESTS = (
     test_fetched_manifest_cannot_override_signed,
     test_open_private_append_refuses_fifo,
@@ -1249,6 +1456,14 @@ TESTS = (
     test_doctor_shell_audit_csh_chars,
     test_stale_env_cargo_config,
     test_python_modulefiles_hierarchy_and_em_compat,
+    test_symlinked_nvim_config_is_materialized,
+    test_symlinked_st_config_keeps_layers,
+    test_refused_generic_env_is_fail_row,
+    test_extract_keeps_existing_dir_modes,
+    test_snapshot_extract_refuses_paths_through_links,
+    test_restore_ignores_targets_behind_a_link,
+    test_font_alias_is_not_generated_metadata,
+    test_failed_mate_terminal_extract_keeps_install,
 )
 
 

@@ -57,6 +57,20 @@ else
     echo "skip: no python3.15 found (run ./loadout once to bootstrap)"
 fi
 
+# Everything below runs as a fresh user: the developer's config.toml (exclude,
+# prefer, dest_dir) must not change what resolves here.
+TEST_HOME=$(mktemp -d "$tmp_root/loadout-check-installer.XXXXXX")
+trap 'chmod -R u+w "$TEST_HOME" 2>/dev/null || true; rm -rf "$TEST_HOME"' EXIT
+export HOME="$TEST_HOME" XDG_CONFIG_HOME="$TEST_HOME/.config" XDG_DATA_HOME="$TEST_HOME/.local/share" \
+    XDG_CACHE_HOME="$TEST_HOME/.cache" XDG_STATE_HOME="$TEST_HOME/.local/state"
+unset LOADOUT_CFG_EXCLUDE LOADOUT_CFG_SHARED_PREFIX
+
+# The package names of a dry run's "Resolved N packages:" list, one per line.
+# Matching the whole output would accept a name from a note or a warning.
+resolved_names() {
+    sed -n '/^Resolved [0-9]* packages:/,$p' | sed -n 's/^  \[[^]]*\] ([0-9]*): //p' | tr -s ', ' '\n'
+}
+
 # ---------------------------------------------------------------------------
 # 2. doctor -- registry integrity
 # ---------------------------------------------------------------------------
@@ -80,7 +94,7 @@ echo "--- 3. dry-run @core-cli ---"
 DRY_CORE=$(cd "$tmp_root" && "$INSTALLER" install "@core-cli" --dry-run 2>&1)
 REQUIRED_CORE=(bat rg eza fd jq)
 for pkg in "${REQUIRED_CORE[@]}"; do
-    if echo "$DRY_CORE" | grep -qE "(^|[[:space:],])${pkg}([[:space:],]|$)"; then
+    if grep -qxF "$pkg" <<<"$(resolved_names <<<"$DRY_CORE")"; then
         pass "@core-cli resolves: $pkg"
     else
         fail "@core-cli missing: $pkg"
@@ -96,7 +110,7 @@ DRY_FULL=$(cd "$tmp_root" && "$INSTALLER" install "@shared-all" --dry-run 2>&1)
 # Packages that were previously orphaned / missing from the group
 REQUIRED_FULL=(nodejs modules lua-language-server typescript-language-server octave fish ngspice nvim vim bash tmux uv)
 for pkg in "${REQUIRED_FULL[@]}"; do
-    if echo "$DRY_FULL" | grep -qE "(^|[[:space:],])${pkg}([[:space:],]|$)"; then
+    if grep -qxF "$pkg" <<<"$(resolved_names <<<"$DRY_FULL")"; then
         pass "full set resolves: $pkg"
     else
         fail "full set missing: $pkg -- check the @shared-all sweep"

@@ -27,7 +27,7 @@ binary, library, font, and config file ready to install:
 ```bash
 tar xzf engineering-loadout-v*.tar.gz
 cd engineering-loadout-v*/
-./tools/fetch-stash                        # Neovim plugins -- see below
+./tools/fetch-stash --allow-unverified-sums  # Neovim plugins -- see below
 ./loadout install @shared-all              # bundled tools, fonts, runtimes
 ./loadout install @envs-all                # per-user shell/editor configs
 ```
@@ -67,6 +67,9 @@ moving from an older `~/.local` install.
 The plugin stash is a **separate release asset**, not part of the tarball --
 it is ~328 MB of bz2'd git packfiles, so committing it would grow every clone
 permanently. `./tools/fetch-stash` downloads and verifies it against the release.
+Full verification needs a git clone that holds the signed release tag; an
+extracted release tarball has no `.git`, hence `--allow-unverified-sums` in the
+commands above (trusts GitHub-over-HTTPS only). From a clone, drop the flag.
 
 If this machine cannot reach GitHub, download `nvim-plugin-stash.tar.bz2` and
 `sha256sums.txt` from the release on any machine that has GitHub access, copy
@@ -111,7 +114,6 @@ Name packages or groups the same way `dnf` or `apt` works:
 ./loadout install @shared-all                             # all bundled tools (shared tree)
 ./loadout install @envs-all                               # all per-user config bundles
 ./loadout install octave                                  # one package
-./loadout install parity-plot                             # parity-plot CLI + local designer
 ./loadout install @gui-suite                              # a group
 ./loadout install @shared-all --skip @fonts-all           # all tools minus fonts
 ./loadout install @shared-all --skip 'font-*'             # same, by glob
@@ -171,9 +173,10 @@ the install root (`<prefix>/share`, or the staged prefix) and shell init
 exports the paths needed for discovery, including `TERMINFO_DIRS` for bundled
 `st` terminfo.
 
-**Multi-platform Linux.** RedHat 7 / 8 / 9, Suse, x86_64 / ARM / PowerPC.
-Windows and macOS are not supported (the platform vocabulary was retired
-2026-08-31); Linux-only is the whole surface.
+**Linux.** What ships today is one payload: x86_64 binaries built on EL8, for
+hosts with glibc 2.28 or newer (RHEL 8 / 9 and rebuilds, and newer
+distributions). RHEL 7 (older glibc), ARM and PowerPC have no payload. Windows
+and macOS are not supported (retired 2026-08-31).
 
 **Layered configuration.** Shell settings flow from lowest to highest precedence:
 
@@ -246,7 +249,8 @@ For the shared-tree deployment model, run the split install smoke. It installs
 `@shared` into a temp non-home tree, installs `@envs` into a separate temp
 `HOME` with `LOADOUT_CFG_SHARED_PREFIX=<shared>`, then checks Bash startup,
 shared `PATH`, terminfo, WezTerm completions, and core tool startup. `@envs`
-installs the Bash and tcsh configuration; install other config bundles
+installs the Bash, tcsh, Starship and Xfce Terminal configuration (the last
+also merges a padding block into `~/.config/gtk-3.0/gtk.css`); install other config bundles
 explicitly or use `@envs-all` when every shell and editor config is
 intentional. Env installs copy config files into `~/.config`; old symlinked
 config subdirectories that point back into the repo are replaced with real
@@ -296,7 +300,7 @@ OpenSSH for those.
 | btop | bin | 1.4.8 | Resource monitor with graphs and mouse support, plus the bundled theme set and btop-theme-tour |
 | liberty-filter | bin | 1.0.1 | liberty-filter — strip unneeded data from Liberty (.lib) timing files; Rust CLI, system-libs only |
 | open-eda-file-tools | python-tool | v2026.11.20-36-g285a41e | open-eda-file-tools — home for open EDA data-file tooling; ships liberty-tools (Rust-backed Liberty parser/query library) with liberty-format and liberty-view CLIs |
-| librelane | python-tool | 3.0.16 | librelane — LibreLane ASIC implementation-flow infrastructure, Python layer only (Classic/Chip flows; EDA tools and PDKs NOT bundled). Ships `librelane` + `librelane.config/env_info/help/state/steps` (or `python -m librelane`); klayout 0.30.12 Python API bundled as an offline wheel. Member of @eda |
+| librelane | python-tool | 3.0.16 | **Out of service** (cannot be installed: `klayout` and `zstandard` publish no Python 3.15 wheel). librelane — LibreLane ASIC implementation-flow infrastructure, Python layer only (Classic/Chip flows; EDA tools and PDKs NOT bundled). Ships `librelane` + `librelane.config/env_info/help/state/steps` (or `python -m librelane`); klayout 0.30.12 Python API bundled as an offline wheel. Member of @eda |
 | vcd-toggle-profiler | runtime | 891a391 | VCD toggle profiler — C++17 VCD signal toggle analysis with offline self-contained HTML reports |
 | pdftotext | bin | 26.04.0 | pdftotext (poppler-utils) — extract plain text from PDF files; static libpoppler, bundles liblcms2+libopenjp2 and poppler-data (CJK CMaps) with a relocatable wrapper |
 | p7zip | bin | 16.02 | p7zip — Unix port of 7-Zip; 7za standalone binary (LZMA2, zip, gzip, bzip2, tar, cab, etc.) |
@@ -403,8 +407,8 @@ OpenSSH for those.
 | time-plot | python-tool | v2026.9.15 | Plot arbitrary data vs. zero-based time with plugins for custom data file parsers |
 | text-serdes | python-tool | 70455c2 | text-serdes — short-lived encrypted text transport for copy/paste workflows (enc/dec) |
 | cicwave | python-tool | 0.7.4 | cicwave — PyQtGraph waveform viewer (ngspice/Xyce/VCD/CSV). loadout PyQt6 fork of the upstream PySide6 app (PySide6 has no EL8 glibc-2.28 + Python 3.15 wheel). Opt-in: ./loadout install cicwave |
-| parity-plot | python-tool | v0.7.0 | 45-degree Plotly parity plots with an offline NiceGUI designer; generated HTML embeds Plotly for air-gapped viewing |
-| pygwalker | python-tool | 0.5.0.1 | Turn pandas DataFrames into an interactive Tableau-style data explorer (Jupyter or `pygwalker serve`) |
+| parity-plot | python-tool | v0.7.0 | **Out of service** (cannot be installed: `orjson` and `frozenlist` publish no Python 3.15 wheel). 45-degree Plotly parity plots with an offline NiceGUI designer; generated HTML embeds Plotly for air-gapped viewing |
+| pygwalker | python-tool | 0.5.0.1 | **Out of service** (cannot be installed: it pins `duckdb<2`, which has no Python 3.15 wheel). Turn pandas DataFrames into an interactive Tableau-style data explorer (Jupyter or `pygwalker serve`) |
 | portable-python | python-base | 3.15.0 | BOLT-optimized portable CPython build with bundled install.sh |
 | python-loaded | python-suite | 2026.12.10 | Curated EL8 Python 3.15 import environment (50 tops, hashed private wheelhouse, own bin; not on PATH, explicit install only) |
 | python-3.12 | python-base | 3.12.16 | CPython 3.12 (python-build-standalone) for version-pinned scripts; `module load python/3.12` |
@@ -449,10 +453,13 @@ the old mapped library. Verify with:
 (`<prefix>` is the install root: `~/.local/share/loadout` by default, or
 `~/.local` in legacy `dest_dir = "~"` mode.)
 
-### Parity plots
+### Parity plots (out of service)
 
-`./loadout install parity-plot` installs the CLI and its local designer, with no
-Python packages fetched at install time. `parity-plot plot measurements.csv
+`parity-plot` is currently disabled: `orjson` and `frozenlist`, which it needs,
+publish no wheel for the bundled Python 3.15, so `./loadout install parity-plot`
+is refused (`./loadout info parity-plot` prints the reason). When it is back in
+service it installs the CLI and its local designer, with no Python packages
+fetched at install time. `parity-plot plot measurements.csv
 --no-open-browser --output parity.html` creates a self-contained HTML report:
 the Plotly runtime is embedded so it renders on an air-gapped machine. PNG, SVG,
 and PDF export still need a compatible Chrome/Chromium already on the host for
@@ -552,7 +559,7 @@ and keeps, and lists, every other file.
 
 On a **shared tree** -- any install root outside `$HOME`, typically a
 `--dest-dir` deployment -- the fonts install **once** into
-`<prefix>/share/fonts` (the twelve families are ~2 GB installed, so this is one
+`<prefix>/share/fonts` (the eleven families are ~0.9 GB installed, so this is one
 copy instead of one per user). The installer also writes
 `<prefix>/etc/fonts/loadout-fonts.conf`, and the shell layer exports
 `FONTCONFIG_FILE` for it once the per-user config bakes the shared prefix, so
@@ -564,7 +571,9 @@ pointing it at that shared directory is a supported way to share one font set.
 
 ## Bash and tcsh Configuration
 
-`@envs` installs both majority-shell configs: bash leads, and tcsh mirrors the
+`@envs` installs both majority-shell configs, plus the Starship config and the
+Xfce Terminal settings (which also merges a padding block into
+`~/.config/gtk-3.0/gtk.css`): bash leads, and tcsh mirrors the
 bash architecture/capability set where tcsh can support it. Both use the same
 six-layer override chain (`global -> corp -> site -> team -> project -> user`),
 `LOADOUT_CFG_*` knobs, shared-prefix install model, and curated alias surface:

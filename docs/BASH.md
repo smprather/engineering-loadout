@@ -50,7 +50,7 @@ preferred bash's absolute path to get it in new sessions.
 `envs/bash/global/bashrc` exports everything scripts need (PATH, the config
 variables, the GUI/runtime variables) and then returns early when the shell is
 not interactive (`ssh host cmd`, `bash -l` jobs, cron). That return clears only
-this file's own `_`-prefixed locals through `unset_bashrc_local_vars`, which
+loadout's own `_lo_*`/`_loadout_*` scratch variables through `unset_bashrc_local_vars`, which
 skips exported names, so inherited exports such as Environment Modules'
 `_LMFILES_` or `_JAVA_OPTIONS` reach the job intact. `tests/env-bash-runtime`
 pins it, along with the plain-`ls` fallback's per-call option expansion and the

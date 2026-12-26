@@ -49,8 +49,8 @@ case "$got" in "alacritty $want"*) echo "  OK: $got" ;; *) fail "--version print
 
 if ! command -v Xvfb >/dev/null 2>&1 || [ ! -d /usr/share/X11/xkb ]; then
     echo "  (no Xvfb or no /usr/share/X11/xkb -- skipping the window checks)"
-    echo "install-alacritty-2d: OK"
-    exit 0
+    echo "install-alacritty-2d: SKIP (window checks did not run)"
+    exit 77
 fi
 
 # The X server picks a free display itself, so overlapping tests cannot collide.
@@ -119,6 +119,7 @@ if command -v import >/dev/null 2>&1; then
     echo "  OK: text drawn ($colours colours)"
 else
     echo "  (no ImageMagick import -- skipping the drawn-text check)"
+    skipped=1
 fi
 
 if command -v xdotool >/dev/null 2>&1; then
@@ -129,5 +130,10 @@ if command -v xdotool >/dev/null 2>&1; then
     echo "  OK: a new instance goes through the launcher"
 else
     echo "  (no xdotool -- skipping the new-instance check)"
+    skipped=1
+fi
+if [ "${skipped:-0}" -eq 1 ]; then
+    echo "install-alacritty-2d: SKIP (some checks did not run; the rest passed)"
+    exit 77
 fi
 echo "install-alacritty-2d: OK"

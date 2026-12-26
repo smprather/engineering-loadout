@@ -26,6 +26,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TIMINGS = os.path.join(REPO, "assurance", "release-timings.tsv")
@@ -106,6 +107,36 @@ def main():
             repr(fields),
         )
 
+    # Gates queue for a worker: a queued gate must not be charged for the wait.
+    with tempfile.TemporaryDirectory(prefix="release-timings-gates-") as tmp:
+        rel.RELEASE_TIMINGS = os.path.join(tmp, "release-timings.tsv")
+        rel._log_runtime = lambda *a, **k: None
+        rel._mem_available_mb = lambda: 3000  # two workers
+        rel._print_heading = rel._emit_step_result = lambda *a: None
+
+        def gate(name):
+            def run(*_args):
+                time.sleep(0.3)
+                return rel.StepResult(name=name, title=name)
+
+            return run
+
+        rel._command_step = lambda name, title, cmd: gate(name)()
+        for attr, name in (
+            ("_smoke_step", "binary smoke test"),
+            ("_payload_consistency_step", "payload consistency"),
+            ("_version_step", "version table"),
+            ("_checksum_step", "checksums"),
+            ("_manifest_export_step", "manifest export"),
+            ("_secret_scan_step", "secret scan"),
+            ("_vuln_scan_step", "vulnerability scan"),
+        ):
+            setattr(rel, attr, gate(name))
+        rel._run_parallel_pre_release_steps(tmp, "s", "r", "m", "tag", False, False, [], [])
+        with open(rel.RELEASE_TIMINGS, encoding="utf-8") as fh:
+            secs = [float(ln.split("\t")[2]) for ln in fh if not ln.startswith("#")]
+        check("gate times exclude the wait for a worker", len(secs) == 8 and max(secs) < 0.6, repr(secs))
+
     # tests/run-all's _log_runtime, extracted and run against temp sinks.
     # Per-test detail belongs in the LOCAL ci-runtimes log only; the tracked
     # timeline gets the suite total (build/release and build-shell write the
@@ -155,6 +186,23 @@ def main():
     )
 
     print("-- the data is actionable")
+    with tempfile.TemporaryDirectory(prefix="release-timings-critical-") as tmp:
+        log = os.path.join(tmp, "ci-runtimes.tsv")
+        with open(log, "w", encoding="utf-8") as fh:
+            for second, name, secs, detail in (
+                (0, "old gate", 900, "tag1"),
+                (1, "secret scan", 30, "tag2"),
+                (2, "binary smoke test", 270, "tag2"),
+                (3, "total", 300, "tag2"),
+            ):
+                fh.write(f"2026-01-01T10:00:0{second}Z\trelease\t{name}\t{secs}\tPASS\t{detail}\n")
+        res = subprocess.run([sys.executable, BOTTLENECKS, "--log", log], capture_output=True, text=True)
+        path = res.stdout.partition("CRITICAL PATH")[2]
+        check(
+            "the critical path covers every gate of the last release, and only those",
+            "secret scan" in path and "slowest gate: binary smoke test" in path and "old gate" not in path,
+            res.stdout[-600:],
+        )
     check("build/bottlenecks exists", os.path.isfile(BOTTLENECKS), BOTTLENECKS)
     if os.path.isfile(BOTTLENECKS):
         res = subprocess.run([sys.executable, BOTTLENECKS, "--timeline"], capture_output=True, text=True)

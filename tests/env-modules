@@ -246,7 +246,9 @@ def main():
             path_entries = path_line.split(":")
             check(
                 "tcsh: Modules initialization keeps a literal shared bin entry once",
-                res.returncode == 0 and path_entries[-3:] == env["PATH"].split(":") and path_entries.count(shared_bin) == 1,
+                res.returncode == 0
+                and path_entries[-3:] == env["PATH"].split(":")
+                and path_entries.count(shared_bin) == 1,
                 f"stdout={res.stdout.strip()!r}",
             )
 

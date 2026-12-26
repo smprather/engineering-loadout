@@ -113,4 +113,56 @@ if ls "$E"/loadout_backups/*.tar.bz2 >/dev/null 2>&1; then
 fi
 echo "  PASS  empty HOME: nothing to snapshot, no archive"
 
+# A dotfiles (stow) user keeps links that point outside HOME. Restore must
+# recreate them as stored -- the data filter refused the whole archive -- and
+# gtk.css, which env-xfce4-terminal edits, is part of the snapshot.
+O="$T/outward"
+D="$T/dotfiles"
+mkdir -p "$O/.config/gtk-3.0" "$D/nvim"
+echo 'set nu' >"$D/vimrc"
+echo '-- mine' >"$D/nvim/init.lua"
+ln -s "$D/vimrc" "$O/.vimrc"
+ln -s "$D/nvim" "$O/.config/nvim"
+ln -s ../../dotfiles/vimrc "$O/.config/editorconfig"
+echo 'mine {}' >"$O/.config/gtk-3.0/gtk.css"
+run_loadout "$O" snapshot create >"$T/create-out.log" 2>&1 \
+    || { cat "$T/create-out.log" >&2; fail "snapshot create (outward links) failed"; }
+archive_out=$(sed -n 's/^Snapshot: //p' "$T/create-out.log" | tail -1)
+rm "$O/.vimrc" "$O/.config/nvim" "$O/.config/editorconfig"
+echo 'theirs {}' >"$O/.config/gtk-3.0/gtk.css"
+rc=0
+run_loadout "$O" snapshot restore "$archive_out" >"$T/restore-out.log" 2>&1 || rc=$?
+[ "$rc" = 0 ] || fail "restore of outward links exited $rc:
+$(tail -20 "$T/restore-out.log")"
+[ "$(readlink "$O/.vimrc")" = "$D/vimrc" ] || fail "outward .vimrc link was not restored"
+[ "$(readlink "$O/.config/nvim")" = "$D/nvim" ] || fail "outward .config/nvim link was not restored"
+[ "$(readlink "$O/.config/editorconfig")" = "../../dotfiles/vimrc" ] \
+    || fail "escaping relative link was not restored as stored"
+[ "$(cat "$D/nvim/init.lua")" = '-- mine' ] || fail "restore touched a link target"
+[ "$(cat "$O/.config/gtk-3.0/gtk.css")" = 'mine {}' ] || fail "gtk.css was not restored"
+echo "  PASS  links pointing outside HOME round-trip, gtk.css included"
+
+# A snapshot without gtk.css leaves the current one alone.
+rm "$H/.tcshrc"
+ln -s .config/tcsh/tcshrc "$H/.tcshrc"
+mkdir -p "$H/.config/gtk-3.0"
+echo 'later {}' >"$H/.config/gtk-3.0/gtk.css"
+run_loadout "$H" snapshot restore "$archive" >"$T/restore-nogtk.log" 2>&1 \
+    || { tail -20 "$T/restore-nogtk.log" >&2; fail "restore of a snapshot without gtk.css failed"; }
+[ "$(cat "$H/.config/gtk-3.0/gtk.css")" = 'later {}' ] || fail "a gtk.css absent from the snapshot was touched"
+echo "  PASS  a snapshot without gtk.css leaves it alone"
+
+# A damaged archive is one error line, not a traceback.
+head -c 200 "$archive_out" >"$T/damaged.tar.bz2"
+rc=0
+run_loadout "$H" snapshot restore "$T/damaged.tar.bz2" >"$T/damaged.log" 2>&1 || rc=$?
+[ "$rc" = 1 ] || fail "restore of a damaged archive exited $rc, want 1"
+if grep -q Traceback "$T/damaged.log"; then
+    fail "damaged archive printed a traceback:
+$(cat "$T/damaged.log")"
+fi
+grep -q '^Error: cannot restore' "$T/damaged.log" || fail "damaged archive: no error line:
+$(cat "$T/damaged.log")"
+echo "  PASS  a damaged archive is a clean error"
+
 echo "snapshot-restore: OK"

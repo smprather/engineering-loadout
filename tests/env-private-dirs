@@ -202,8 +202,9 @@ for sh in bash zsh tcsh; do
     [ "$(envval XDG_RUNTIME_DIR "$out")" = "$SHM/$UID_NUM" ] \
         || fail "loose-dir/$sh: XDG_RUNTIME_DIR=$(envval XDG_RUNTIME_DIR "$out")"
     if [ "$sh" = bash ]; then
-        [ "$(mode_of "$SHM/$ME/bin")" = 700 ] || fail "loose-dir/bash: $SHM/$ME/bin was not tightened"
+        # bin/ is only touched to hold the eza copy.
         if [ "$have_eza" = 1 ]; then
+            [ "$(mode_of "$SHM/$ME/bin")" = 700 ] || fail "loose-dir/bash: $SHM/$ME/bin was not tightened"
             [ -x "$SHM/$ME/bin/eza" ] || fail "loose-dir/bash: eza was not copied into the tightened dir"
         fi
     fi

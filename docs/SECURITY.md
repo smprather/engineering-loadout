@@ -35,6 +35,10 @@ Two engines; the scan fails if **either** detects:
 - **YARA-Forge** full ruleset (pinned `yara` engine + rules under `build/yara/`;
   dev tooling, never in a release tarball or the installed payload), one
   `--scan-list` invocation over all files.
+- Any engine, per-file, unpack or limit error fails the scan, and nested archives
+  are unpacked. **YARA results before 2026-12-26 are void:** the vendored engine
+  lacked crypto support, could not compile the rules, and its error exit was read
+  as CLEAN.
 - **ClamAV** (`clamscan`) when present; degrades to YARA-only with a warning if
   absent. Refresh signatures with `freshclam` on the build box.
 
@@ -100,7 +104,9 @@ that lockfile so `:Lazy restore` reproduces the exact vetted commits.
   scans it with `scan-for-malware --path`, and packs deterministically.
 
 The tmux plugin bundle is likewise commit-pinned, via
-`envs/tmux/vendor/plugins.lock` (4 plugins). `./build/update tmux-plugins` reads that
+`envs/tmux/vendor/plugins.lock` (`tpm` and `tmux-persist`, the plugins the
+managed layer declares; the vendored `tmux-yank` and `tmux-better-mouse-mode`
+are not in the lock). `./build/update tmux-plugins` reads that
 lock, clones each plugin and checks out the pinned commit, then rewrites the file
 with the commits it actually landed on. The plugin list is scraped from the
 `set -g @plugin` lines in `envs/tmux/tmux-global.conf`; commented-out entries are
@@ -206,14 +212,14 @@ pins:
 
 - **nvim** -- per-plugin commit pins (`envs/nvim/lazy-lock.json`).
 - **treesitter-parsers** -- per-grammar `url + revision + shipped-.so sha256` for
-  318 grammars in `assurance/treesitter-parser-locks.json`
+  326 grammars in `assurance/treesitter-parser-locks.json`
   (`build/gen-parser-locks`, checked in Tier 1). Grammars are already
   commit-pinned by the vendored `parsers.lua`; this records the pin -> shipped
   bytes mapping.
 
 `tests/assurance-check` re-hashes each record's artifacts against disk and
 validates these pins, so a record cannot silently drift from reality. `nvim`,
-`rust`, and `treesitter-parsers` are `status = verified`;
+`git-nvim`, `rust`, and `treesitter-parsers` are `status = verified`;
 coverage rolls out package-by-package.
 
 ## 8. Secret scan, vulnerability scan, SBOM (added 2026-09-24)
@@ -297,7 +303,7 @@ fails.
 ### Content-verification coverage (2026-10-27)
 
 Install-time verification now covers every payload file an install phase uses:
-bz2 artifacts and chunks, the portable-python archive, every wheel and wheel
+xz artifacts and chunks, the portable-python archive, every wheel and wheel
 chunk (before uv sees the wheelhouse), GObject typelibs, the Tree-sitter parser
 tree (native code nvim loads) and the vendored nvim-treesitter Lua, the
 python-loaded lock, and the pending-ops daemon script. A missing

@@ -22,7 +22,7 @@ FUNCS="$REPO/envs/bash/functions.sh"
 
 if ! command -v script >/dev/null 2>&1; then
     echo "SKIP: shell-typeahead (no 'script' for a PTY; cannot test honestly)"
-    exit 0
+    exit 77
 fi
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -49,12 +49,14 @@ run_shell() {
 }
 
 checked=0
+missing=0
 
 for entry in "bash:bash --norc -i" "zsh:zsh -f -i"; do
     name=${entry%%:*}
     cmdline=${entry#*:}
     command -v "$name" >/dev/null 2>&1 || {
         echo "  SKIP  $name not installed"
+        missing=$((missing + 1))
         continue
     }
     out=$(run_shell "$cmdline")
@@ -85,7 +87,11 @@ done
 
 [ "$checked" -gt 0 ] || {
     echo "SKIP: shell-typeahead (neither bash nor zsh available)"
-    exit 0
+    exit 77
 }
 
+if [ "$missing" -gt 0 ]; then
+    echo "shell-typeahead: SKIP (a shell is not installed; its case did not run)"
+    exit 77
+fi
 echo "shell-typeahead: OK"

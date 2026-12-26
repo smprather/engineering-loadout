@@ -97,6 +97,7 @@ EL8_ONLY = {
     "libpcre.so.1": "PCRE1; dropped by newer hosts (absent on Ubuntu 24.04), needed by EL8 GLib",
     "libcrypt.so.1": "glibc libcrypt; newer hosts ship libxcrypt's libcrypt.so.2",
     "libtinfo.so.6": "split ncurses tinfo; not every newer host carries it",
+    "libncursesw.so.6": "must match the bundled libtinfo.so.6 (NCURSES6_TINFO_6.2 private symbols)",
     "libxml2.so.2": "libxml2 2.14+ is libxml2.so.16",
     "libpython3.6m.so.1.0": "EL8 platform-python 3.6",
 }

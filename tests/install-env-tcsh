@@ -225,7 +225,8 @@ for h in is-truthy vercmp recent-dir recent-file recent-files path-list \
          prompt-color find-count zhead total-cpu lsf-queues vnc-start \
          vnc-kill-newest detect-online tmp-root path-remove path-trim \
          cd-command git-branches loadout-packages just-recipes \
-         ls-command new-file extract-rpm disk-usage check-extended-keys nvm-bin; do
+         ls-command new-file extract-rpm disk-usage check-extended-keys nvm-bin \
+         git-add fpcmp; do
     [ -x "$HELPERS/$h" ] || fail "helper not installed executable: $h"
 done
 # Shared helpers live once, in the bash env (envs/bash/global/helpers), and the

@@ -92,4 +92,90 @@ if git show HEAD:tracked.txt | grep -q "unstaged edit"; then
 fi
 echo "  PASS  the strip step stages only named paths (no git add -u sweep)"
 
+# 6-9 use the REAL strip-all-elf-binaries with stub map generators (the real
+# ones need a whole payload): the stubs just list what is in payload/.
+cp "$REPO/build/strip-all-elf-binaries" build/strip-all-elf-binaries
+ln -s "$REPO/installer_vendor" installer_vendor
+printf 'cache/\ninstaller_vendor\n' >.gitignore
+# (Python: strip-all runs them with its own interpreter.)
+printf '#!/usr/bin/env python3.15\n' >build/gen-installed-sizes
+cat >build/gen-content-manifest <<'PY'
+#!/usr/bin/env python3.15
+import os
+
+files = sorted(os.path.join(d, f) for d, _, names in os.walk("payload") for f in names)
+with open(".content-manifest", "w") as fh:
+    fh.write("\n".join(files) + "\n")
+PY
+chmod 755 build/gen-installed-sizes build/gen-content-manifest
+git checkout -q -- tracked.txt
+rm -rf notes.txt
+find payload -type f -delete 2>/dev/null || true
+git add -A
+git commit -q -m "real strip" --no-verify
+
+committed() { git ls-tree -r --name-only HEAD -- "$@"; }
+assert_chunked() { # <path>: committed as parts, listed in the manifest, tree clean
+    committed "$1" | grep -qx "$1" && fail "$1 was committed unchunked"
+    committed "$1.part-000" "$1.part-001" | grep -c . | grep -qx 2 || fail "$1: parts not committed"
+    git show HEAD:.content-manifest | grep -qx "$1.part-001" || fail "$1: manifest not regenerated/staged"
+    [ -z "$(git status --porcelain)" ] || fail "$1: left uncommitted: $(git status --porcelain)"
+}
+
+# 6: a 41 MiB xz is a strip candidate, so step 2 itself chunks it.
+mkdir -p payload/x/bin payload/x/wheels
+python3.15 - <<'PY'
+import lzma, os
+
+with open("payload/x/bin/big.xz", "wb") as fh:
+    fh.write(lzma.compress(os.urandom(41 * 1024 * 1024), preset=0))
+PY
+git add payload/x/bin/big.xz
+git commit -q -m "big xz" >"$T/c6.log" 2>&1 || fail "commit 6 failed: $(cat "$T/c6.log")"
+assert_chunked payload/x/bin/big.xz
+echo "  PASS  a file chunked by the strip step is committed as parts"
+
+# 7: a large wheel is not a strip candidate: step 4 must refresh the maps.
+head -c 41M /dev/urandom >payload/x/wheels/big.whl
+git add payload/x/wheels/big.whl
+git commit -q -m "big wheel" >"$T/c7.log" 2>&1 || fail "commit 7 failed: $(cat "$T/c7.log")"
+assert_chunked payload/x/wheels/big.whl
+echo "  PASS  a file chunked by step 4 is committed with a fresh manifest"
+
+# 8: an unrelated untracked payload file would end up in the staged manifest.
+echo stray >payload/x/wheels/stray.whl
+head -c 41M /dev/urandom >payload/x/wheels/big2.whl
+git add payload/x/wheels/big2.whl
+if git commit -q -m "stray" >"$T/c8.log" 2>&1; then
+    fail "committed a manifest covering an untracked payload file"
+fi
+grep -q "stray.whl" "$T/c8.log" || fail "the refusal does not name the stray file: $(cat "$T/c8.log")"
+echo "  PASS  a manifest covering files outside the commit is refused"
+git reset -q --hard
+git clean -qfd payload
+
+# 9: git add -p on a Python file that needs formatting: refuse, do not sweep.
+if command -v ruff >/dev/null; then
+    printf 'x = 1\n' >mod.py
+    git add mod.py
+    git commit -q -m mod >"$T/c9.log" 2>&1 || fail "commit 9 failed: $(cat "$T/c9.log")"
+    printf 'x  =  2\n' >mod.py
+    git add mod.py
+    printf 'x  =  2\ny = 3\n' >mod.py
+    if git commit -q -m partial >"$T/c10.log" 2>&1; then
+        fail "a partially staged, unformatted file was committed: $(git show HEAD:mod.py)"
+    fi
+    grep -q "partially staged" "$T/c10.log" || fail "unclear refusal: $(cat "$T/c10.log")"
+    printf 'x = 2\n' >mod.py
+    git add mod.py
+    printf 'x = 2\ny = 3\n' >mod.py
+    git commit -q -m partial-ok >"$T/c11.log" 2>&1 || fail "clean partial commit failed: $(cat "$T/c11.log")"
+    if git show HEAD:mod.py | grep -q y; then
+        fail "the ruff step swept an unstaged hunk into the commit"
+    fi
+    echo "  PASS  partially staged Python is never swept into the commit"
+else
+    echo "  SKIP  partial-staging check (no ruff on PATH)"
+fi
+
 echo "pre-commit-hook: OK"

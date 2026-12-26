@@ -23,12 +23,14 @@ BASH_BIN="$(command -v bash)"
 # bash_i CMDS [VAR=value ...] -- run CMDS in an interactive bash under a PTY with
 # a CLEAN environment (env -i: the surrounding shell's exported LOADOUT_* must
 # not leak) plus the given assignments.
+# SHELL: `script -c` runs its command through $SHELL, else /bin/sh; where that is
+# dash (Debian), exported functions (BASH_FUNC_*) never reach bash.
 bash_i() {
     _cmds=$1
     shift
     : > "$ERRFILE"
     printf '%s\nexit\n' "$_cmds" \
-        | env -i HOME="$TMPHOME" TERM=xterm PATH=/usr/bin:/bin "$@" \
+        | env -i HOME="$TMPHOME" TERM=xterm PATH=/usr/bin:/bin SHELL=/bin/bash "$@" \
               script -qec "$BASH_BIN -i" /dev/null 2>"$ERRFILE" \
         | tr -d '\r' \
         | strip_escapes

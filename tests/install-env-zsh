@@ -279,4 +279,74 @@ out=$(zsh_i 'print -r -- "N=$LOADOUT_TEST_ZSHRC_COUNT"')
 echo "$out" | grep -q 'N=1' || fail "home zshrc layer not sourced exactly once under default roots: [$out]"
 rm -f "$TMPHOME/.config/bash/user/config.sh" "$TMPHOME/.config/zsh/user/config.zsh" "$TMPHOME/.config/zsh/user/zshrc"
 
+# --- zsh's own cd forms reach the builtin: cd() offered to mkdir `-q` / `+1`.
+mkdir -p "$TMPHOME/cdopt/one" "$TMPHOME/cdopt/two"
+out=$(zsh_i "setopt AUTO_PUSHD; cd -q $TMPHOME/cdopt/one; print -r -- \"A=\$PWD\"; cd $TMPHOME/cdopt/two; cd +1; print -r -- \"B=\$PWD\"; cd one two; print -r -- \"C=\$PWD\"")
+case $out in *'does not exist'*) fail "cd option offered to create a directory: [$out]" ;; esac
+echo "$out" | grep -q "A=$TMPHOME/cdopt/one\$" || fail "cd -q did not change directory: [$out]"
+echo "$out" | grep -q "B=$TMPHOME/cdopt/one\$" || fail "cd +1 (directory stack) failed: [$out]"
+echo "$out" | grep -q "C=$TMPHOME/cdopt/two\$" || fail "cd OLD NEW failed: [$out]"
+
+# --- `ls -1` is one name per line under the plain-ls preference too.
+echo 'export LOADOUT_CFG_PREFERRED_LS=ls' > "$TMPHOME/.config/bash/user/config.sh"
+out=$(zsh_i "ls -1 $TMPHOME/cdopt")
+echo "$out" | grep -qx 'one' || fail "ls -1 gave a long listing: [$out]"
+rm -f "$TMPHOME/.config/bash/user/config.sh"
+
+# --- A direct zsh login gets nvm's node (no parent bash to export NVM_BIN):
+# --- the default alias, highest match first in NUMERIC order.
+mkdir -p "$TMPHOME/.nvm/versions/node/v20.1.0/bin" "$TMPHOME/.nvm/versions/node/v20.11.0/bin" \
+    "$TMPHOME/.nvm/versions/node/v22.0.0/bin" "$TMPHOME/.nvm/alias"
+echo 20 > "$TMPHOME/.nvm/alias/default"
+out=$(zsh_i 'print -r -- "NB=$NVM_BIN"; print -r -- "P=$PATH"')
+assert_no_zsh_noise "nvm" "$out"
+echo "$out" | grep -q "NB=$TMPHOME/.nvm/versions/node/v20.11.0/bin\$" || fail "NVM_BIN not resolved: [$out]"
+echo "$out" | grep -q "^P=.*v20.11.0/bin" || fail "NVM_BIN is not on PATH: [$out]"
+rm -rf "$TMPHOME/.nvm"
+
+# --- Aliases that exist before the rc runs (system rc files) must not abort it
+# --- with "defining function based on alias"; unrelated aliases survive.
+out=$(zsh_i "alias ls='ls --color=auto' vi=vim keepme=true; unset _LOADOUT_ZSH_SOURCED; source ~/.zshrc; whence -w ls vi keepme")
+assert_no_zsh_noise "pre-existing aliases" "$out"
+echo "$out" | grep -q '^vi: function' || fail "colliding alias not cleared: [$out]"
+echo "$out" | grep -q '^ls: function' || fail "ls function not defined: [$out]"
+echo "$out" | grep -q '^keepme: alias' || fail "unrelated alias was dropped: [$out]"
+
+# --- `fc` is also zsh's history builtin (fzf's Ctrl-R runs `fc -rl 1`).
+out=$(zsh_i 'echo fc_marker
+fc -rl 1')
+echo "$out" | grep -qE '^ *[0-9]+ +echo fc_marker' || fail "fc -rl did not reach the builtin: [$out]"
+
+# --- gah searches zsh's own history files. (`Z.H` keeps the typed line from matching.)
+mkdir -p "$CACHE_RT"
+echo 'GAHMARK_ZSH' > "$CACHE_RT/zsh_history.1"
+out=$(zsh_i_env "gah 'GAHMARK_Z.H'" XDG_RUNTIME_DIR="$CACHE_RT")
+echo "$out" | grep -q 'GAHMARK_ZSH' || fail "gah does not search zsh history: [$out]"
+
+# --- With no configured shared prefix, modules and the zsh function library are
+# --- looked up in the default install root, not $HOME/.local.
+ROOT="$TMPHOME/.local/share/loadout"
+zver=$("$ZSH_BIN" -fc 'print -r -- $ZSH_VERSION')
+mkdir -p "$ROOT/lib/modules/init" "$ROOT/share/zsh/$zver/functions"
+echo 'export LOADOUT_TEST_MODINIT=1' > "$ROOT/lib/modules/init/zsh"
+printf 'export LOADOUT_CFG_SHARED_PREFIX=\nexport LOADOUT_CFG_USE_LOADOUT_MODULES=1\n' \
+    > "$TMPHOME/.config/bash/user/config.sh"
+out=$(zsh_i 'print -r -- "M=$LOADOUT_TEST_MODINIT F=$_zsh_fns_ok"')
+echo "$out" | grep -q 'M=1' || fail "modules init not found in the default root: [$out]"
+echo "$out" | grep -q 'F=1' || fail "zsh functions not found in the default root: [$out]"
+rm -f "$TMPHOME/.config/bash/user/config.sh"
+
+# --- The system rc files run between .zshenv and .zshrc; what they do to the
+# --- prompt and to ls/ll/vi (EL8: /etc/zshrc, colorls.sh, vim.sh) is undone.
+out=$(env -i HOME="$TMPHOME" TERM=xterm PATH=/usr/bin:/bin "$ZSH_BIN" -f -i -c '
+    . ~/.zshenv; want=$PROMPT; wantll=$(alias ll)
+    PROMPT=SYS; alias ll=SYS vi=SYS sitealias=SITE
+    . ~/.zshrc
+    [[ $PROMPT == "$want" && $(alias ll) == "$wantll" && $(alias vi) != *SYS* ]] && print RESTORED
+    alias sitealias
+    PROMPT=MINE; . ~/.zshrc; print "P=$PROMPT"' 2>&1)
+echo "$out" | grep -q '^RESTORED' || fail "system rc files keep their prompt or aliases: [$out]"
+echo "$out" | grep -q '^sitealias=SITE' || fail "a site alias was lost: [$out]"
+echo "$out" | grep -q '^P=MINE' || fail "re-sourcing .zshrc overwrote the user's prompt: [$out]"
+
 echo "install-env-zsh: OK"

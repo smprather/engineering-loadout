@@ -137,7 +137,7 @@ env -i \
 # before analysis -- is a payload bug and must fail.
 if [[ "$rc" != 0 ]] && grep -q 'debuginfo\|Cannot continue' "$memcheck_log"; then
     echo "SKIP: host lacks glibc debuginfo (valgrind cannot start); covered by Tier 3 container gate"
-    exit 0
+    exit 77
 fi
 
 # valgrind MUST exit 42 on a leak when --error-exitcode=42 is given; and the
