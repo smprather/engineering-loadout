@@ -27,7 +27,8 @@ sha256 published in the release. An unverified file is deleted, never left on di
 Two paths, because the network policy keeps moving:
 
   online   fetch-stash                    # from the latest release
-           fetch-stash --tag v2026.07.14  # from a specific one
+           fetch-stash --tag v2026.07.14  # from a specific one (a present stash
+                                          # is kept only if it matches that release)
   offline  fetch-stash --from-file /path/to/nvim-plugin-stash.tar.bz2 \\
                        --sums /path/to/sha256sums.txt --tag <the release tag>
            # the file was downloaded elsewhere (any machine with github
@@ -129,7 +130,9 @@ def verify_tag_binding(repo, tag, sums_bytes):
     (signed, and by a signer git trusts), and the tag's message must carry
     `sha256sums.txt sha256 <hex>` equal to sha256(sums_bytes). Raises
     SystemExit otherwise."""
-    if not os.path.isdir(os.path.join(repo, ".git")):
+    # A linked worktree has a .git FILE. The check stays: without it git would
+    # search the parent directories for some other repository.
+    if not os.path.exists(os.path.join(repo, ".git")):
         raise SystemExit(
             f"ERROR: {repo} is not a git checkout, so release tag {tag} cannot be verified.\n"
             "  Use a clone holding the tag, or pass --allow-unverified-sums to trust\n"
@@ -198,7 +201,7 @@ def main(argv):
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     os.makedirs(os.path.dirname(STASH_PATH), exist_ok=True)
 
-    if os.path.isfile(STASH_PATH) and not args.force and not args.from_file:
+    if os.path.isfile(STASH_PATH) and not args.force and not args.from_file and not args.tag:
         # A present stash is verified, never merely blessed: its bytes must
         # match the hash .content-manifest.fetched recorded when they were
         # fetched. A hand-copied or since-tampered file fails here instead
@@ -263,9 +266,15 @@ def main(argv):
         else:
             verify_tag_binding(REPO, tag, sums_bytes)
         sums_text = sums_bytes.decode()
-        tmp = STASH_PATH + ".part"
-        http_get(assets[STASH_NAME], dest=tmp, token=token)
-        src = tmp
+        # --tag names a release: a present stash is kept only if it IS that
+        # release's asset, otherwise it is fetched.
+        published = expected_hash(sums_text, STASH_NAME)
+        if published and not args.force and os.path.isfile(STASH_PATH) and sha256_file(STASH_PATH) == published:
+            print(f"  present stash matches release {tag}; not downloading")
+            src = STASH_PATH
+        else:
+            src = STASH_PATH + ".part"
+            http_get(assets[STASH_NAME], dest=src, token=token)
 
     want = expected_hash(sums_text, STASH_NAME)
     if not want:
