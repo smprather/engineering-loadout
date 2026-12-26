@@ -13,6 +13,29 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-26 -- patched tmux 3.8, gui_libs PCRE1 fix, alacritty-2d prepared
+
+On branch `claude/nifty-ride-gt3ehb`; touches the registry, so it ships in a
+class C release. Tier 1/2 were run selectively and Tier 3 not at all.
+
+- **tmux 3.8** rebuilt with two more patches (deferred reflow, faster resize):
+  see ADDING_BINARIES.md's tmux section. Restart the tmux server after upgrading.
+- **gui_libs** now declares `libpcre.so.1`. Its GLib needs it and only zsh
+  declared it, so a minimal `install xfce4-terminal` failed to load on hosts
+  without PCRE1. `needed-closure` lists it in `EL8_ONLY`.
+- **alacritty-2d** (new package, not in the registry yet): launcher and import
+  script are committed. Blocked on the fork: release v2026.12.1 is immutable and
+  was published before its assets existed, so it is empty for good. Needs a new
+  version whose workflow uploads to a draft and publishes last. Then: run the
+  import; add the registry entry (`optional`, depends `gui_libs`, member of
+  `@gui-suite`); add both launcher copies to `build/refresh-gui-wrappers`
+  (SOURCES and DIRECT); farm-versions, verify-binaries and update entries; a
+  Tier 2 Xvfb test (text drawn, no GL library mapped, EL's cairo/pango used,
+  clean child environment, SpawnNewInstance re-runs the launcher). Check font
+  selection on a host with fontconfig >= 2.17, and `session-check` in NoMachine.
+- **Open:** the faster `envs/tmux/scripts/tmux-3col-layout.sh` the operator has
+  is not in the repo yet.
+
 ## 2026-12-14 (2) -- 2026.12.4 shipped; env-bash cdable_vars completion
 
 Release 2026.12.4 (class B: payload artifacts + env config; installer, registry

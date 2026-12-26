@@ -2240,7 +2240,7 @@
     "payload/el8.x86_64.glibc2p28/bin/test.xz": 48856,
     "payload/el8.x86_64.glibc2p28/bin/timeout.xz": 53544,
     "payload/el8.x86_64.glibc2p28/bin/tkdiff.xz": 923371,
-    "payload/el8.x86_64.glibc2p28/bin/tmux.xz": 1306600,
+    "payload/el8.x86_64.glibc2p28/bin/tmux.xz": 1310464,
     "payload/el8.x86_64.glibc2p28/bin/tokei.xz": 4255816,
     "payload/el8.x86_64.glibc2p28/bin/touch.xz": 85880,
     "payload/el8.x86_64.glibc2p28/bin/tr.xz": 57112,
