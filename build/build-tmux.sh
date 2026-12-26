@@ -69,7 +69,7 @@ if ! git rev-parse "$tag" >/dev/null 2>&1; then
 fi
 git checkout "$tag"
 # Apply loadout patches carried in build/tmux/<tag>-*.patch, in name order.
-# See build/tmux/3.8-disable-backoff.patch for the tmux 3.8 backoff fix.
+# See ADDING_BINARIES.md's tmux section for what each patch does.
 PATCH_DIR="$REPO/build/tmux"
 if [ -d "$PATCH_DIR" ]; then
     for patch_file in "$PATCH_DIR/${tag}-"*.patch; do

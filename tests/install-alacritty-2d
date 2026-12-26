@@ -1,0 +1,129 @@
+#!/bin/bash
+# install-alacritty-2d: the terminal opens from a relocated prefix with only its
+# own dependency closure installed.
+#
+# Asserts, through --dest-dir (never the real HOME):
+#   1. `alacritty-2d --version` prints the registry version.
+#   2. under Xvfb it starts its shell, with EL's cairo/pango/X11 and no GL
+#      library mapped, and draws text.
+#   3. the shell inherits none of the launcher's variables.
+#   4. SpawnNewInstance opens a second window through the launcher.
+set -euo pipefail
+
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+PY=$(command -v python3.15 || command -v python3)
+want=$("$PY" -c "import json,sys;print(json.load(open(sys.argv[1]))['packages']['alacritty-2d']['version'])" \
+    "$REPO/payload/packages.json")
+
+T="$(mktemp -d "${TMPDIR:-/tmp}/loadout-alacritty-2d.XXXXXX")"
+DEST="$T/prefix"
+mkdir -p "$T/home" "$T/out"
+xvfb_pid=""
+term_pid=""
+cleanup() {
+    # The spawned second instance is no child of ours: its shell recorded it.
+    for p in $term_pid $(cat "$T"/out/terminal.* 2>/dev/null) $xvfb_pid; do kill "$p" 2>/dev/null || true; done
+    wait 2>/dev/null || true
+    chmod -R u+w "$T" 2>/dev/null || true
+    rm -rf "$T"
+}
+trap cleanup EXIT
+fail() {
+    echo "install-alacritty-2d failed: $*" >&2
+    [ -s "$T/term.log" ] && tail -20 "$T/term.log" >&2
+    exit 1
+}
+clean=(env -i HOME="$T/home" PATH=/usr/bin:/bin:/usr/sbin:/sbin LANG=C.UTF-8)
+
+echo "Installing alacritty-2d into: $DEST"
+"${clean[@]}" "$REPO/loadout" install -y alacritty-2d --dest-dir "$DEST" --no-backup >"$T/install.log" 2>&1 || {
+    tail -60 "$T/install.log" >&2
+    fail "install exited non-zero"
+}
+[ -f "$DEST/share/licenses/alacritty-2d/VTE-COPYING.LGPL3" ] || fail "VTE's license is not installed"
+[ -x "$DEST/share/alacritty-2d/session-check" ] || fail "session-check is not installed"
+
+got=$("${clean[@]}" "$DEST/bin/alacritty-2d" --version) || fail "--version exited non-zero"
+case "$got" in "alacritty $want"*) echo "  OK: $got" ;; *) fail "--version printed '$got' (want $want)" ;; esac
+
+if ! command -v Xvfb >/dev/null 2>&1 || [ ! -d /usr/share/X11/xkb ]; then
+    echo "  (no Xvfb or no /usr/share/X11/xkb -- skipping the window checks)"
+    echo "install-alacritty-2d: OK"
+    exit 0
+fi
+
+# The X server picks a free display itself, so overlapping tests cannot collide.
+Xvfb -displayfd 3 -screen 0 1000x700x24 3>"$T/display" >"$T/xvfb.log" 2>&1 &
+xvfb_pid=$!
+for _ in $(seq 40); do [ -s "$T/display" ] && break; sleep 0.25; done
+[ -s "$T/display" ] || fail "Xvfb did not start"
+disp=":$(cat "$T/display")"
+
+cat >"$T/shell" <<'S'
+#!/bin/bash
+out=$1
+env >"$out/env.$$"
+cat "/proc/$PPID/maps" >"$out/maps.$$"
+echo "$PPID" >"$out/terminal.$$"
+for _ in 1 2 3 4 5 6 7 8; do printf '\e[31mHello red \e[32mgreen \e[0mplain text\n'; done
+touch "$out/ready.$$"
+sleep 60
+S
+chmod +x "$T/shell"
+cat >"$T/c.toml" <<C
+[keyboard]
+bindings = [{ key = "F5", action = "SpawnNewInstance" }]
+[terminal]
+shell = { program = "$T/shell", args = ["$T/out"] }
+C
+
+count() { find "$T/out" -name 'ready.*' | wc -l; }
+wait_for() {
+    for _ in $(seq 80); do [ "$(count)" -ge "$1" ] && return 0; sleep 0.25; done
+    return 1
+}
+"${clean[@]}" DISPLAY="$disp" "$DEST/bin/alacritty-2d" --config-file "$T/c.toml" >"$T/term.log" 2>&1 &
+term_pid=$!
+wait_for 1 || fail "the terminal never started its shell"
+
+check_instance() { # files of one shell: suffix
+    local lib
+    for lib in libcairo.so.2 libpango-1.0.so.0 libX11.so.6; do
+        grep -q "$DEST/lib64/$lib" "$T/out/maps.$1" || fail "$lib is not the bundled copy"
+    done
+    ! grep -E '/lib(GL|EGL|GLX|GLdispatch)[.-]' "$T/out/maps.$1" || fail "a GL library is mapped"
+    ! grep -E '^(LD_|ALACRITTY_LAUNCHER=|LOADOUT_)' "$T/out/env.$1" || fail "launcher variables reached the shell"
+    grep -qx 'TERM=xterm-256color' "$T/out/env.$1" || fail "unexpected $(grep '^TERM=' "$T/out/env.$1")"
+    # The launcher execs the ELF, and pins the host's fontconfig if there is one.
+    if ldconfig -p 2>/dev/null | grep -q 'libfontconfig\.so\.1 .*x86-64'; then
+        grep -q 'libfontconfig' "$T/out/maps.$1" || fail "no fontconfig mapped"
+        ! grep -q "$DEST/lib64/libfontconfig" "$T/out/maps.$1" || fail "the launcher was bypassed: bundled fontconfig on a host that has one"
+    fi
+}
+first=$(basename "$(find "$T/out" -name 'ready.*')")
+check_instance "${first#ready.}"
+echo "  OK: window up, bundled libraries, no GL, clean shell environment"
+
+if command -v import >/dev/null 2>&1; then
+    colours=0
+    for _ in $(seq 20); do
+        colours=$(DISPLAY="$disp" import -window root -format '%k' info: 2>/dev/null || echo 0)
+        [ "$colours" -gt 8 ] && break
+        sleep 0.25
+    done
+    [ "$colours" -gt 8 ] || fail "no text drawn ($colours colours on the screen)"
+    echo "  OK: text drawn ($colours colours)"
+else
+    echo "  (no ImageMagick import -- skipping the drawn-text check)"
+fi
+
+if command -v xdotool >/dev/null 2>&1; then
+    win=$(DISPLAY="$disp" xdotool search --onlyvisible --class alacritty | tail -1)
+    DISPLAY="$disp" xdotool windowfocus "$win" key F5
+    wait_for 2 || fail "SpawnNewInstance opened no second terminal"
+    for f in "$T"/out/ready.*; do check_instance "${f##*.}"; done
+    echo "  OK: a new instance goes through the launcher"
+else
+    echo "  (no xdotool -- skipping the new-instance check)"
+fi
+echo "install-alacritty-2d: OK"

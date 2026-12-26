@@ -607,6 +607,13 @@ TOOLS = [
         strategy_flag(["-version"], r"xclip version ([0-9]+\.[0-9]+)"),
     ),
     (
+        "alacritty-2d",
+        "alacritty-2d",
+        "https://github.com/smprather/alacritty-2d",
+        # alacritty-2d --version -> "alacritty 2026.12.2 (1f73e16)"
+        strategy_flag(["--version"], r"alacritty ([0-9]+\.[0-9]+\.[0-9]+)"),
+    ),
+    (
         "xfce4-terminal",
         "xfce4-terminal",
         "https://docs.xfce.org/apps/xfce4-terminal/start",

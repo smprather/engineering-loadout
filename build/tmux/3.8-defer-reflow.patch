@@ -1,0 +1,378 @@
+Reflow only what is on the screen when a pane's width changes.
+
+tmux rewraps the whole history of every pane whose width changes. With
+history-limit 10000 and six full panes that is about 64 ms for each layout
+switch and each step of a border drag, on a 2.1 GHz Xeon; tmux is single
+threaded, so everything waits for it. With this patch it is about 2 ms.
+
+Rewrap the screen and a little more, and remember how much of the top of the
+history was left out (grid.reflow_pending). It is rewrapped when something
+reads it: copy mode, capture-pane -S/-E, resize-pane -T, history_size,
+history_bytes and history_all_bytes. No text is dropped or changed.
+
+Differences that can be seen: the first entry into copy mode after a resize
+does the postponed work for that pane, a scrollbar shown outside copy mode can
+be off in size until then, and after `clear` a growing pane no longer pulls
+some of the cleared lines back onto the screen.
+
+diff --git a/cmd-capture-pane.c b/cmd-capture-pane.c
+index 6c78e9cd..0a440aac 100644
+--- a/cmd-capture-pane.c
++++ b/cmd-capture-pane.c
+@@ -137,7 +137,10 @@ cmd_capture_pane_grid(struct window_pane *wp, size_t *len)
+ 	struct osc133_data	*od;
+ 	char			*buf = xstrdup(""), *line;
+ 	char			 p[11];
+-	u_int			 yy, xx, total = gd->hsize + gd->sy;
++	u_int			 yy, xx, total;
++
++	grid_reflow_finish(gd);
++	total = gd->hsize + gd->sy;
+ 
+ 	xasprintf(&line, "G %ux%u (%u/%u)\n", gd->sx, gd->sy, gd->hsize,
+ 	    gd->hlimit);
+@@ -291,6 +294,9 @@ cmd_capture_pane_history(struct args *args, struct cmdq_item *item,
+ 		gd = wp->base.grid;
+ 	}
+ 
++	if (args_has(args, 'S') || args_has(args, 'E'))
++		grid_reflow_finish(gd);
++
+ 	Sflag = args_get(args, 'S');
+ 	if (Sflag != NULL && strcmp(Sflag, "-") == 0)
+ 		top = 0;
+diff --git a/cmd-resize-pane.c b/cmd-resize-pane.c
+index c644dd78..06d8bf7e 100644
+--- a/cmd-resize-pane.c
++++ b/cmd-resize-pane.c
+@@ -71,6 +71,7 @@ cmd_resize_pane_exec(struct cmd *self, struct cmdq_item *item)
+ 	if (args_has(args, 'T')) {
+ 		if (!TAILQ_EMPTY(&wp->modes))
+ 			return (CMD_RETURN_NORMAL);
++		grid_reflow_finish(gd);
+ 		adjust = screen_size_y(&wp->base) - 1 - wp->base.cy;
+ 		if (adjust > (int)gd->hsize)
+ 			adjust = gd->hsize;
+diff --git a/format.c b/format.c
+index 26a64f96..cc3bdcda 100644
+--- a/format.c
++++ b/format.c
+@@ -1007,6 +1007,7 @@ format_cb_history_bytes(struct format_tree *ft)
+ 	if (wp == NULL)
+ 		return (NULL);
+ 	gd = wp->base.grid;
++	grid_reflow_finish(gd);
+ 
+ 	for (i = 0; i < gd->hsize + gd->sy; i++) {
+ 		gl = grid_get_line(gd, i);
+@@ -1032,6 +1033,7 @@ format_cb_history_all_bytes(struct format_tree *ft)
+ 	if (wp == NULL)
+ 		return (NULL);
+ 	gd = wp->base.grid;
++	grid_reflow_finish(gd);
+ 
+ 	lines = gd->hsize + gd->sy;
+ 	for (i = 0; i < lines; i++) {
+@@ -1950,8 +1952,10 @@ format_cb_history_limit(struct format_tree *ft)
+ static void *
+ format_cb_history_size(struct format_tree *ft)
+ {
+-	if (ft->wp != NULL)
++	if (ft->wp != NULL) {
++		grid_reflow_finish(ft->wp->base.grid);
+ 		return (format_printf("%u", ft->wp->base.grid->hsize));
++	}
+ 	return (NULL);
+ }
+ 
+diff --git a/grid.c b/grid.c
+index 424f5bea..1eed3eb3 100644
+--- a/grid.c
++++ b/grid.c
+@@ -439,6 +439,11 @@ grid_trim_history(struct grid *gd, u_int ny)
+ 	memmove(&gd->linedata[0], &gd->linedata[ny],
+ 	    remaining * (sizeof *gd->linedata));
+ 	memset(&gd->linedata[remaining], 0, ny * (sizeof *gd->linedata));
++
++	if (gd->reflow_pending > ny)
++		gd->reflow_pending -= ny;
++	else
++		gd->reflow_pending = 0;
+ }
+ 
+ /*
+@@ -1449,6 +1454,7 @@ grid_reflow_join(struct grid *target, struct grid *gd, u_int sx, u_int yy,
+ 	}
+ 
+ 	/* Adjust scroll position. */
++	to += target->reflow_pending;
+ 	if (gd->hscrolled > to + lines)
+ 		gd->hscrolled -= lines;
+ 	else if (gd->hscrolled > to)
+@@ -1523,25 +1529,19 @@ grid_reflow_split(struct grid *target, struct grid *gd, u_int sx, u_int yy,
+ 		grid_reflow_join(target, gd, sx, yy, width, 1);
+ }
+ 
+-/* Reflow lines on grid to new width. */
+-void
+-grid_reflow(struct grid *gd, u_int sx)
++/* Reflow lines from start up to end to a new width, into target. */
++static void
++grid_reflow_lines(struct grid *target, struct grid *gd, u_int sx, u_int start,
++    u_int end)
+ {
+-	struct grid		*target;
+ 	struct grid_line	*gl;
+ 	struct grid_cell	 gc;
+ 	u_int			 yy, width, i, at;
+ 
+-	/*
+-	 * Create a destination grid. This is just used as a container for the
+-	 * line data and may not be fully valid.
+-	 */
+-	target = grid_create(gd->sx, 0, 0);
+-
+ 	/*
+ 	 * Loop over each source line.
+ 	 */
+-	for (yy = 0; yy < gd->hsize + gd->sy; yy++) {
++	for (yy = start; yy < end; yy++) {
+ 		gl = &gd->linedata[yy];
+ 		if (gl->flags & GRID_LINE_DEAD)
+ 			continue;
+@@ -1594,13 +1594,91 @@ grid_reflow(struct grid *gd, u_int sx)
+ 		else
+ 			grid_reflow_move(target, gl);
+ 	}
++}
++
++/*
++ * Reflow lines on grid to new width. Lines before start, which must be the
++ * first line of a wrapped line, are left for grid_reflow_finish.
++ */
++void
++grid_reflow(struct grid *gd, u_int sx, u_int start)
++{
++	struct grid	*target;
++
++	/*
++	 * Create a destination grid. This is just used as a container for the
++	 * line data and may not be fully valid.
++	 */
++	target = grid_create(gd->sx, 0, 0);
++	target->reflow_pending = start;
++	grid_reflow_lines(target, gd, sx, start, gd->hsize + gd->sy);
+ 
+ 	/*
+-	 * Replace the old grid with the new.
++	 * Replace the old lines with the new.
+ 	 */
+-	if (target->sy < gd->sy)
+-		grid_reflow_add(target, gd->sy - target->sy);
+-	gd->hsize = target->sy - gd->sy;
++	if (start + target->sy < gd->sy)
++		grid_reflow_add(target, gd->sy - target->sy - start);
++	gd->hsize = start + target->sy - gd->sy;
++	if (gd->hscrolled > gd->hsize)
++		gd->hscrolled = gd->hsize;
++	if (start == 0) {
++		free(gd->linedata);
++		gd->linedata = target->linedata;
++	} else {
++		gd->linedata = xreallocarray(gd->linedata, start + target->sy,
++		    sizeof *gd->linedata);
++		memcpy(&gd->linedata[start], target->linedata,
++		    target->sy * sizeof *gd->linedata);
++		free(target->linedata);
++	}
++	free(target);
++	gd->reflow_pending = start;
++	gd->scroll_generation++;
++}
++
++/*
++ * Get the line to start a reflow from: leave out as much of the history as
++ * possible while still having enough lines to fill the screen at any width,
++ * and the line at py.
++ */
++u_int
++grid_reflow_start(struct grid *gd, u_int py)
++{
++	u_int	yy = gd->hsize + gd->sy, lines = 0, want = 2 * gd->sy;
++
++	if (~gd->flags & GRID_DEFER_REFLOW)
++		return (0);
++	while (yy > 0) {
++		yy--;
++		if (yy != 0 && gd->linedata[yy - 1].flags & GRID_LINE_WRAPPED)
++			continue;
++		if (++lines >= want && yy <= py && yy <= gd->hsize)
++			break;
++	}
++	return (yy);
++}
++
++/* Reflow what earlier reflows have left out, before it is used. */
++void
++grid_reflow_finish(struct grid *gd)
++{
++	struct grid	*target;
++	u_int		 pending = gd->reflow_pending, rest;
++
++	if (pending == 0)
++		return;
++	gd->reflow_pending = 0;
++
++	target = grid_create(gd->sx, 0, 0);
++	grid_reflow_lines(target, gd, gd->sx, 0, pending);
++
++	rest = gd->hsize + gd->sy - pending;
++	pending = target->sy;
++	memcpy(grid_reflow_add(target, rest),
++	    &gd->linedata[gd->hsize + gd->sy - rest],
++	    rest * sizeof *gd->linedata);
++
++	gd->hsize = pending + rest - gd->sy;
+ 	if (gd->hscrolled > gd->hsize)
+ 		gd->hscrolled = gd->hsize;
+ 	free(gd->linedata);
+@@ -1615,7 +1693,11 @@ grid_wrap_position(struct grid *gd, u_int px, u_int py, u_int *wx, u_int *wy)
+ {
+ 	u_int	ax = 0, ay = 0, yy;
+ 
+-	for (yy = 0; yy < py; yy++) {
++	/* Lines left out of a reflow are the same before and after. */
++	yy = gd->reflow_pending;
++	if (yy > py)
++		yy = 0;
++	for (; yy < py; yy++) {
+ 		if (gd->linedata[yy].flags & GRID_LINE_WRAPPED)
+ 			ax += gd->linedata[yy].cellused;
+ 		else {
+@@ -1637,7 +1719,10 @@ grid_unwrap_position(struct grid *gd, u_int *px, u_int *py, u_int wx, u_int wy)
+ {
+ 	u_int	yy, ay = 0, ey = gd->hsize + gd->sy - 1;
+ 
+-	for (yy = 0; yy < gd->hsize + gd->sy - 1; yy++) {
++	yy = gd->reflow_pending;
++	if (yy > ey)
++		yy = 0;
++	for (; yy < gd->hsize + gd->sy - 1; yy++) {
+ 		if (ay == wy)
+ 			break;
+ 		if (~gd->linedata[yy].flags & GRID_LINE_WRAPPED)
+diff --git a/screen.c b/screen.c
+index f9ca89af..7c44a3d9 100644
+--- a/screen.c
++++ b/screen.c
+@@ -355,6 +355,7 @@ screen_resize_cursor(struct screen *s, u_int sx, u_int sy, int reflow,
+     int eat_empty, int cursor)
+ {
+ 	u_int	cx = s->cx, cy = s->grid->hsize + s->cy;
++	int	same = (sx == screen_size_x(s));
+ 
+ 	if (s->write_list != NULL)
+ 		screen_write_free_list(s);
+@@ -371,7 +372,7 @@ screen_resize_cursor(struct screen *s, u_int sx, u_int sy, int reflow,
+ 	if (sx != screen_size_x(s)) {
+ 		s->grid->sx = sx;
+ 		screen_reset_tabs(s);
+-	} else
++	} else if (s->grid->reflow_pending == 0)
+ 		reflow = 0;
+ 
+ 	if (sy != screen_size_y(s))
+@@ -381,8 +382,12 @@ screen_resize_cursor(struct screen *s, u_int sx, u_int sy, int reflow,
+ 	image_free_all(s);
+ #endif
+ 
+-	if (reflow)
++	if (reflow) {
+ 		screen_reflow(s, sx, &cx, &cy, cursor);
++		/* Only for lines left out before: the cursor's is the same. */
++		if (same && cursor)
++			cx = s->cx;
++	}
+ 
+ 	if (cy >= s->grid->hsize) {
+ 		s->cx = cx;
+@@ -664,15 +669,17 @@ screen_select_cell(struct screen *s, struct grid_cell *dst,
+ static void
+ screen_reflow(struct screen *s, u_int new_x, u_int *cx, u_int *cy, int cursor)
+ {
+-	u_int	wx, wy;
++	u_int	wx, wy, start;
+ 
++	start = grid_reflow_start(s->grid, *cy);
++	s->grid->reflow_pending = start;
+ 	if (cursor) {
+ 		grid_wrap_position(s->grid, *cx, *cy, &wx, &wy);
+ 		log_debug("%s: cursor %u,%u is %u,%u", __func__, *cx, *cy, wx,
+ 		    wy);
+ 	}
+ 
+-	grid_reflow(s->grid, new_x);
++	grid_reflow(s->grid, new_x, start);
+ 
+ 	if (cursor) {
+ 		grid_unwrap_position(s->grid, cx, cy, wx, wy);
+diff --git a/tmux.h b/tmux.h
+index ba498c60..8fa94331 100644
+--- a/tmux.h
++++ b/tmux.h
+@@ -921,6 +921,7 @@ struct grid_line {
+ struct grid {
+ 	int			 flags;
+ #define GRID_HISTORY 0x1 /* scroll lines into history */
++#define GRID_DEFER_REFLOW 0x2 /* reflow old history only when needed */
+ 
+ 	u_int			 sx;
+ 	u_int			 sy;
+@@ -933,6 +934,12 @@ struct grid {
+ 	u_int			 scroll_collected;
+ 	u_int			 scroll_generation;
+ 
++	/*
++	 * Lines at the top of the history which may not match sx yet. Never
++	 * ends in the middle of a wrapped line.
++	 */
++	u_int			 reflow_pending;
++
+ 	struct grid_line	*linedata;
+ };
+ 
+@@ -3527,7 +3534,9 @@ char	*grid_string_cells(struct grid *, u_int, u_int, u_int,
+ 	     struct grid_cell **, int, struct screen *);
+ void	 grid_duplicate_lines(struct grid *, u_int, struct grid *, u_int,
+ 	     u_int);
+-void	 grid_reflow(struct grid *, u_int);
++void	 grid_reflow(struct grid *, u_int, u_int);
++u_int	 grid_reflow_start(struct grid *, u_int);
++void	 grid_reflow_finish(struct grid *);
+ void	 grid_wrap_position(struct grid *, u_int, u_int, u_int *, u_int *);
+ void	 grid_unwrap_position(struct grid *, u_int *, u_int *, u_int, u_int);
+ u_int	 grid_line_length(struct grid *, u_int);
+diff --git a/window-copy.c b/window-copy.c
+index 25b3a717..e594c2e6 100644
+--- a/window-copy.c
++++ b/window-copy.c
+@@ -399,6 +399,7 @@ window_copy_clone_screen(struct screen *src, struct screen *hint, u_int *cx,
+ 
+ 	dst = xcalloc(1, sizeof *dst);
+ 
++	grid_reflow_finish(src->grid);
+ 	sy = screen_hsize(src) + screen_size_y(src);
+ 	if (trim) {
+ 		while (sy > screen_hsize(src) + 1) {
+diff --git a/window.c b/window.c
+index 775afcb3..9fbdcbb6 100644
+--- a/window.c
++++ b/window.c
+@@ -1469,6 +1469,7 @@ window_pane_create(struct window *w, u_int sx, u_int sy, u_int hlimit)
+ 	colour_palette_from_option(&wp->palette, wp->options);
+ 
+ 	screen_init(&wp->base, sx, sy, hlimit);
++	wp->base.grid->flags |= GRID_DEFER_REFLOW;
+ 	wp->screen = &wp->base;
+ 	window_pane_default_cursor(wp);
+ 

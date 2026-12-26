@@ -7928,3 +7928,62 @@ when Xvfb is absent.
 
 **Measured**: `build/build-shell build/build-magic.sh --tag 8.3.710` ~43 s
 end to end on 24 CPUs (2026-12-07), including the payload strip/repack chain.
+
+## tmux 3.8 -- patched EL8 source build (reflow and resize patches added 2026-12-26)
+
+`build/build-shell ./build/build-tmux.sh --tag 3.8` applies every
+`build/tmux/<tag>-*.patch` in name order; none depends on another. The tag in
+the file name selects them, so a tmux bump silently drops all three until they
+are re-ported under the new tag.
+
+| patch | effect |
+|---|---|
+| `3.8-disable-backoff.patch` | server option `disable-backoff` (default on): no output backoff for slow clients |
+| `3.8-defer-reflow.patch` | a width change rewraps only the visible lines; older history is rewrapped when something reads it |
+| `3.8-faster-resize.patch` | a program hears about its next resize after 100 ms instead of 250 ms |
+
+The last two come from smprather/alacritty-2d `contrib/tmux` (tag v2026.12.1);
+that directory also holds `reflow-fuzz`, which drives two binaries with the same
+output and layouts and compares text, colours, screen and cursor:
+
+```bash
+contrib/tmux/reflow-fuzz OLD_TMUX NEW_TMUX --narrow --strict
+```
+
+Measured against the previous payload binary: 32 of 32 runs the same (seeds
+500-531, 40 steps); six panes with 10,000 lines of history switch layout in
+2.2 ms instead of 29.7 ms. Known: tmux 3.8 garbles some lines with tabs when it
+rewraps them, with or without the patches (hence `--narrow`). A running tmux
+server keeps the old code until it is restarted.
+
+The 2026-12-26 build ran in a reduced almalinux:8.10 image (only this script's
+prerequisites, same gcc-toolset-14) because EPEL was unreachable for the full
+`loadout-build` image. NEEDED and RUNPATH equal the previous binary's; max
+symbol GLIBC_2.27. 5m50s, nearly all of it strip-all-elf-binaries on a fresh
+clone.
+
+## alacritty-2d 2026.12.2 -- first-party EL8 release import (2026-12-26)
+
+First-party Alacritty fork (smprather/alacritty-2d) that draws on the CPU for
+X11 without a GPU. The fork's release workflow compiles it in almalinux:8.10
+(`packaging/el8/build`); here it is only imported:
+
+```bash
+build/build-shell ./build/build-alacritty-2d.sh --tag v2026.12.2
+```
+
+The script checks the published sha256, the EL8 symbol ceiling and that no GPU
+library is in NEEDED, then strip -> `patchelf --set-rpath
+'$ORIGIN/../lib64:$ORIGIN/../lib'` -> `xz -6 -T1`. It also packs the launcher
+(`build/alacritty-2d-launcher.sh`, which embeds `build/gui-wrapper-env.sh`) and
+`runtime/alacritty-2d.tar.xz` with the licenses and `session-check`. Then the
+usual chain: strip-all-elf-binaries, gen-installed-sizes, gen-content-manifest.
+
+- Imported tarball sha256:
+  `33aa8e0cdb5217f1aeb5e99bf2b7c7eef547ef60c240b26d65b32a0be9c96ecc`
+  (`--tarball FILE` with `FILE.sha256` beside it: it was still a draft release).
+- NEEDED: cairo, pango, fontconfig, freetype, glib (all `gui_libs`), glibc and
+  the C++ runtime. X libraries are dlopened, also from `gui_libs`.
+- Host supplies `/usr/share/X11/xkb` and a fontconfig setup. Without the first
+  it panics (XKBNotFound); without the second it picks a proportional font.
+- The upstream terminfo entry is left out so that TERM is `xterm-256color`.

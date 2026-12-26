@@ -4,6 +4,8 @@
 sha256  53114d18d7e5038276b5dd2dcbf4a7ab95b17a80afe78512cbdfe894dccdf9a6  payload/el8.x86_64.glibc2p28/bin/7za.xz
 sha256  ba2523e8981faa47071c536d34aaf515865d9e0f24adc357f6e65c5524606448  payload/el8.x86_64.glibc2p28/bin/Xephyr.bin.xz
 sha256  f0201ba20e060fef4c1228e8b0181d4328ee41f3da932819bef898000a7c8e29  payload/el8.x86_64.glibc2p28/bin/Xephyr.xz
+sha256  7e2f8228dce41ba27dbdd4686bbc3a1b3e756a65bfbd6cb843116a61cd3b6923  payload/el8.x86_64.glibc2p28/bin/alacritty-2d.bin.xz
+sha256  7382a1c5e40bb1f13ccd855f92472de3e16fb37b030b7960c8694d12afaa8a85  payload/el8.x86_64.glibc2p28/bin/alacritty-2d.xz
 sha256  5bd60981336254a5a7d9a57ec7452f9b15b546dd293f0428537410578aca274d  payload/el8.x86_64.glibc2p28/bin/amux.xz
 sha256  7e4c3252bea1b9edbf976092441e342af3b7bf8bc09cb7552827fe1ee32dbb31  payload/el8.x86_64.glibc2p28/bin/base32.xz
 sha256  eb80292f388f890774617a65c3880be4824a3920e13115b62e9a709e55fb540d  payload/el8.x86_64.glibc2p28/bin/base64.xz
@@ -220,7 +222,7 @@ sha256  6a8aa56cf87a754b099d02ae6c62ad9068b4391ae50c4bf3fcd869477ace305b  payloa
 sha256  63478c5d5e0f69fccbc5bb03136ea8ad72f3184df4306aac1b76fbd448ecddef  payload/el8.x86_64.glibc2p28/bin/test.xz
 sha256  9d73dfd9427914e4c7663eed977a727a29ce138d1941ac52339b8f167ddabb51  payload/el8.x86_64.glibc2p28/bin/timeout.xz
 sha256  53b69f60056983c0a1b992990cb819848fc1e1b91cf38efdf839a40e0490425b  payload/el8.x86_64.glibc2p28/bin/tkdiff.xz
-sha256  d11220464a6de566381a14a70864eb7a4cbd54c95ed371d5e84b3c85717027a0  payload/el8.x86_64.glibc2p28/bin/tmux.xz
+sha256  b435aeb1b11d90da99004aff9aba92ed86f48f277a9f4b15d44d8010e559556f  payload/el8.x86_64.glibc2p28/bin/tmux.xz
 sha256  34bad022c5e9fc016f4ab5eea5162dedd6176fe438de2f30e8cdd1f3ae51bca3  payload/el8.x86_64.glibc2p28/bin/tokei.xz
 sha256  2433f68a6aaf03b1828235bf4169530bd319efa0f99578c28f1f50f5d8dfb5b5  payload/el8.x86_64.glibc2p28/bin/touch.xz
 sha256  307d3ea470186886961efd21a1de110268bc40a8ed044bb914dded2f0ab0ce54  payload/el8.x86_64.glibc2p28/bin/tr.xz
@@ -470,6 +472,7 @@ sha256  ea08a94bb9e305a560f771cd1309b94c72c11fa6948954ae13cfc9023c8a40aa  payloa
 sha256  95af8dbb66ca80fef2889866bdbaced10da75a3e962d44ec43541fdbe1b51523  payload/el8.x86_64.glibc2p28/lib64/libxml2.so.2.xz
 sha256  27aaec5e0cc4f8e12115cc8b971d356f55537153593939d1546d03d49c8ec170  payload/el8.x86_64.glibc2p28/lib64/libxxhash.so.0.xz
 sha256  a011cfb19b070b708f4c03a6261df869375219358b9ee215ed1153c8ca96577b  payload/el8.x86_64.glibc2p28/lib64/libz.so.1.xz
+tar-meta  22524  1798318855  payload/el8.x86_64.glibc2p28/runtime/alacritty-2d.tar.xz
 tar-meta  191432  1796791946  payload/el8.x86_64.glibc2p28/runtime/bash-docs.tar.xz
 tar-meta  15152  1796926510  payload/el8.x86_64.glibc2p28/runtime/btop-themes.tar.xz
 tar-meta  806140  1796791947  payload/el8.x86_64.glibc2p28/runtime/clang-headers.tar.xz

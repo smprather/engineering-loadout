@@ -20715,3 +20715,5 @@
 2026-12-14T08:40:49Z	checksums	13.4	PASS	2026.12.4
 2026-12-14T08:41:04Z	secret scan	28.3	PASS	2026.12.4
 2026-12-14T08:43:15Z	build:shell	15	PASS	build-shell
+2026-12-26T08:12:00Z	build:tmux	350	PASS	3.8 EL8 rebuild incl. full strip pass
+2026-12-26T21:04:27Z	test:total	121	FAIL	flags=--fast
