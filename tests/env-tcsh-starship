@@ -545,6 +545,10 @@ def main():
             "lsf": f"\x1b[1;31mLSF:{host}\x1b[0m " + body,
             "python": body_py,
         }
+        if not os.access("/usr/bin/tcsh", os.X_OK):
+            print("  SKIP  /usr/bin/tcsh not installed -- its displayed prompt was not checked")
+            print(f"\n{PASSED} passed, {FAILED} failed")
+            return 1 if FAILED else 77
         for label, extra, with_py in (
             ("off", {"LOADOUT_CFG_PROMPT_INCLUDE_HOST": "0"}, False),
             ("on", {"LOADOUT_CFG_PROMPT_INCLUDE_HOST": "1"}, False),
