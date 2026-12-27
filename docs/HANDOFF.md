@@ -55,6 +55,9 @@ and registry all change, so it ships in a class C release.
   symlinked `~/.config/nvim` and `~/.config/st` no longer have their target
   overwritten; restore keeps links that point outside HOME; a refused env package
   is a FAIL row; Ctrl-C at prompts aborts.
+- Bundled terminal programs failed on Debian/Ubuntu with `missing or unsuitable
+  terminal: xterm-256color`: the EL8 ncurses does not know `/lib/terminfo`. All
+  three shells now name the system dirs in `TERMINFO_DIRS`.
 - Launchers follow symlinks to themselves. `firefox`, `valgrind` and ruby's strip
   order get their fixes at the next rebuild; repacking 127 MB for that was not
   worth the history.

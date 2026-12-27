@@ -141,4 +141,13 @@ printf '%s\n' "$out" | grep -q '^rc=1$' || fail "cd at EOF did not fail: [$out]"
     fail "cd created a directory: [$out]"
 echo "  PASS  cd -P passes through; EOF at the mkdir offer is a no"
 
+# 10. The system terminfo dirs are named: the bundled EL8 ncurses does not know
+# Debian's /lib/terminfo ("missing or unsuitable terminal: xterm-256color").
+out=$(interactive 'echo "TI=:$TERMINFO_DIRS:"')
+for d in /etc/terminfo /lib/terminfo /usr/share/terminfo; do
+    [ -d "$d" ] || continue
+    printf '%s\n' "$out" | grep -q "^TI=.*:$d:" || fail "TERMINFO_DIRS lacks $d: [$out]"
+done
+echo "  PASS  TERMINFO_DIRS ends with the system terminfo dirs"
+
 echo "env-bash-runtime: OK"

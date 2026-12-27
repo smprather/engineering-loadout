@@ -336,6 +336,12 @@ echo "$out" | grep -q 'M=1' || fail "modules init not found in the default root:
 echo "$out" | grep -q 'F=1' || fail "zsh functions not found in the default root: [$out]"
 rm -f "$TMPHOME/.config/bash/user/config.sh"
 
+# --- The system terminfo dirs are named (see envs/bash/global/bashrc).
+out=$(zsh_i 'print -r -- "TI=:$TERMINFO_DIRS:"')
+for d in /etc/terminfo /lib/terminfo /usr/share/terminfo; do
+    [ ! -d "$d" ] || echo "$out" | grep -q "TI=.*:$d:" || fail "TERMINFO_DIRS lacks $d: [$out]"
+done
+
 # --- The system rc files run between .zshenv and .zshrc; what they do to the
 # --- prompt and to ls/ll/vi (EL8: /etc/zshrc, colorls.sh, vim.sh) is undone.
 out=$(env -i HOME="$TMPHOME" TERM=xterm PATH=/usr/bin:/bin "$ZSH_BIN" -f -i -c '

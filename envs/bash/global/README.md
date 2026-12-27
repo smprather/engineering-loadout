@@ -29,7 +29,10 @@ unset the fallback is the XDG default. `TERMINFO_DIRS`, the Qt plugin path,
 `<prefix>/etc/fonts/loadout-fonts.conf` exists, which a shared tree's font
 install writes) and the gnuplot driver dir all hang
 off the same prefix, so a `--dest-dir` or shared install needs no extra
-environment. A caller-set `FONTCONFIG_FILE` wins.
+environment. A caller-set `FONTCONFIG_FILE` wins. `TERMINFO_DIRS` ends with the
+system dirs (`/etc`, `/lib` and `/usr/share/terminfo`), because the bundled EL8
+ncurses does not look in `/lib/terminfo`, where Debian and Ubuntu keep
+`xterm-256color`.
 
 
 ## Private runtime dirs (`LOADOUT_CFG_SHM_DIR`)

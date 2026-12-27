@@ -73,6 +73,13 @@ path_append_if_dir "$_loadout_prefix/bin"
 typeset -gx TERMINFO_DIRS
 path_prepend TERMINFO_DIRS "$HOME/.local/share/terminfo"
 path_prepend TERMINFO_DIRS "$_loadout_prefix/share/terminfo"
+# The bundled EL8 ncurses only knows /etc/terminfo and /usr/share/terminfo; Debian
+# and Ubuntu keep the common entries (xterm-256color) in /lib/terminfo, and tmux
+# then died with "missing or unsuitable terminal". Name the system dirs, last.
+for _lo_ti in /etc/terminfo /lib/terminfo /usr/share/terminfo; do
+    path_append_if_dir TERMINFO_DIRS "$_lo_ti"
+done
+unset _lo_ti
 
 # --- GUI / runtime helpers (only when actually present) -----------------------
 _loadout_local_prefix="${_loadout_prefix}"

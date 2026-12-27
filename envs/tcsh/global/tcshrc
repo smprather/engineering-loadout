@@ -183,6 +183,17 @@ foreach _loadout_ti ( "$HOME/.local/share/terminfo" "${_loadout_prefix}/share/te
         endif
     endif
 end
+# The system dirs, last: the bundled EL8 ncurses does not know Debian's
+# /lib/terminfo (see envs/bash/global/bashrc).
+foreach _loadout_ti ( /etc/terminfo /lib/terminfo /usr/share/terminfo )
+    if ( -d "$_loadout_ti" ) then
+        if ( ! $?TERMINFO_DIRS ) then
+            setenv TERMINFO_DIRS "${_loadout_ti}"
+        else if ( ":${TERMINFO_DIRS}:" !~ "*:${_loadout_ti}:*" ) then
+            setenv TERMINFO_DIRS "${TERMINFO_DIRS}:${_loadout_ti}"
+        endif
+    endif
+end
 unset _loadout_ti
 
 # ---- GUI / runtime helpers (only when actually present) -----------------------

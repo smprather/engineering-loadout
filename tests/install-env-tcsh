@@ -362,7 +362,11 @@ $path_seq"
 done
 echo "$out" | grep -qx "NVM_BIN=$TMPHOME/.nvm/versions/node/v20.1.0/bin" \
     || fail "NVM_BIN was not resolved without an nvm.sh source: [$out]"
-echo "$out" | grep -qx "TI=$TMPHOME/.local/share/loadout/share/terminfo:$TMPHOME/.local/share/terminfo" \
+want_ti="$TMPHOME/.local/share/loadout/share/terminfo:$TMPHOME/.local/share/terminfo"
+for _d in /etc/terminfo /lib/terminfo /usr/share/terminfo; do
+    [ ! -d "$_d" ] || want_ti="$want_ti:$_d"
+done
+echo "$out" | grep -qx "TI=$want_ti" \
     || fail "TERMINFO_DIRS order differs from bash (prefix first): [$out]"
 
 # --- `ls -1` must bypass eza: eza has no -1 and can print nothing on a non-tty.

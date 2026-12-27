@@ -150,7 +150,7 @@ Behaviour:
   `ssh host cmd` gets the same environment in both shells), `PAGER`, `MANPAGER`,
   the `LESS_TERMCAP_*` colours (real ESC bytes, like bash),
   `PIP_REQUIRE_VIRTUALENV`, `PYTHONPYCACHEPREFIX`, `COLORTERM`, `EGL_LOG_LEVEL`,
-  `TERMINFO_DIRS` (loadout prefix first, then `~/.local/share/terminfo`, matching
+  `TERMINFO_DIRS` (loadout prefix first, then `~/.local/share/terminfo`, then the system dirs, matching
   bash), `GI_TYPELIB_PATH`, `QT_QPA_PLATFORM_PLUGIN_PATH`,
   `NVIM_QT_RUNTIME_PATH`, `FONTCONFIG_FILE` (only when the tree carries
   `etc/fonts/loadout-fonts.conf`), `GNUPLOT_DRIVER_DIR` — the shared values the
