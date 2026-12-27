@@ -7992,7 +7992,7 @@ usual chain: strip-all-elf-binaries, gen-installed-sizes, gen-content-manifest.
 
 - Imported tarball sha256:
   `33aa8e0cdb5217f1aeb5e99bf2b7c7eef547ef60c240b26d65b32a0be9c96ecc`
-  (`--tarball FILE` with `FILE.sha256` beside it: it was still a draft release).
+  (the published v2026.12.2 asset; `--tarball FILE` imports a local copy).
 - NEEDED: cairo, pango, fontconfig, freetype, glib (all `gui_libs`), glibc and
   the C++ runtime. X libraries are dlopened, also from `gui_libs`.
 - Host supplies `/usr/share/X11/xkb` and a fontconfig setup. Without the first

@@ -31,7 +31,9 @@ and registry all change, so it ships in a class C release.
   with it before a release.
 - **Deferred binaries were never applied.** The pending daemon compared the
   staged file with the hash of the compressed source. Fixed with `staged_sha256`.
-- **alacritty-2d still comes from an unpublished draft release** (entry below).
+- alacritty-2d v2026.12.2 is published (2026-12-27 UTC). Its tarball has the
+  sha256 imported from the draft, and re-running the import from the public URL
+  gives the committed payload.
 - **Installed dev hook is stale:** run `cp hooks/pre-commit .git/hooks/`. The old
   one drops payload files over 40 MiB from a commit.
 
@@ -84,12 +86,8 @@ class C release. Tier 1/2 were run selectively and Tier 3 not at all.
   declared it, so a minimal `install xfce4-terminal` failed to load on hosts
   without PCRE1. `needed-closure` lists it in `EL8_ONLY`.
 - **alacritty-2d 2026.12.2** added: optional, in `@gui-suite`, see AGENTS.md and
-  ADDING_BINARIES.md. It was imported from the fork's DRAFT release, tarball
-  sha256 `33aa8e0c...`. Before EL ships it, the operator must publish that draft
-  on GitHub, and the published `.sha256` must still be that one: a push to the
-  fork's `main` before publishing rebuilds the draft with other bytes, and then
-  the import has to be repeated. The payload's SOURCE file links to the tag that
-  publishing creates. Still unchecked: font selection on a host with fontconfig
+  ADDING_BINARIES.md. Imported from the fork's release, tarball
+  sha256 `33aa8e0c...` (a draft at the time, since published unchanged). Still unchecked: font selection on a host with fontconfig
   >= 2.17, a full EL8 desktop, and `session-check` in NoMachine.
 - The operator's faster `envs/tmux/scripts/tmux-3col-layout.sh` went in with the
   entry above.
