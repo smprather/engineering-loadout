@@ -20733,3 +20733,5 @@
 2026-12-27T03:12:17Z	test:total	110	FAIL	flags=--fast
 2026-12-27T03:13:12Z	test:total	5	PASS	flags=--fast skipped=3
 2026-12-27T03:16:20Z	test:total	119	PASS	flags=--fast skipped=2
+2026-12-27T03:42:32Z	malware-scan-full	1245	PASS	YARA + ClamAV, 125789 files, 0 cached, 3 clamscan workers
+2026-12-27T03:54:32Z	tier3-full	626	PASS	prebuilt-binaries-almalinux8 --full: 319 OK, 22 skipped

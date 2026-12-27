@@ -27,8 +27,8 @@ and registry all change, so it ships in a class C release.
   published releases. The engine is rebuilt (static libcrypto, the build now
   compiles the rules as a check), and any engine, unpack or limit error fails the
   scan. The first real run flagged four files, all explained in
-  `_YARA_ALLOWLIST`. ClamAV was not available on this host: run the full scan
-  with it before a release.
+  `_YARA_ALLOWLIST`. The first scan
+  with ClamAV as well is recorded below.
 - **Deferred binaries were never applied.** The pending daemon compared the
   staged file with the hash of the compressed source. Fixed with `staged_sha256`.
 - alacritty-2d v2026.12.2 is published (2026-12-27 UTC). Its tarball has the
@@ -64,12 +64,14 @@ and registry all change, so it ships in a class C release.
 - Test suite: cached passes could outlive their inputs; tests missing a tool now
   exit 77. New: `run-all-cache`, `install-refusals`, `update-tooling`.
 
-**Not verified:** the full Tier 3 `prebuilt-binaries-almalinux8 --full` needs
-12 GB free and the host had 10. In its place 35 commands from the changed
-packages were run on stock EL8, directly and through a symlink; klayout and
-Xephyr need host GLVND, which that container lacks. `install-nvim-deployments`
-and `install-nvim-shared-stash` need the plugin stash, which was not fetched.
-`tests/env-delete` (new refusal cases for `delete`) was not run.
+**Release checks (2026-12-27, on `134f418`):** the full malware scan is CLEAN with
+YARA and ClamAV (125,789 files), and `prebuilt-binaries-almalinux8 --full` passes
+(319 binaries, 22 skipped for things the container lacks: GLVND, perl, user
+namespaces). `tests/env-delete` passes. On a small machine set
+`SCAN_CLAMAV_JOBS`: each clamscan worker needs about 1.3 GB.
+
+**Not verified:** `install-nvim-deployments` and `install-nvim-shared-stash` need
+the plugin stash, which was not fetched; alacritty-2d in a NoMachine session.
 
 **Open**
 
