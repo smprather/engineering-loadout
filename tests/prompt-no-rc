@@ -64,6 +64,8 @@ def _rmtree_healed(path):
         except OSError:
             pass
         for name in filenames:
+            if os.path.islink(os.path.join(dirpath, name)):
+                continue  # chmod would change the link's target
             try:
                 os.chmod(os.path.join(dirpath, name), 0o644)
             except OSError:
@@ -108,6 +110,9 @@ def prepare(home, env_name, extra_envs=()):
         os.makedirs(dest, exist_ok=True)
         subprocess.run(["cp", "-r", f"{REPO}/envs/{name}/.", dest + "/"], check=True)
     os.makedirs(os.path.join(home, ".config", "starship"), exist_ok=True)
+    # starship may live outside drive()'s PATH; the rc puts ~/.local/bin on it.
+    os.makedirs(os.path.join(home, ".local", "bin"), exist_ok=True)
+    os.symlink(shutil.which("starship"), os.path.join(home, ".local", "bin", "starship"))
     # custom.host records the interpreter that runs it. `hostname -s` after the
     # redirect keeps the module's real output intact.
     with open(f"{REPO}/envs/starship/starship.toml", encoding="utf-8") as fh:
@@ -184,6 +189,9 @@ def probe_shell(path):
 def case(label, shell_path, home, extra_env, expect_switch):
     """Shared assertions for one shell."""
     elapsed, _ = drive(shell_path, home, extra_env)
+    if elapsed >= 1.0:
+        # A cold disk cache can cost that once; an rc re-entry sleeps every time.
+        elapsed = min(elapsed, drive(shell_path, home, extra_env)[0])
     shell = probe_shell(os.path.join(home, "module-shell.txt"))
     # resolved through /dev symlinks, so compare the program NAME: any bash is
     # correct, any tcsh/zsh is the bug.

@@ -78,6 +78,8 @@ def _rmtree_healed(path):
         except OSError:
             pass
         for name in filenames:
+            if os.path.islink(os.path.join(dirpath, name)):
+                continue  # chmod would change the link's target
             try:
                 os.chmod(os.path.join(dirpath, name), 0o644)
             except OSError:
@@ -457,6 +459,10 @@ def main():
                 # not global/tcshrc -- without config.csh the LOADOUT_CFG_*
                 # variables are undefined and the prompt errors out.
                 shutil.copy(os.path.join(REPO, "envs", "tcsh", "tcshrc"), os.path.join(home, ".tcshrc"))
+                # The starship found above may live outside the fixture PATH; the
+                # rc puts ~/.local/bin on it.
+                os.makedirs(os.path.join(home, ".local", "bin"))
+                os.symlink(starship_bin, os.path.join(home, ".local", "bin", "starship"))
                 proj = os.path.join(home, "proj")
                 os.makedirs(proj)
                 subprocess.run(["git", "init", "-q", "-b", "main", proj], check=True)

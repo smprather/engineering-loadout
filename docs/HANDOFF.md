@@ -75,7 +75,11 @@ and `install-nvim-shared-stash` need the plugin stash, which was not fetched.
 
 - `GDK_BACKEND`, `GIO_MODULE_DIR` and mate-terminal's `GSETTINGS_BACKEND` still
   reach shells started in those terminals; needs interception at exec time.
-- 22 wheel versions are newly covered by `vuln-scan` and not evaluated yet.
+- `vuln-scan` is CLEAN, also with `--all-versions` (2026-12-27): docutils went to
+  0.23.2, setuptools 84.0.0 and five superseded wheels with advisories were
+  removed, and all 11 enabled python-tools resolve to the same versions as
+  before. pillow 13.0.0 is baselined: no fixed release exists yet. Look for one
+  at the next currency sweep.
 - tcsh `cd` does not have bash's option handling.
 
 ## 2026-12-26 -- patched tmux 3.8, gui_libs PCRE1 fix, alacritty-2d added

@@ -1,5 +1,12 @@
 {
   "schema": 1,
   "note": "Accepted findings for build/vuln-scan. Every entry needs a reviewed reason; stale entries are reported and must be removed after a refresh.",
-  "accepted": {}
+  "accepted": {
+    "pillow@13.0.0": {
+      "advisories": [
+        "GHSA-rr9w-vmjp-9cg9"
+      ],
+      "reason": "No fixed version published (2026-12-27). A process crash only: ImageMath integer division or modulo of INT32_MIN by -1. cicwave (via matplotlib) and python-loaded ship pillow; users' own python-loaded code could reach it only by running ImageMath with a -1 divisor on an untrusted 32-bit image. Update pillow when a fixed release exists."
+    }
+  }
 }

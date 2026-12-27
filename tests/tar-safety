@@ -36,6 +36,8 @@ def _rmtree_healed(path):
         except OSError:
             pass
         for name in filenames:
+            if os.path.islink(os.path.join(dirpath, name)):
+                continue  # chmod would change the link's target
             try:
                 os.chmod(os.path.join(dirpath, name), 0o644)
             except OSError:
