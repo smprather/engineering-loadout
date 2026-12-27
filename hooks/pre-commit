@@ -6,6 +6,7 @@
 #   3. Syntax-check (bundled interpreter) and ruff-format staged Python files
 #      (.py and extensionless python shebangs).
 #   4. Chunk staged payload/ files over 40 MiB; a failure blocks the commit.
+#      Whatever step 2 or 4 chunked is staged as parts, with both payload maps.
 #
 # Never `git add -A`: every re-stage names the paths it means.
 
@@ -71,6 +72,52 @@ while IFS= read -r _u; do
     fi
 done < <(git ls-files --others --exclude-standard --directory)
 
+# --- Helpers for steps 2-4 ---
+
+_is_large() {
+    [[ -f "$1" && "$(stat -c%s "$1" 2>/dev/null || echo 0)" -gt $((40 * 1024 * 1024)) ]]
+}
+
+# The name strip-all-elf-binaries converts a tar archive to ("" = unchanged).
+_converted_name() {
+    case "$1" in
+    *.tar.gz) echo "${1%.tar.gz}.tar.xz" ;;
+    *.tgz) echo "${1%.tgz}.tar.xz" ;;
+    *.tar.bz2) echo "${1%.tar.bz2}.tar.xz" ;;
+    *.tbz2) echo "${1%.tbz2}.tar.xz" ;;
+    *.tar) echo "${1%.tar}.tar.xz" ;;
+    esac
+}
+
+# $1 was split into $1.part-NNN: stage the removal of the whole file and the
+# parts (-A also records stale parts that went away). A no-op otherwise.
+_stage_chunked() {
+    [[ -n "$1" && ! -e "$1" && -f "$1.part-000" ]] || return 0
+    git rm --cached -q --ignore-unmatch -- "$1" >/dev/null
+    git add -A -- "$1.part-*"
+}
+
+# Both maps are generated from the WORKING TREE. If anything under the hashed
+# roots is not part of this commit, the staged maps describe bytes the commit
+# does not contain.
+_refuse_stray_payload() {
+    local _stray
+    git diff --cached --quiet -- .content-manifest payload/installed-sizes.json && return 0
+    _stray=$(
+        git diff --name-only -- payload envs/nvim/vendor envs/tmux/vendor
+        git ls-files --others --exclude-standard -- payload envs/nvim/vendor envs/tmux/vendor
+    )
+    [[ -z "$_stray" ]] && return 0
+    echo "ERROR: .content-manifest / installed-sizes.json would cover files not in this commit:" >&2
+    echo "$_stray" | sed 's/^/  /' >&2
+    echo "Stage them, or move them aside (git stash -u), then commit again." >&2
+    exit 1
+}
+
+# Every payload file this commit stages, listed before anything is rewritten:
+# a chunked file disappears from the worktree and from later ACM listings.
+_staged_payload=$(git diff --cached --name-only --diff-filter=ACM -- payload | grep -v '\.part-' || true)
+
 # --- 2. Strip repo binaries and binary archives ---
 
 staged_strip_candidates=$(
@@ -78,6 +125,21 @@ staged_strip_candidates=$(
         grep -E '(^|/)([^/]+)$' |
         grep -E '\.(gz|so|tar|tgz|tbz2|txz|xz|tar\.bz2|tar\.gz|tar\.xz)$|(^|/)(bin|lib64|grammars|parser)/' || true
 )
+
+# Steps 2 and 4 rewrite these files and stage the result, which would sweep in
+# any unstaged change to them.
+_rewritable=$staged_strip_candidates
+while IFS= read -r _f; do
+    [[ -n "$_f" ]] && _is_large "$_f" && _rewritable+=$'\n'"$_f"
+done <<< "$_staged_payload"
+while IFS= read -r _f; do
+    [[ -z "$_f" ]] && continue
+    if ! git diff --quiet -- "$_f"; then
+        echo "ERROR: $_f has unstaged changes and this hook would rewrite and re-stage it." >&2
+        echo "Stage or stash them, then commit again." >&2
+        exit 1
+    fi
+done <<< "$_rewritable"
 
 if [[ -n "$staged_strip_candidates" ]]; then
     echo "Pre-commit: Stripping repo binaries and archives..."
@@ -106,19 +168,20 @@ if [[ -n "$staged_strip_candidates" ]]; then
         while IFS= read -r candidate; do
             [[ -z "$candidate" ]] && continue
             git add -A -- "$candidate"
-            case "$candidate" in
-            *.tar.gz) converted="${candidate%.tar.gz}.tar.xz" ;;
-            *.tgz) converted="${candidate%.tgz}.tar.xz" ;;
-            *.tar.bz2) converted="${candidate%.tar.bz2}.tar.xz" ;;
-            *.tbz2) converted="${candidate%.tbz2}.tar.xz" ;;
-            *.tar) converted="${candidate%.tar}.tar.xz" ;;
-            *) converted="" ;;
-            esac
+            converted=$(_converted_name "$candidate")
             [[ -n "$converted" && -e "$converted" ]] && git add -- "$converted"
+            _stage_chunked "$candidate"
+            _stage_chunked "$converted"
         done <<< "$staged_strip_candidates"
+        # The full strip pass chunks ALL of payload/, candidates or not.
+        while IFS= read -r _f; do
+            [[ -z "$_f" ]] && continue
+            _stage_chunked "$_f"
+        done <<< "$_staged_payload"
         for _manifest in .strip-manifest .content-manifest payload/installed-sizes.json; do
             [[ -f "$_manifest" ]] && git add -- "$_manifest"
         done
+        _refuse_stray_payload
         echo "OK Repo binaries and archives stripped and staged"
     fi
 fi
@@ -173,9 +236,24 @@ if [[ ${#_staged_py_files[@]} -gt 0 ]]; then
         echo "  WARNING: 'ruff' not found in PATH -- skipping format." >&2
         echo "  Run 'ruff format <files>' && 'ruff check --fix <files>' manually before committing Python changes." >&2
     else
-        ruff format "${_staged_py_files[@]}"
-        ruff check --fix "${_staged_py_files[@]}"
-        git add -- "${_staged_py_files[@]}"
+        # A partially staged file (git add -p) is checked as STAGED and left
+        # alone: formatting and re-adding it would commit the unstaged hunks.
+        _whole_py_files=()
+        for _f in "${_staged_py_files[@]}"; do
+            if git diff --quiet -- "$_f"; then
+                _whole_py_files+=("$_f")
+            elif ! git show ":$_f" | ruff format --check --stdin-filename "$_f" - >/dev/null ||
+                ! git show ":$_f" | ruff check --stdin-filename "$_f" - >&2; then
+                echo "ERROR: $_f is partially staged and its staged content needs ruff format/fix." >&2
+                echo "Stage the whole file, or stash the unstaged hunks, then commit again." >&2
+                exit 1
+            fi
+        done
+        if [[ ${#_whole_py_files[@]} -gt 0 ]]; then
+            ruff format "${_whole_py_files[@]}"
+            ruff check --fix "${_whole_py_files[@]}"
+            git add -- "${_whole_py_files[@]}"
+        fi
         echo "OK Python files formatted and imports sorted"
     fi
 fi
@@ -212,10 +290,7 @@ if [[ -n "$_staged_large_prebuilt" ]]; then
     # Re-stage: remove original large files, add new chunk files.
     while IFS= read -r _lf; do
         [[ -z "$_lf" ]] && continue
-        if [[ ! -f "$_lf" && -f "${_lf}.part-000" ]]; then
-            git rm --cached -- "$_lf" 2>/dev/null || true
-            git add -- "${_lf}.part-"* 2>/dev/null || true
-        fi
+        _stage_chunked "$_lf"
     done <<< "$_staged_large_prebuilt"
     _still_large=0
     while IFS= read -r _lf; do
@@ -226,6 +301,19 @@ if [[ -n "$_staged_large_prebuilt" ]]; then
         fi
     done <<< "$_staged_large_prebuilt"
     [[ "$_still_large" == "0" ]] || exit 1
+    # --chunk-only leaves both maps alone. ORDER: installed-sizes.json lives
+    # under payload/, so the manifest hashes it.
+    for _gen in gen-installed-sizes gen-content-manifest; do
+        [[ -x "$script_dir/build/$_gen" ]] || continue
+        if ! PATH="$_chunk_path" "$script_dir/build/$_gen"; then
+            echo "ERROR: build/$_gen failed; the payload maps are stale." >&2
+            exit 1
+        fi
+    done
+    for _manifest in .content-manifest payload/installed-sizes.json; do
+        [[ -f "$_manifest" ]] && git add -- "$_manifest"
+    done
+    _refuse_stray_payload
     echo "OK Large files chunked and re-staged"
 fi
 

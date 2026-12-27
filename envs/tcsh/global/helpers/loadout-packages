@@ -4,5 +4,7 @@
 # Backs the loadout completions. The completion wordlist cannot contain a
 # slash, so it calls an alias that runs this helper rather than
 # `loadout list 2>/dev/null | awk ...`.
-
-loadout list 2>/dev/null | awk 'NR > 2 && $0 !~ /^[[:space:]]/ { print $1 }'
+#
+# COLUMNS: at the default 80 the group table drops its name column.
+COLUMNS=200 loadout list 2>/dev/null | awk 'NR > 1 && $0 !~ /^[[:space:]]/ { print $1 }'
+COLUMNS=200 loadout list --groups 2>/dev/null | awk '$1 ~ /^@/ { print $1 }'

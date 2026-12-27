@@ -37,7 +37,9 @@ set _loadout_helpers = "${_loadout_global}/helpers"
 #   - the value resolves (helpers/resolve-shell; never `which`, which answers
 #     with aliases first);
 #   - the target is not the running shell (symlinks resolved);
-#   - the target actually runs here: one `-c :` probe. A failed exec would leave
+#   - the target actually runs here: one `-c :` probe, in the
+#     helper because EL8's tcsh 6.20 ignores redirections inside `{ }` and
+#     would print "Command not found." at login. A failed exec would leave
 #     the marker behind, and a loader failure would end the login.
 # Then exports LOADOUT_SHELL_EXEC and SHELL as the resolved path and execs it:
 # with -l for a login origin and a known login-capable shell, else bare.
@@ -80,19 +82,7 @@ if ( $?LOADOUT_CFG_INTERACTIVE_SHELL ) then
             endif
             if ( "$_loadout_ishell_t" != "" ) then
                 set _loadout_ishell_ok = 0
-                switch ( "$_loadout_ishell_t:t" )
-                    case zsh:
-                    case tcsh:
-                    case csh:
-                        if ( { "$_loadout_ishell_t" -f -c : < /dev/null >& /dev/null } ) set _loadout_ishell_ok = 1
-                        breaksw
-                    case fish:
-                        if ( { "$_loadout_ishell_t" --no-config -c : < /dev/null >& /dev/null } ) set _loadout_ishell_ok = 1
-                        breaksw
-                    default:
-                        if ( { "$_loadout_ishell_t" -c : < /dev/null >& /dev/null } ) set _loadout_ishell_ok = 1
-                        breaksw
-                endsw
+                if ( { "${_loadout_helpers}/resolve-shell" --probe "$_loadout_ishell_t" } ) set _loadout_ishell_ok = 1
                 if ( $_loadout_ishell_ok == 1 ) then
                     setenv LOADOUT_SHELL_EXEC "$_loadout_ishell_t"
                     setenv SHELL "$_loadout_ishell_t"
@@ -190,6 +180,17 @@ foreach _loadout_ti ( "$HOME/.local/share/terminfo" "${_loadout_prefix}/share/te
             setenv TERMINFO_DIRS "${_loadout_ti}:${TERMINFO_DIRS}"
         else
             setenv TERMINFO_DIRS "${_loadout_ti}"
+        endif
+    endif
+end
+# The system dirs, last: the bundled EL8 ncurses does not know Debian's
+# /lib/terminfo (see envs/bash/global/bashrc).
+foreach _loadout_ti ( /etc/terminfo /lib/terminfo /usr/share/terminfo )
+    if ( -d "$_loadout_ti" ) then
+        if ( ! $?TERMINFO_DIRS ) then
+            setenv TERMINFO_DIRS "${_loadout_ti}"
+        else if ( ":${TERMINFO_DIRS}:" !~ "*:${_loadout_ti}:*" ) then
+            setenv TERMINFO_DIRS "${TERMINFO_DIRS}:${_loadout_ti}"
         endif
     endif
 end

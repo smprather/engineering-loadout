@@ -183,6 +183,15 @@ case $out in XDG*) ;; *) fail "xdg: the default-root interpreter was not used: $
 rm -rf "$H/.local"
 echo "  PASS  the default install root's interpreter is used first"
 
+# xdg-relative: invalid per the XDG spec; it must never pick an interpreter
+# out of the current directory.
+mkdir -p "$T/cwd/rel/loadout/bin"
+printf '#!/bin/sh\necho PLANTED\n' >"$T/cwd/rel/loadout/bin/python3.15"
+chmod 755 "$T/cwd/rel/loadout/bin/python3.15"
+out=$(cd "$T/cwd" && env -i HOME="$H" PATH=/usr/bin:/bin XDG_DATA_HOME=rel "$R/loadout" 2>"$T/stderr")
+case $out in STUB*) ;; *) fail "xdg-relative: ran an interpreter found under \$PWD: $out" ;; esac
+echo "  PASS  a relative XDG_DATA_HOME is ignored"
+
 # interrupted: a cache with bin/python3.15 but no stamp is not trusted
 rm -rf "$boot"
 mkdir -p "$boot/bin"

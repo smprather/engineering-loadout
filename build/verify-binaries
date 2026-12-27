@@ -28,6 +28,7 @@ import os
 import re
 import shutil
 import stat
+import struct
 import subprocess
 import sys
 
@@ -170,6 +171,7 @@ _SKIP_REASONS = {
     # build script pins the source RPM NVR and guards the NEEDED closure; there
     # is nothing for the download+strip+compare pipeline to do (it extracts
     # tar/zip/gz archives, not RPMs).
+    "alacritty-2d": "first-party EL8 release tarball; build-alacritty-2d.sh checks its published sha256 (RUNPATH added after)",
     "xfce4-terminal": "EL8 EPEL RPM repack (xfce4-terminal-1.0.4-1.el8); pinned by the build script, no upstream binary release",
     # EL8 source builds -- old Rust toolchain links libpthread.so.0/libdl.so.2 separately;
     # official releases use newer Rust (>=1.62) where these are folded into glibc.
@@ -303,6 +305,36 @@ def _needed_libs(path):
         return []
 
 
+# What a strip or patchelf pass leaves byte-identical.
+_CODE_SECTIONS = (".text", ".rodata", ".data", ".data.rel.ro")
+
+
+def _section_hashes(path):
+    """{section: sha256} of an ELF64's code and data sections; {} if unreadable."""
+    with open(path, "rb") as f:
+        d = f.read()
+    try:
+        if d[:5] != b"\x7fELF\x02":
+            return {}
+        (shoff,) = struct.unpack_from("<Q", d, 0x28)
+        shentsize, shnum, shstrndx = struct.unpack_from("<HHH", d, 0x3A)
+        heads = [struct.unpack_from("<IIQQQQ", d, shoff + i * shentsize) for i in range(shnum)]
+        names = heads[shstrndx][4]
+        out = {}
+        for nameoff, typ, _flags, _addr, offset, size in heads:
+            name = d[names + nameoff : d.index(b"\0", names + nameoff)].decode("ascii", "replace")
+            if name in _CODE_SECTIONS and typ != 8:  # SHT_NOBITS has no file bytes
+                out[name] = _sha256_bytes(d[offset : offset + size])
+        return out
+    except struct.error, ValueError, IndexError:
+        return {}
+
+
+def _is_go(path):
+    with open(path, "rb") as f:
+        return b".go.buildinfo\0" in f.read()
+
+
 def _bundled_bytes(stem):
     """Decompress bundled .xz and return raw bytes, or None if not found."""
     archive_path = os.path.join(_BIN_DIR, stem + ".xz")
@@ -354,7 +386,8 @@ def _verify_one(name, entry, version, tmpdir, verbose):
 
     # Reproduce our bundling transformation: strip -> patchelf (for dynamic ELFs)
     # Order matters: strip must come before patchelf or .dynstr gets corrupted.
-    _strip(extracted, verbose)
+    if not _is_go(extracted):  # Go is never stripped after the build
+        _strip(extracted, verbose)
     if _is_dynamic_elf(extracted):
         _patchelf_rpath(extracted, verbose)
 
@@ -376,28 +409,24 @@ def _verify_one(name, entry, version, tmpdir, verbose):
     if upstream_hash == bundled_hash:
         return "PASS", upstream_hash[:16] + "..."
 
-    # Full hash mismatch. For dynamic ELFs, check if only patchelf section layout differs
-    # (patchelf rewrites .dynamic, shifting offsets slightly even when setting same RPATH).
-    # Compare NEEDED libraries as a proxy for "same binary, different patchelf stamp".
-    if _is_dynamic_elf(extracted):
-        bundled_tmp = os.path.join(os.path.dirname(extracted), name + "_bundled_tmp")
-        with open(bundled_tmp, "wb") as f:
-            f.write(bundled_data)
-        up_needed = _needed_libs(extracted)
-        bnd_needed = _needed_libs(bundled_tmp)
-        up_sz = os.path.getsize(extracted)
-        bnd_sz = len(bundled_data)
-        # Allow up to 0.5% size drift -- patchelf restructures the ELF when adding/replacing
-        # RPATH entries, which can shift section boundaries for large binaries.
-        size_tolerance = max(8192, int(max(up_sz, bnd_sz) * 0.005))
-        if up_needed == bnd_needed and abs(up_sz - bnd_sz) < size_tolerance:
-            return "PASS", "patchelf layout delta only (code+deps identical)"
-        else:
-            return "FAIL", "different deps/size: up={} bnd={}".format(
-                ",".join(up_needed) or "none", ",".join(bnd_needed) or "none"
-            )
-
-    return "FAIL", "upstream={} bundled={}".format(upstream_hash[:16] + "...", bundled_hash[:16] + "...")
+    # Full hash mismatch. A strip or patchelf pass rewrites headers and dynamic
+    # tables but not code or data, so only a byte-identical set of those sections
+    # (and the same NEEDED) is a rebuild-only delta.
+    bundled_tmp = os.path.join(os.path.dirname(extracted), name + "_bundled_tmp")
+    with open(bundled_tmp, "wb") as f:
+        f.write(bundled_data)
+    up_sections = _section_hashes(extracted)
+    bnd_sections = _section_hashes(bundled_tmp)
+    up_needed = _needed_libs(extracted)
+    bnd_needed = _needed_libs(bundled_tmp)
+    if ".text" in up_sections and up_sections == bnd_sections and up_needed == bnd_needed:
+        return "PASS", "strip/patchelf delta only (code, data and deps identical)"
+    differs = sorted(k for k in {*up_sections, *bnd_sections} if up_sections.get(k) != bnd_sections.get(k))
+    if up_needed != bnd_needed:
+        differs.append("NEEDED")
+    return "FAIL", "upstream={} bundled={} differs: {}".format(
+        upstream_hash[:16] + "...", bundled_hash[:16] + "...", " ".join(differs) or "not comparable"
+    )
 
 
 # -- main -------------------------------------------------------------------

@@ -9,7 +9,10 @@
 # `uv tool run --version` is rejected by uv, so -V/--version is answered by uv
 # itself (uvx is uv); everything else is `uv tool run ...`, which is exactly
 # what upstream uvx does.
-bin_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P) || exit 1
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=$0
+[ -L "$_self" ] && _self=$(readlink -f -- "$_self")
+bin_dir=$(CDPATH= cd -- "$(dirname -- "$_self")" && pwd -P) || exit 1
 
 case "${1:-}" in
 -V | --version)

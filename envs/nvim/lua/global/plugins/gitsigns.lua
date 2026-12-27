@@ -2,7 +2,7 @@ local utils = require("global.utils")
 
 return {
     "lewis6991/gitsigns.nvim",
-    cond = utils.buf_smaller_than(2),
+    cond = vim.g.cfg_enable_git ~= false and utils.buf_smaller_than(2),
     opts = {
         signs = {
             add          = { text = "+" },

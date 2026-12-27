@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""
+install-refusals -- the cases where an install must stop before writing.
+
+  * the pre-install backup fails: nothing is overwritten (unless --no-backup)
+  * packages.json is unusable: the resolver's "everything" sentinel never installs
+  * Ctrl-C at either prompt aborts with 130; a following ENTER accepts nothing
+  * an unwritable install root is one error line, not a traceback
+
+Every run uses a throwaway HOME. The prompts need a real PTY. Run under the
+bundled Python (loadout_main.py is re-executed with sys.executable).
+
+Exits 0 if all cases pass, 1 otherwise.
+"""
+
+import os
+import pty
+import select
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MAIN = os.path.join(REPO, "loadout_main.py")
+MINE = "# mine\n"
+FAILED = 0
+
+
+def check(name, cond, detail=""):
+    global FAILED
+    if cond:
+        print(f"  PASS  {name}")
+    else:
+        FAILED += 1
+        print(f"  FAIL  {name}\n{detail}")
+
+
+def clean_env(home):
+    return {"HOME": home, "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
+
+
+def new_home(tmp, name):
+    home = os.path.join(tmp, name)
+    os.makedirs(home)
+    write(os.path.join(home, ".editorconfig"), MINE)
+    return home
+
+
+def write(path, text):
+    with open(path, "w") as fh:
+        fh.write(text)
+
+
+def read(path):
+    with open(path) as fh:
+        return fh.read()
+
+
+def loadout(home, *argv, main=MAIN):
+    proc = subprocess.run(
+        [sys.executable, "-B", main, *argv],
+        env=clean_env(home),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        timeout=60,
+    )
+    return proc.returncode, proc.stdout.decode("utf-8", "replace")
+
+
+def ctrl_c_at(home, prompt, *argv):
+    """Run under a PTY; at `prompt` send ^C, then ENTER. Returns (rc, output)."""
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execve(sys.executable, [sys.executable, "-B", MAIN, *argv], clean_env(home))
+    out = b""
+    sent = 0
+    deadline = time.time() + 60
+    status = None
+    while time.time() < deadline:
+        if select.select([fd], [], [], 0.1)[0]:
+            try:
+                chunk = os.read(fd, 4096)
+            except OSError:
+                break
+            if not chunk:
+                break
+            out += chunk
+        if sent == 0 and prompt.encode() in out:
+            os.write(fd, b"\x03")
+            sent, at = 1, time.time()
+        elif sent == 1 and time.time() - at > 1:
+            try:
+                os.write(fd, b"\r")
+            except OSError:
+                pass
+            sent = 2
+    else:
+        os.kill(pid, 9)
+    status = os.waitpid(pid, 0)[1]
+    os.close(fd)
+    return os.waitstatus_to_exitcode(status), out.decode("utf-8", "replace")
+
+
+def main():
+    tmp = tempfile.mkdtemp(prefix="loadout-refusals.")
+    try:
+        # A regular file where the backup directory belongs: fails for root too.
+        home = new_home(tmp, "backup")
+        write(os.path.join(home, "loadout_backups"), "")
+        rc, out = loadout(home, "install", "env-editorconfig", "-y")
+        check("failed backup: exit 1", rc == 1, out)
+        check("failed backup: nothing overwritten", read(os.path.join(home, ".editorconfig")) == MINE, out)
+        check("failed backup: mentions --no-backup", "--no-backup" in out, out)
+        rc, out = loadout(home, "install", "env-editorconfig", "-y", "--no-backup")
+        check("--no-backup installs anyway", rc == 0 and read(os.path.join(home, ".editorconfig")) != MINE, out)
+
+        fake = os.path.join(tmp, "repo")
+        os.makedirs(os.path.join(fake, "payload"))
+        shutil.copy(MAIN, fake)
+        for name in ("envs", "installer_vendor"):
+            os.symlink(os.path.join(REPO, name), os.path.join(fake, name))
+        write(os.path.join(fake, "payload", "packages.json"), '{"schema_version": 99, "packages": {}}')
+        home = new_home(tmp, "registry")
+        rc, out = loadout(home, "install", "@core-cli", "-y", "--no-verify", main=os.path.join(fake, "loadout_main.py"))
+        check("unusable registry: exit 1", rc == 1 and "Refusing to install" in out, out)
+        check("unusable registry: HOME untouched", sorted(os.listdir(home)) == [".editorconfig"], out)
+        check("unusable registry: file kept", read(os.path.join(home, ".editorconfig")) == MINE, out)
+
+        home = new_home(tmp, "confirm")
+        rc, out = ctrl_c_at(home, "Is this ok", "install", "env-editorconfig")
+        check("^C at [Y/n]: exit 130", rc == 130, f"rc={rc}\n{out}")
+        check(
+            "^C at [Y/n]: nothing changed",
+            sorted(os.listdir(home)) == [".editorconfig"] and read(os.path.join(home, ".editorconfig")) == MINE,
+            out,
+        )
+
+        home = new_home(tmp, "tmux")
+        legacy = os.path.join(home, ".tmux.local.conf")
+        write(legacy, MINE)
+        rc, out = ctrl_c_at(home, "Move it now", "install", "env-tmux", "-y", "--no-backup")
+        check("^C at the tmux migration: exit 130", rc == 130, f"rc={rc}\n{out}")
+        check(
+            "^C at the tmux migration: legacy file not moved",
+            os.path.exists(legacy) and not os.path.lexists(os.path.join(home, ".config", "tmux", "tmux-user.conf")),
+            out,
+        )
+
+        home = new_home(tmp, "refused")
+        blocker = os.path.join(tmp, "a-file")
+        write(blocker, "")
+        rc, out = loadout(home, "install", "rg", "-y", "--dest-dir", os.path.join(blocker, "x"))
+        check("unwritable root: exit 1, no traceback", rc == 1 and "Traceback" not in out, out[-2000:])
+        check("unwritable root: says why", "not writable" in out, out[-2000:])
+    finally:
+        for root, dirs, _files in os.walk(tmp):
+            for name in dirs:
+                path = os.path.join(root, name)
+                if not os.path.islink(path):
+                    os.chmod(path, 0o755)
+        shutil.rmtree(tmp)
+    print("install-refusals:", "FAILED" if FAILED else "OK")
+    return 1 if FAILED else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

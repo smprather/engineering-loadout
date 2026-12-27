@@ -111,6 +111,30 @@ class Fixture:
         )
         return proc.returncode, proc.stdout + proc.stderr
 
+    def fetch_release(self, repo, sums, stash, *args):
+        """fetch-stash against a stubbed GitHub release (no network): the two
+        assets are served from the local files `sums` and `stash`."""
+        driver = (
+            "import importlib.machinery, importlib.util, shutil, sys\n"
+            "tool, sums, stash = sys.argv[1:4]\n"
+            "loader = importlib.machinery.SourceFileLoader('fs', tool)\n"
+            "m = importlib.util.module_from_spec(importlib.util.spec_from_loader('fs', loader))\n"
+            "loader.exec_module(m)\n"
+            "m.release_assets = lambda tag, token: (tag, {m.SUMS_NAME: sums, m.STASH_NAME: stash})\n"
+            "def get(url, dest=None, token=None):\n"
+            "    if dest is None:\n"
+            "        return open(url, 'rb').read()\n"
+            "    print('DOWNLOADED')\n"
+            "    shutil.copyfile(url, dest)\n"
+            "m.http_get = get\n"
+            "sys.exit(m.main(sys.argv[4:]))\n"
+        )
+        tool = os.path.join(repo, "tools", "fetch-stash")
+        proc = subprocess.run(
+            [sys.executable, "-B", "-c", driver, tool, sums, stash, *args], env=self.env, capture_output=True, text=True
+        )
+        return proc.returncode, proc.stdout + proc.stderr
+
     def fetched(self):
         path = os.path.join(self.repo, ".content-manifest.fetched")
         if not os.path.isfile(path):
@@ -190,6 +214,33 @@ def main():
         check("mismatched stash refused", rc != 0, out)
         check("the user's file is not deleted", os.path.isfile(bad))
         check("the message does not claim a deletion", "being deleted" not in out, out)
+
+        print("-- --tag with a stash already present")
+        shutil.copy2(fx.stash, installed)
+        rc, out = fx.fetch_release(fx.repo, fx.sums, fx.stash, "--tag", "vTEST")
+        check("a present stash matching the release is kept", rc == 0 and "DOWNLOADED" not in out, out)
+        check("and recorded", STASH_REL in fx.fetched(), fx.fetched())
+
+        newer = os.path.join(root, "newer-stash")
+        with open(newer, "wb") as fh:
+            fh.write(b"the next release's stash")
+        newer_sums = os.path.join(root, "newer-sums.txt")
+        with open(newer_sums, "w") as fh:
+            fh.write(f"{sha256(newer)}  {STASH_REL}\n")
+        fx.tag("vNEXT", True, release._write_tag_message("vNEXT", newer_sums, root))
+        rc, out = fx.fetch_release(fx.repo, newer_sums, newer, "--tag", "vNEXT")
+        check("a present stash from another release is replaced", rc == 0 and sha256(installed) == sha256(newer), out)
+        check("the new hash is recorded", sha256(newer) in fx.fetched(), fx.fetched())
+
+        rc, out = fx.fetch_release(fx.repo, fx.sums, fx.stash, "--tag", "vNEXT")
+        check("--tag still binds the sums to the signed tag", rc != 0 and "sums" in out.lower(), out)
+        check("the present stash is left alone on refusal", sha256(installed) == sha256(newer))
+
+        print("-- git worktree (.git is a file)")
+        tree = os.path.join(root, "worktree")
+        fx.git("worktree", "add", "-q", "--detach", tree)
+        rc, out = fx.fetch_release(tree, fx.sums, fx.stash, "--tag", "vTEST")
+        check("a linked worktree can verify the signed tag", rc == 0 and "matches signed tag" in out, out)
 
     print(f"\n{PASSED} passed, {FAILED} failed")
     return 1 if FAILED else 0

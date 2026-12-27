@@ -10,7 +10,7 @@ Prefix: **`Ctrl-\`** (not `Ctrl-b` -- your fingers will thank you)
 | `Ctrl+Shift+<-/->` | Reorder windows |
 | `Prefix+1-5` | Layout presets |
 | `Prefix+6` | Reapply the 3-column layout |
-| `Prefix+7` | Reapply the 3-column layout with the previous pane pinned left |
+| `Prefix+7` | Reapply the 3-column layout with the previous pane pinned left (refused with a message, panes untouched, when the columns do not fit) |
 | `Prefix+o` | New seven-pane 3-column work window |
 | `Prefix+v` | Capture pane buffer -> nvim |
 | `Prefix+r` | Reload config |
@@ -82,6 +82,8 @@ the dispatcher's `run` line and the `TMUX_PLUGIN_MANAGER_PATH` pin in
 `focus-follows-mouse` default (on) -- and the global layer loads the
 selected `themes/tmux-theme-<name>.conf` plus the generated
 `word-separators.conf` (regenerate with `scripts/tmux-word-separators`).
+Changing `@theme` takes effect on `Prefix+r`: loadout1 resets what only loadout2
+sets.
 Helper scripts live in `scripts/`.
 
 ### Themes (tmux 3.8)
@@ -229,7 +231,8 @@ grow them.
 The managed layer deliberately does **not** pin `default-shell`: new windows
 and panes use tmux's normal `$SHELL`/passwd default, so a tcsh login gets tcsh
 panes. Helpers that need bash (`tmux-popout`, the layout/state scripts) invoke
-it explicitly.
+it explicitly. `tmux-popout` copies the working directory and environment;
+`--capture-state` also clones the shell state, discarding a half-typed line.
 
 Panes are login shells started from `$SHELL`, which is how
 `LOADOUT_CFG_INTERACTIVE_SHELL` (README, "Choosing your interactive shell")

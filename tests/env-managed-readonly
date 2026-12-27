@@ -33,7 +33,7 @@ assert_user_writable() {
 }
 
 H="$TMPHOME"
-ENVS="env-bash env-tcsh env-zsh env-nvim env-vim env-tmux env-st env-starship env-helix env-editorconfig env-pip env-btop env-wezterm env-xfce4-terminal"
+ENVS="env-bash env-tcsh env-zsh env-nvim env-vim env-tmux env-st env-starship env-helix env-editorconfig env-pip env-btop env-wezterm env-alacritty env-xfce4-terminal"
 HOME="$H" "$REPO/loadout" install -y $ENVS --no-backup >"$H/install.log" 2>&1
 
 # --- managed config: read-only -------------------------------------------
@@ -56,7 +56,8 @@ for f in \
     "$H/.config/helix/languages.toml" \
     "$H/.config/editorconfig/editorconfig" \
     "$H/.config/pip/pip.conf" \
-    "$H/.config/wezterm/wezterm.lua"; do
+    "$H/.config/wezterm/wezterm.lua" \
+    "$H/.config/alacritty/alacritty.toml"; do
     assert_ro "$f" 444
 done
 for d in \

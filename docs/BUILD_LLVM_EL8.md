@@ -1,5 +1,9 @@
 # Building LLVM on EL8
 
+> Historical record: this build was done on the WSL2 EL8 machine that was the
+> build box before 2026-09-01. Builds now run in the `loadout-build` container
+> (`build/build-shell`); paths and memory notes below describe the old box.
+
 This documents the exact build that succeeded on this EL8/WSL system, including the compiler-rt runtime needed for `libclang_rt.profile.a`.
 
 ## Result
@@ -210,9 +214,12 @@ LLVM version 23.0.0git
 
 ## Reproduction Script
 
-This repo also contains:
+This repo also contains `build/reproduce-llvm-build.sh`. It treats its own
+directory as the `llvm-project` checkout, so copy it there first (below,
+`$LOADOUT` is this repo) and run it from the checkout root:
 
 ```bash
+cp "$LOADOUT"/build/reproduce-llvm-build.sh .
 ./reproduce-llvm-build.sh
 ```
 

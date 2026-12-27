@@ -176,10 +176,19 @@ done
 # silently fails and ABC dies with "execution of script ... failed: return
 # code 127". A temp directory on the prefix's own filesystem does not have
 # that problem.
+# In a shared tree the prefix directory belongs to whoever ran this first, so
+# everyone else uses a directory under their own HOME.
 if [ -z "${TMPDIR:-}" ]; then
     _loadout_tmpdir="$PREFIX/var/tmp"
-    mkdir -p "$_loadout_tmpdir" 2>/dev/null && TMPDIR="$_loadout_tmpdir"
-    export TMPDIR
+    mkdir -p "$_loadout_tmpdir" 2>/dev/null || :
+    if [ ! -w "$_loadout_tmpdir" ] && [ -n "${HOME:-}" ]; then
+        _loadout_tmpdir="${XDG_CACHE_HOME:-$HOME/.cache}/engineering-loadout/tmp"
+        mkdir -p "$_loadout_tmpdir" 2>/dev/null || :
+    fi
+    if [ -d "$_loadout_tmpdir" ] && [ -w "$_loadout_tmpdir" ]; then
+        TMPDIR="$_loadout_tmpdir"
+        export TMPDIR
+    fi
 fi
 
 LD_LIBRARY_PATH="$PREFIX/lib64:$PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \

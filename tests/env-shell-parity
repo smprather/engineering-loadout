@@ -33,7 +33,9 @@ real PTY. This gate only answers "does the tcsh env know this name exists".
 import ast
 import os
 import re
+import subprocess
 import sys
+import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -218,6 +220,92 @@ def exported_names(text):
     names = set(re.findall(r"^[ \t]*export[ \t]+([A-Z_][A-Z0-9_]*)", text, re.M))
     names |= set(re.findall(r"^[ \t]*typeset[ \t]+-g?x[ \t]+([A-Z_][A-Z0-9_]*)", text, re.M))
     return names
+
+
+def check_helper_behaviour() -> None:
+    """Run the POSIX-sh helpers and pin the csh text that cannot run here.
+
+    tests/install-env-tcsh needs a tcsh and skips without one; these do not.
+    """
+    with tempfile.TemporaryDirectory(prefix="loadout-parity-") as tmp:
+
+        def sh(script, *args, cwd=tmp, **env):
+            proc = subprocess.run(
+                ["sh", os.path.join(TCSH_HELPERS, script), *args],
+                cwd=cwd,
+                env={"PATH": "/usr/bin:/bin", "HOME": tmp, **env},
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            return proc.returncode, proc.stdout
+
+        def mk(*parts):
+            path = os.path.join(tmp, *parts)
+            os.makedirs(path, exist_ok=True)
+            return path
+
+        for v in ("v20.1.0", "v20.11.0"):
+            mk("nvm", "versions", "node", v, "bin")
+        with open(os.path.join(mk("nvm", "alias"), "default"), "w") as fh:
+            fh.write("20\n")
+        _, out = sh("nvm-bin", NVM_DIR=os.path.join(tmp, "nvm"))
+        check("nvm-bin picks the highest match of a partial default", out.strip().endswith("v20.11.0/bin"), out)
+
+        rc_gt = sh("fpcmp", "2.9", "-gt", "2.17")[0] if os.path.exists(os.path.join(TCSH_HELPERS, "fpcmp")) else None
+        check("tcsh fpcmp is decimal, as in bash", rc_gt == 0, f"2.9 -gt 2.17 gave {rc_gt}")
+
+        mk("du", "d")
+        rc, out = sh("disk-usage", "G", "-c", "d", cwd=os.path.join(tmp, "du"))
+        check("du helper passes du's own options through", rc == 0 and "total" in out, out)
+
+        ln = mk("ln")
+        open(os.path.join(ln, "src"), "w").close()
+        os.symlink("src", os.path.join(ln, "old"))
+        os.symlink("src", os.path.join(ln, "srclink"))
+        sh("safe-symlink", "-s", "srclink", "old", cwd=ln)
+        check(
+            "lns with options replaces the destination, not the source",
+            os.path.islink(os.path.join(ln, "srclink")) and os.readlink(os.path.join(ln, "old")) == "srclink",
+        )
+
+        repo = mk("git")
+        mk("git", "sub")
+        subprocess.run(["git", "init", "-q", repo], check=True, capture_output=True)
+        for name in ("top", "sub/in"):
+            open(os.path.join(repo, name), "w").close()
+        if os.path.exists(os.path.join(TCSH_HELPERS, "git-add")):
+            sh("git-add", cwd=os.path.join(repo, "sub"))
+        staged = subprocess.run(
+            ["git", "-C", repo, "diff", "--cached", "--name-only"], capture_output=True, text=True
+        ).stdout.split()
+        check("tcsh ga without arguments stages only the current subtree", staged == ["sub/in"], str(staged))
+
+        rt = mk("rt")
+        with open(os.path.join(rt, "zsh_history.1"), "w") as fh:
+            fh.write("PARITY_ZSH_MARK\n")
+        _, out = sh("grep-all-history", "PARITY_ZSH", XDG_RUNTIME_DIR=rt)
+        check("gah helper searches zsh history", "PARITY_ZSH_MARK" in out, out)
+
+    aliases = read(TCSH_ALIASES)
+    check("tcsh ga is the git-add helper", re.search(r'alias ga\s+"\$_lo_helpers/git-add"', aliases) is not None)
+    check(
+        "tcsh fpcmp is not the version comparer", re.search(r'alias fpcmp\s+"\$_lo_helpers/fpcmp"', aliases) is not None
+    )
+    check("tcsh vman escapes its literal ! twice", r"nvim +Man\\!" in aliases)
+    check(
+        "tcsh lg/lh bypass the ls alias (ls-command forces --no-group/--human-readable)",
+        all(re.search(rf"alias {n}\s+'/bin/ls ", aliases) for n in ("lh", "lg")),
+    )
+    check("tcsh vic uses the XDG vimrc", "$HOME/.vimrc" not in aliases)
+    for path in (
+        os.path.join(TCSH_GLOBAL, "modules-init.csh"),
+        os.path.join(REPO, "envs", "zsh", "global", "modules-init.zsh"),
+    ):
+        check(
+            f"{os.path.basename(path)} falls back to the default install root",
+            "$HOME/.local/share/loadout" in read(path),
+        )
 
 
 def main():
@@ -614,6 +702,8 @@ def main():
                         if pat.search(line):
                             hits.append(f"{os.path.relpath(path, REPO)}:{i}: {name} -> {table[name]}")
     check("no env source uses a retired setting", not hits, "\n    " + "\n    ".join(hits))
+
+    check_helper_behaviour()
 
     print()
     if FAILURES:

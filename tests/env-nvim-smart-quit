@@ -64,4 +64,13 @@ if ! run_nvim "$T/qa.log" "$T/a.txt" -c "$(feed ':qa!<CR>')"; then
 fi
 echo "  PASS  :qa! unaffected"
 
+# The vim config's `kj` on the command line cancels; a mapped <Esc> RUNS the
+# half-typed command, so `:qall!kj` quit and discarded changes.
+grep -h '^cnoremap kj' "$REPO/envs/vim/vimrc" >"$T/kj.vim" || fail "no cnoremap kj in envs/vim/vimrc"
+printf 'set cpoptions=ceFs\n' >>"$T/kj.vim"
+run_nvim "$T/kj.log" --clean -c "source $T/kj.vim" -c "$(feed ':let g:ran=1kj')" \
+    -c "lua vim.fn.writefile({tostring(vim.g.ran)}, '$T/kj.out')" -c 'qa!' || true
+[ "$(cat "$T/kj.out" 2>/dev/null)" = "nil" ] || fail "kj ran the command line: $(head -5 "$T/kj.log")"
+echo "  PASS  vim's kj cancels the command line"
+
 echo "env-nvim-smart-quit: OK"

@@ -78,7 +78,7 @@ Modules' `module`/`_module_raw`/`ml`, gawk path helpers, site tooling) are
 preserved. The loadout only overrides aliases it defines itself.
 
 For split installs, `loadout install @envs` bakes
-`LOADOUT_CFG_SHARED_PREFIX=<shared>/local` into both bash and tcsh global config
+`LOADOUT_CFG_SHARED_PREFIX=<shared>` into both bash and tcsh global config
 defaults. A direct tcsh login then finds shared `bin/`, `TERMINFO_DIRS`, typelibs,
 GUI helper paths, and any shared fonts (`FONTCONFIG_FILE`) without relying on the
 parent process to export the prefix.
@@ -150,7 +150,7 @@ Behaviour:
   `ssh host cmd` gets the same environment in both shells), `PAGER`, `MANPAGER`,
   the `LESS_TERMCAP_*` colours (real ESC bytes, like bash),
   `PIP_REQUIRE_VIRTUALENV`, `PYTHONPYCACHEPREFIX`, `COLORTERM`, `EGL_LOG_LEVEL`,
-  `TERMINFO_DIRS` (loadout prefix first, then `~/.local/share/terminfo`, matching
+  `TERMINFO_DIRS` (loadout prefix first, then `~/.local/share/terminfo`, then the system dirs, matching
   bash), `GI_TYPELIB_PATH`, `QT_QPA_PLATFORM_PLUGIN_PATH`,
   `NVIM_QT_RUNTIME_PATH`, `FONTCONFIG_FILE` (only when the tree carries
   `etc/fonts/loadout-fonts.conf`), `GNUPLOT_DRIVER_DIR` — the shared values the

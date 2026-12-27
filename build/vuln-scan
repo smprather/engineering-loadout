@@ -1,8 +1,8 @@
 #!/usr/bin/env python3.15
 """vuln-scan -- known-vulnerability scan of the pinned wheelhouse via osv-scanner.
 
-Scope: the Python wheelhouse (newest version per package -- what a fresh uv
-resolve selects). Distro-provided libraries (glibc, openssl, Qt, ...) are not
+Scope: the Python wheelhouses (newest version per package in each -- what a
+fresh uv resolve against it selects). Distro-provided libraries (glibc, openssl, Qt, ...) are not
 represented in OSV ecosystems and stay out of scope; the malware scan covers
 the shipped bytes.
 
@@ -64,16 +64,23 @@ def _wheel_names(wheel_dirs):
 
 
 def newest_wheels(wheel_dirs):
-    """[(normalized_name, version)] -- newest wheel per package."""
-    best = {}
-    for name in _wheel_names(wheel_dirs):
-        parts = name[:-4].split("-")
-        if len(parts) < 2:
-            continue
-        norm, version = normalize(parts[0]), parts[1]
-        if norm not in best or _version_key(version) > _version_key(best[norm]):
-            best[norm] = version
-    return sorted(best.items())
+    """[(normalized_name, version)] -- newest wheel per package IN EACH
+    wheelhouse. A wheelhouse resolves on its own (python-loaded installs from its
+    private one), so a newer wheel in another does not hide the version it pins."""
+    if isinstance(wheel_dirs, (str, bytes, os.PathLike)):
+        wheel_dirs = [wheel_dirs]
+    out = set()
+    for wheel_dir in wheel_dirs:
+        best = {}
+        for name in _wheel_names(wheel_dir):
+            parts = name[:-4].split("-")
+            if len(parts) < 2:
+                continue
+            norm, version = normalize(parts[0]), parts[1]
+            if norm not in best or _version_key(version) > _version_key(best[norm]):
+                best[norm] = version
+        out.update(best.items())
+    return sorted(out)
 
 
 def all_wheels(wheel_dirs):
@@ -94,6 +101,23 @@ def _fixed_versions(vuln):
                 if "fixed" in event:
                     fixed.add(str(event["fixed"]))
     return sorted(fixed, key=_version_key)
+
+
+def write_requirements(tmp_dir, wheels):
+    """One requirements.txt per extra version of a package, so no file names a
+    package twice (a requirements parser may keep only one of them)."""
+    files = []
+    seen = {}
+    for name, version in wheels:
+        index = seen.get(name, 0)
+        seen[name] = index + 1
+        if index == len(files):
+            files.append([])
+        files[index].append(f"{name}=={version}\n")
+    for index, lines in enumerate(files):
+        os.makedirs(os.path.join(tmp_dir, str(index)))
+        with open(os.path.join(tmp_dir, str(index), "requirements.txt"), "w") as fh:
+            fh.writelines(lines)
 
 
 def scan_lockfiles(tmp_dir):
@@ -236,13 +260,11 @@ def main(argv):
     wheels = all_wheels(wheel_dirs) if all_versions else newest_wheels(wheel_dirs)
     print(
         f"vuln-scan: {len(wheels)} wheel package(s) from {len(wheel_dirs)} wheelhouse(s)"
-        f"{' (all versions)' if all_versions else ' (newest per package)'}"
+        f"{' (all versions)' if all_versions else ' (newest per package per wheelhouse)'}"
     )
 
     with tempfile.TemporaryDirectory(prefix=".loadout-vuln-scan-") as tmp:
-        with open(os.path.join(tmp, "requirements.txt"), "w") as fh:
-            for name, version in wheels:
-                fh.write(f"{name}=={version}\n")
+        write_requirements(tmp, wheels)
         findings = scan_lockfiles(tmp)
 
     if report_path:

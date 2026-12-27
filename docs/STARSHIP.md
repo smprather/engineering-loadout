@@ -1,7 +1,7 @@
 # Starship: measured behavior
 
-Everything here was **measured against the shipped binary** (starship 1.27.0,
-on a host where `/bin/sh -> bash`), not taken from the docs. Re-verify with the
+Everything here was **measured against the binary shipped at the time** (starship
+1.27.0; the payload now ships 1.28.0, not re-measured), on a host where `/bin/sh -> bash`), not taken from the docs. Re-verify with the
 commands in each section — they take seconds. Recorded 2026-10-22 because the
 first pass at this cost an hour of exploration.
 

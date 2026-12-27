@@ -156,8 +156,10 @@ Platform directory: `payload/el8.x86_64.glibc2p28`
 
 Shared artifacts land under the install root `<prefix>` (default
 `$XDG_DATA_HOME/loadout`, i.e. `~/.local/share/loadout`; `~/.local` only in
-legacy `dest_dir = "~"` HOME mode). Per-user env config, caches, fonts and
-Neovim data always land under the real `$HOME`. See `docs/INSTALLATION.md`
+legacy `dest_dir = "~"` HOME mode). Per-user env config, caches and
+Neovim data always land under the real `$HOME`; fonts do too, except on a shared
+tree (install root outside `$HOME`), where they go once into
+`<prefix>/share/fonts`. See `docs/INSTALLATION.md`
 for the resolution order and the `prefer`/`PATH` contract.
 
 Never bundle: `libc.so.6`, `libm.so.6`, `libpthread.so.0`, `libdl.so.2` (glibc --
@@ -227,7 +229,7 @@ interactive installs offer to migrate it.
 
 ## Installer Internals
 
-`./loadout` is a POSIX-sh shim (~80 lines) that resolves a Python 3.15
+`./loadout` is a POSIX-sh shim (~230 lines) that resolves a Python 3.15
 interpreter in this order:
 
 1. `${XDG_DATA_HOME:-~/.local/share}/loadout/bin/python3.15` -- installed at

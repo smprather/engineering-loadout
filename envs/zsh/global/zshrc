@@ -16,11 +16,29 @@
 
 # --- NVM ----------------------------------------------------------------------
 # nvm.sh hangs under zsh via its auto-use path, so the shell function is
-# loaded in bash only (bashrc sources it when ~/.nvm is readable). Here we
-# only export NVM_DIR, matching bashrc's presence test; the toolchain on
-# PATH is what matters for running node/npm and needs no shell support.
+# loaded in bash only (bashrc sources it when ~/.nvm is readable). The
+# toolchain still has to reach PATH: resolve NVM_BIN natively, with the same
+# answers as tcsh's helpers/nvm-bin (parent's NVM_BIN, else the default alias,
+# else the newest installed version).
 if [[ -r "$HOME/.nvm" ]]; then
     export NVM_DIR="$HOME/.nvm"
+    if [[ ! -d ${NVM_BIN:-} ]]; then
+        () {
+            local root=$NVM_DIR/versions/node want= v
+            local -a hits
+            [[ -r $NVM_DIR/alias/default ]] && want=$(<"$NVM_DIR/alias/default")
+            if [[ -n $want ]]; then
+                v=v${want#v}
+                if [[ -d $root/$v/bin ]]; then
+                    hits=($root/$v/bin)
+                else
+                    hits=($root/$v.*/bin(Nn))   # n: numeric, so .11 > .2
+                fi
+            fi
+            (( ${#hits} )) || hits=($root/v*/bin(Nn))
+            (( ${#hits} )) && export NVM_BIN=${hits[-1]}
+        }
+    fi
 fi
 
 # --- PATH ---------------------------------------------------------------------
@@ -55,6 +73,13 @@ path_append_if_dir "$_loadout_prefix/bin"
 typeset -gx TERMINFO_DIRS
 path_prepend TERMINFO_DIRS "$HOME/.local/share/terminfo"
 path_prepend TERMINFO_DIRS "$_loadout_prefix/share/terminfo"
+# The bundled EL8 ncurses only knows /etc/terminfo and /usr/share/terminfo; Debian
+# and Ubuntu keep the common entries (xterm-256color) in /lib/terminfo, and tmux
+# then died with "missing or unsuitable terminal". Name the system dirs, last.
+for _lo_ti in /etc/terminfo /lib/terminfo /usr/share/terminfo; do
+    path_append_if_dir TERMINFO_DIRS "$_lo_ti"
+done
+unset _lo_ti
 
 # --- GUI / runtime helpers (only when actually present) -----------------------
 _loadout_local_prefix="${_loadout_prefix}"
@@ -412,6 +437,21 @@ fi
 # whatever starship already registered there.
 loadout_add_zsh_hook precmd loadout_restore_echo
 
+### Clear aliases that collide with our functions ###
+# zsh refuses to define a function whose name is an alias ("defining function
+# based on alias" plus a parse error that drops the rest of this file), and an
+# alias would outrank the function anyway. bash's entry point runs `unalias -a`;
+# here only the colliding names go, so site aliases survive. Must stay ABOVE the
+# `if` block below: a compound command is parsed, aliases expanded, as a whole.
+for _loadout_fn in ls cd cdd cddd cdddd cddddd cdddddd loadout_cd_recent_dir \
+    loadout_tmp_root tree vi vim vic vii vimdiff vid ovi fls fvi fcat new g sg \
+    gv gf gpy gtcl fd f fc gah ga gsp du dum df pl a str x rp catp lns latest \
+    rlrt delete my_total_cpu pg pk pgrep pkill bq xterm vnc killvnc \
+    extract_rpm zhead; do
+    unalias "$_loadout_fn" 2>/dev/null
+done
+unset _loadout_fn
+
 ### ls function ###
 # The full env-var-driven listing wrapper, matching envs/bash/global/bashrc.
 # The bash version builds this with eval to bake in the realpath lookup; here it
@@ -433,6 +473,10 @@ if fpcmp "$_glibc" -gt 2.17; then
         }
     else
         ls() {
+            if [[ $1 == '-1' ]]; then
+                /bin/ls "$@"
+                return
+            fi
             local -a opts
             [[ ${list_all:-} == 1 ]] && opts+=(-a)
             [[ ${human_readable:-} == 1 ]] || opts+=(--human-readable)
@@ -456,6 +500,13 @@ source_if_exists "$BASH_CONFIG_DIR/global/aliases.sh"
 cd() {
     if [[ "$1" == "cd" ]]; then
         shift
+    fi
+    # zsh's own forms go to the builtin untouched: options (-q -s -L -P), the
+    # directory stack (-N / +N) and `cd OLD NEW`. chpwd still lists (-q: not).
+    if [[ $1 == -<-> || $1 == +<-> || ( $1 == -[qsLP]* && ${1#-} != *[^qsLP]* ) ]] ||
+        [[ $# -eq 2 && $1 != -- ]]; then
+        builtin cd "$@"
+        return
     fi
     # `--` ends the options: what follows is a path even when it starts with a
     # dash. tmux-path-store's cd0..cd9 hooks pass it.
@@ -482,7 +533,8 @@ cd() {
         done
 
         if [[ -d "$create_base" && -w "$create_base" ]]; then
-            read -r "response?$target does not exist. Create it with parent directories? [y]/n "
+            # EOF (Ctrl-D, closed stdin) is a no, not an empty "yes".
+            read -r "response?$target does not exist. Create it with parent directories? [y]/n " || return 1
             if [[ -z "$response" || $response == [Yy] ]]; then
                 mkdir -p -- "$target" || return
             else

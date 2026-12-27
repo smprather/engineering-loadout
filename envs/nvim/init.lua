@@ -40,7 +40,9 @@ local loadout_plugins_enabled = true
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
     local out
     local clone_ok = false
-    if have_git then
+    -- No stash and offline: the only clone source is github, so do not try.
+    local offline = not loadout_stash and not vim.g.cfg_online
+    if have_git and not offline then
         local lazy_url = loadout_stash
             and (loadout_stash .. "/folke/lazy.nvim.git")
             or "https://github.com/folke/lazy.nvim.git"
@@ -70,10 +72,14 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
     end
     -- No git at all: a git-less system() would raise E475 and abort this
     -- file, so options, keymaps and LSP would never load. Skip plugins.
-    if not have_git or not clone_ok then
+    if not clone_ok then
         loadout_plugins_enabled = false
-        vim.g.loadout_lazy_bootstrap_error = out or "no git found (system or loadout git-nvim)"
-        local why = have_git and "" or " (no git found)"
+        vim.g.loadout_lazy_bootstrap_error = out
+            or (not have_git and "no git found (system or loadout git-nvim)")
+            or "offline and no plugin stash"
+        local why = (not have_git and " (no git found)")
+            or (offline and " (offline and no plugin stash)")
+            or ""
         vim.api.nvim_create_autocmd("VimEnter", {
             once     = true,
             callback = function()
@@ -90,7 +96,11 @@ if loadout_plugins_enabled then
 
     local specs = {}
     for _, layer in ipairs(LAYERS) do
-        if vim.fn.isdirectory(layer_dir(layer) .. "/plugins") == 1 then
+        -- loadout_user_plugins_only (user/config.lua) drops the bundled set.
+        -- A layer may use a plugins/ directory or a single plugins.lua.
+        local skip = layer == "global" and vim.g.loadout_user_plugins_only
+        local base = layer_dir(layer) .. "/plugins"
+        if not skip and (vim.fn.isdirectory(base) == 1 or vim.fn.filereadable(base .. ".lua") == 1) then
             table.insert(specs, { import = layer .. ".plugins" })
         end
     end
@@ -109,6 +119,9 @@ if loadout_plugins_enabled then
 
     require("lazy").setup(specs, {
         git = loadout_git_opts,
+        -- Same rule as the bootstrap: never fetch missing plugins from github
+        -- while offline.
+        install = { missing = loadout_stash ~= nil or vim.g.cfg_online == true },
         checker = {
             enabled = vim.g.cfg_online and not vim.g.cfg_offline,
             notify  = vim.g.cfg_online and not vim.g.cfg_offline,

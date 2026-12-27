@@ -1,4 +1,4 @@
-theme = "tokyonight-night"
+theme = "tokyonight"
 
 # ── Configuration goal: maximum functionality ─────────────────────────────────
 # This file deliberately spends safety margin to buy capability. Where helix

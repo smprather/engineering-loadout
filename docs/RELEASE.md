@@ -109,7 +109,8 @@ build/check-versions --outdated-only     # bundled vs upstream, GitHub + PyPI
 `./build/update --list` classifies every package: `automated`, `rolling-git`,
 `build`, `import-script`, `download`. That classification tells you the work:
 
-- **automated** (`yara-rules`, `nodejs`, `tmux-plugins`, `env-nvim`)
+- **automated** (`yara-rules`, `nodejs`, `tmux-plugins`, `taplo-schemas`, `env-nvim`,
+  `python-loaded`)
   — `./build/update <name>` does it end to end. `env-nvim` is the expensive one: it
   re-mirrors all 78 plugins from upstream (~339 MB, network-bound), so do not
   run it casually. It is also the one with no safety net — the stash is
@@ -129,8 +130,9 @@ build/check-versions --outdated-only     # bundled vs upstream, GitHub + PyPI
   after `build/build-shell build/container-rust`) — `./build/update` refuses on a
   host whose glibc is newer than EL8's, because maturin rejects the wheel. A repo
   that ships several distributions under one package lists them in
-  `rolling_subdirs` (`open-eda-file-tools`: `.`, `lef_tools/`, `def_tools/`).
-- **build** — needs `build/build-<tool>.sh --tag vX.Y.Z` on this EL8 box.
+  `rolling_subdirs` (no package does today).
+- **build** — needs `build/build-<tool>.sh --tag vX.Y.Z` in the EL8 build
+  container (`build/build-shell`).
 - **download** / **import-script** — `./build/update <name>` prints the exact recipe.
 
 Bumping any of `nvim`, `rust`, `treesitter`, or `git-nvim`
@@ -275,8 +277,8 @@ scripts with `python3` shebangs contained 3.14-only syntax and "worked" solely
 because `~/.local/bin/python3` is 3.14.
 
 Expected Tier 3 skips, all host-contract and all fine: `cloc` (host perl),
-`meld` (host `/usr/bin/python3.6`), the GL GUI apps (`flameshot`, `nedit-ng`,
-`nvim-qt` — host OpenGL dispatcher), and — since 2026-08-09 — `firefox` (needs
+`verilator` (host perl), `meld` (host `/usr/bin/python3.6`), GL GUI apps such as
+`klayout` (host OpenGL dispatcher), and — since 2026-08-09 — `firefox` (needs
 user namespaces; its sandbox calls `clone(CLONE_NEWUSER)` before it will print
 `--version`, and Docker blocks that) plus `idle3`/`idle3.15` (need a loadable
 Tk; IDLE imports Tkinter before it parses arguments). Those last three are
@@ -370,9 +372,12 @@ here blocks the release rather than half-publishing one.
   the full smoke and full 11 GiB scan — use it for a periodic deep scan; a
   scheduled/periodic release (class C) gets the full run anyway.
 
+**Dirty tree.** `build/release` refuses one before the gates and again before
+tagging (the timing and skip-scan logs are exempt; `--dry-run` only warns).
+
 **Secret scan, vulnerability scan, SBOM.** Every release also runs
-`build/secret-scan` (tree + full history), `build/vuln-scan` (wheelhouse
-findings must be baselined in `assurance/vuln-baseline.json` with a written
+`build/secret-scan` (tree + full history), `build/vuln-scan` (the newest
+version of each package per wheelhouse; findings must be baselined in `assurance/vuln-baseline.json` with a written
 reason), and `build/sbom` (inside the
 checksum step, so `sbom.cdx.json` is covered by `sha256sums.txt` and attached
 as a fourth asset). None of the three is cached; together they cost about a

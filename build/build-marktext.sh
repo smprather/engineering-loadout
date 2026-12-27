@@ -393,7 +393,10 @@ cat > "$STAGE/bin/marktext" <<'WRAPPER'
 # Wrapper for the engineering-loadout MarkText bundle.
 # Derives the install prefix from this script's location so the same wrapper
 # works from $HOME, --dest-dir staging trees, or shared release trees.
-bin_dir=$(CDPATH= cd "$(dirname "$0")" && pwd -P) || exit 1
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=$0
+[ -L "$_self" ] && _self=$(readlink -f -- "$_self")
+bin_dir=$(CDPATH= cd "$(dirname "$_self")" && pwd -P) || exit 1
 prefix=$(CDPATH= cd "$bin_dir/.." && pwd -P) || exit 1
 appdir="$prefix/lib/marktext"
 

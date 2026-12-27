@@ -221,12 +221,22 @@ map <leader>pp :set invpaste paste?<cr>
 map <leader>nw :set nowrap<cr>
 map <leader>w  :set wrap<cr>
 map <leader>=  <c-w>=
-let s:vitmp_dir = empty($TMPDIR) ? '/tmp' : substitute($TMPDIR, '/\+$', '', '')
-if empty(s:vitmp_dir)
-    let s:vitmp_dir = '/'
+" The yank file sits in a private per-user dir (the one nvim uses), since the
+" scratch roots are world-writable and the name is predictable. A dir that is
+" not private and ours is not used: fall back to ~/.cache/vim.
+let s:shm = empty($LOADOUT_CFG_SHM_DIR) ? '/dev/shm' : $LOADOUT_CFG_SHM_DIR
+let s:vitmp_root = !empty($TMPDIR) ? substitute($TMPDIR, '/\+$', '', '')
+            \ : isdirectory(s:shm) ? s:shm : '/tmp'
+let s:vitmp_dir = s:vitmp_root . '/' . (empty($USER) ? 'vimuser' : $USER)
+if getftype(s:vitmp_dir) ==# ''
+    silent! call mkdir(s:vitmp_dir, 'p', 0700)
 endif
-let s:vitmp_user = empty($USER) ? 'vimuser' : $USER
-let s:vitmp_file = s:vitmp_dir . '/vitmp_' . s:vitmp_user
+if getftype(s:vitmp_dir) !=# 'dir' || getfperm(s:vitmp_dir) !=# 'rwx------'
+            \ || filewritable(s:vitmp_dir) != 2
+    let s:vitmp_dir = expand('~/.cache/vim')
+    silent! call mkdir(s:vitmp_dir, 'p', 0700)
+endif
+let s:vitmp_file = s:vitmp_dir . '/vitmp'
 execute 'vmap <leader>y :w! ' . fnameescape(s:vitmp_file) . '<CR>'
 execute 'nmap <leader>p :r! cat ' . shellescape(s:vitmp_file) . '<CR>'
 map <leader># :windo set invnumber<CR>
@@ -250,7 +260,8 @@ nnoremap <silent> <c-l> <c-l>:noh<cr>
 " Toggle syntax highlighting when more performance is needed
 nnoremap <silent> <leader>t :if exists("g:syntax_on") <Bar> syntax off <Bar> else <Bar> syntax enable <Bar> hi CursorLine cterm=NONE ctermbg=235 <Bar> hi StatusLine ctermbg=DarkBlue ctermfg=white <Bar> endif <CR>
 
-cnoremap kj <esc>
+" <C-c>, not <Esc>: a mapped <Esc> on the command line RUNS the command.
+cnoremap kj <C-c>
 
 nnoremap ; :
 nnoremap ;; ;

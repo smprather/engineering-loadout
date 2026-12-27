@@ -53,6 +53,7 @@ end
 
 return {
     "stevearc/conform.nvim",
+    cond = vim.g.cfg_enable_format ~= false,
     lazy = true,
     cmd  = "ConformInfo",
     keys = {

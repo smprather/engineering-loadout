@@ -479,6 +479,49 @@ def case_missing(shell, t, env):
     )
 
 
+def case_refused(shell, t, env):
+    """ ".", "..", "/" and $HOME are refused before anything is touched. rm, find
+    and chmod are replaced by loggers, so a regression cannot damage the host."""
+    fake = os.path.join(t, "stubs")
+    os.makedirs(fake)
+    log = os.path.join(t, "stub.log")
+    for name in ("rm", "find", "chmod"):
+        with open(os.path.join(fake, name), "w") as f:
+            f.write(f'#!/bin/sh\necho "{name} $*" >>"{log}"\nexit 1\n')
+        os.chmod(os.path.join(fake, name), 0o755)
+    path = f"{fake}:{env['PATH']}"
+    os.symlink("/", os.path.join(t, "rootlink"))
+    victim = os.path.join(t, "victim")
+    os.makedirs(victim)
+    for arg in (".", "..", "./", "victim/..", "/", "//", "rootlink/.", env["HOME"], env["HOME"] + "/"):
+        rc, out = run(shell, [victim, arg], env, t, extra_env={"PATH": path, "LO_TEST_PATH": path})
+        check(
+            f"{shell}: {'$HOME' if arg.startswith(env['HOME']) else arg} is refused before anything is touched",
+            rc == 1 and "refusing" in out and not os.path.exists(log),
+            f"rc={rc} out={out!r}",
+        )
+        if os.path.exists(log):
+            os.unlink(log)
+
+
+def case_symlink_slash(shell, t, env):
+    real = os.path.join(t, "real")
+    os.makedirs(os.path.join(real, "inner"))
+    keep = os.path.join(real, "inner", "keep")
+    with open(keep, "w") as f:
+        f.write("x\n")
+    os.chmod(os.path.join(real, "inner"), 0o555)
+    link = os.path.join(t, "slashlink")
+    os.symlink(real, link)
+    rc, out = run(shell, [link + "/"], env, t)
+    mode = stat.S_IMODE(os.stat(os.path.join(real, "inner")).st_mode)
+    check(
+        f"{shell}: `delete link/` removes the link, never what it points at",
+        rc == 0 and not os.path.lexists(link) and os.path.exists(keep) and mode == 0o555,
+        f"rc={rc} mode={oct(mode)} out={out!r}",
+    )
+
+
 def case_nfs_noninteractive(shell, t, env):
     d = os.path.join(t, "nfs-ni")
     (f,) = nfs_tree(d)
@@ -638,6 +681,8 @@ CASES = [
     case_symlink_untouched,
     case_options,
     case_missing,
+    case_refused,
+    case_symlink_slash,
     case_nfs_noninteractive,
     case_nfs_yes,
     case_nfs_no,

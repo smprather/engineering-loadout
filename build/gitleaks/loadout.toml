@@ -13,7 +13,11 @@ useDefault = true
 [[allowlists]]
 description = "vendored trees, generated hash inventories, and this tool's own data"
 paths = [
-    '''^payload/''',                       # shipped third-party content (wheels, plugins, fonts, ...)
+    # payload/: only binary, third-party and generated content. First-party text
+    # there (pending-daemon, packages.json, python-loaded locks) IS scanned.
+    '''^payload/.*\.(xz|bz2|gz|whl|zip|tar|typelib)(\.part-\d+)?$''',
+    '''^payload/treesitter/''',            # parsers, queries and vendored nvim-treesitter
+    '''^payload/installed-sizes\.json$''', # generated size map
     '''^envs/[^/]+/vendor/''',             # nvim/tmux plugin mirrors
     '''^envs/bash/global/github\.scop\.bash-completion/''',
     '''^assurance/treesitter-parser-locks\.json$''',  # generated parser commit-hash lock

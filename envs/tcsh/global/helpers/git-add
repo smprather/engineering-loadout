@@ -1,0 +1,13 @@
+#!/bin/sh
+# `ga [PATH...]`: stage, then show status.
+#
+# Backs the `ga` alias; mirrors ga() in envs/bash/global/aliases.sh: with no
+# argument only the current directory's subtree (`git add --all .`), never the
+# whole repository.
+
+if [ $# -eq 0 ]; then
+    git add --all .
+else
+    git add "$@"
+fi
+git status

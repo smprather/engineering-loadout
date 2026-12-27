@@ -36,7 +36,19 @@
 # interactive shell sources this file twice (.zshenv, then .zshrc). The guard
 # makes the second pass a no-op. It is deliberately NOT exported: a child zsh
 # must run the config itself.
+#
+# The later passes only undo what the system files did in between. This file runs
+# from .zshenv, BEFORE /etc/zprofile, /etc/zshrc and the /etc/profile.d scripts
+# they source; on EL8 those set the stock PROMPT and redefine ls, ll and vi. Put
+# loadout's prompt and aliases back. Aliases only the system defines stay.
 if [[ -n ${_LOADOUT_ZSH_SOURCED:-} ]]; then
+    if [[ -n ${_loadout_zsh_aliases:-} ]]; then
+        unalias ls ll vi 2>/dev/null
+        eval "$_loadout_zsh_aliases"
+        PROMPT=$_loadout_zsh_prompt RPROMPT=$_loadout_zsh_rprompt
+        # .zshrc comes last: from here on the user's own changes are theirs.
+        [[ ${${(%):-%x}:t} == .zshrc ]] && unset _loadout_zsh_aliases _loadout_zsh_prompt _loadout_zsh_rprompt
+    fi
     return 0
 fi
 _LOADOUT_ZSH_SOURCED=1
@@ -95,3 +107,10 @@ if typeset -f source_if_exists >/dev/null 2>&1; then
 fi
 
 unset _layer _home_overlay_bash _home_overlay_zsh _home_bash _home_zsh
+
+# For the later passes (see the guard at the top).
+if [[ -o interactive ]]; then
+    _loadout_zsh_aliases=$(alias -L)
+    _loadout_zsh_prompt=$PROMPT
+    _loadout_zsh_rprompt=${RPROMPT:-}
+fi

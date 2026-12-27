@@ -119,7 +119,9 @@ def test_chunked_zips_never_rejoined_to_temp():
 
         install.install_fonts(repo_dir, home)
 
-        installed = sorted(os.listdir(user_fonts_dir(home)))
+        # mkfontscale/mkfontdir, when the host has them, add these index files.
+        generated = {"fonts.dir", "fonts.scale", ".uuid"}
+        installed = sorted(set(os.listdir(user_fonts_dir(home))) - generated)
         assert installed == ["alpha.ttf", "beta.ttf"], installed
         with open(os.path.join(user_fonts_dir(home), "beta.ttf"), "rb") as fh:
             assert fh.read() == b"FAKE TTF DATA " * 10, "beta.ttf content differs from the zip member"

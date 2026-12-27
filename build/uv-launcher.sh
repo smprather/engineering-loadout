@@ -51,7 +51,10 @@
 # The prefix is derived from this script's own location, never $HOME, so
 # --dest-dir and shared-prefix installs work.
 
-bin_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P) || exit 1
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=$0
+[ -L "$_self" ] && _self=$(readlink -f -- "$_self")
+bin_dir=$(CDPATH= cd -- "$(dirname -- "$_self")" && pwd -P) || exit 1
 
 # True when START (default $PWD) or an ancestor declares a Python version:
 # .python-version, .python-versions, or a pyproject.toml with a
@@ -110,6 +113,28 @@ for arg in "$@"; do
     if [ "$options_open" = 0 ]; then
         [ -n "$command_name" ] || command_name=$arg
         continue
+    fi
+    # `uv run` takes values for many options; its first other word is the
+    # command, and everything after that belongs to the command.
+    if [ "$command_name" = run ]; then
+        case "$arg" in
+            -w | -i | -f | -p | -P | -C | --python | --with | --with-editable | --with-requirements | \
+            --extra | --no-extra | --group | --no-group | --only-group | --no-editable-package | \
+            --env-file | --package | --python-platform | --index | --default-index | --index-url | \
+            --extra-index-url | --find-links | --index-strategy | --keyring-provider | \
+            --upgrade-package | --upgrade-group | --resolution | --prerelease | --prerelease-package | \
+            --fork-strategy | --exclude-newer | --exclude-newer-package | --no-sources-package | \
+            --reinstall-package | --link-mode | --config-setting | --config-settings-package | \
+            --no-build-isolation-package | --no-build-package | --no-binary-package | --refresh-package)
+                expect_value=plain
+                continue
+                ;;
+            -*) ;;
+            *)
+                options_open=0
+                continue
+                ;;
+        esac
     fi
     case "$arg" in
         --)

@@ -369,7 +369,9 @@ def main():
     scan_targets = [
         os.path.join(REPO, "build", "yara"),
         os.path.join(REPO, "envs", "tmux"),
-        os.path.join(REPO, "envs", "nvim", "vendor", "plugins"),
+        # Not envs/nvim/vendor/plugins: it holds only the plugin stash, a release
+        # asset, so a fresh clone does not have it until tools/fetch-stash runs.
+        os.path.join(REPO, "envs", "nvim"),
     ]
     missing_dirs = [d for d in scan_targets if not os.path.isdir(d)]
     check(

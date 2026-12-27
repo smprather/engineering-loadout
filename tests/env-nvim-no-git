@@ -7,7 +7,12 @@
 # user got an error instead of the documented "plugin setup skipped" warning.
 # The plugin layer must turn off cleanly and the rest of the config must load.
 #
-# Runs the repo's envs/nvim directly (no install) with PATH holding only nvim.
+# The same startup harness pins the other startup contracts: no network with no
+# stash and offline, loadout_user_plugins_only, the cfg_enable_* toggles,
+# .pm detection, local textwidth and the changed-on-disk warning.
+#
+# Runs the repo's envs/nvim directly (no install) with PATH holding only nvim
+# (plus a logging fake git where one is needed).
 set -eu
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -16,7 +21,7 @@ trap 'rm -rf "$T"' EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
-nvim_bin=$(PATH=/usr/local/bin:/usr/bin:/bin command -v nvim || true)
+nvim_bin=${LOADOUT_TEST_NVIM:-$(PATH=/usr/local/bin:/usr/bin:/bin command -v nvim || true)}
 if [ -z "$nvim_bin" ]; then
     echo "  SKIP  no nvim on this host"
     echo "env-nvim-no-git: SKIP"
@@ -42,5 +47,104 @@ echo "  PASS  no startup error without git"
 echo "  PASS  the plugin layer is turned off"
 [ "$(sed -n 2p "$T/out")" = "true" ] || fail "global init.lua did not run (vim.o.confirm is '$(sed -n 2p "$T/out")')"
 echo "  PASS  the core config (Phase 4) still loads"
+
+# The rest needs the APIs of the shipped Neovim, not an old distro one.
+if ! "$T/bin/nvim" --headless -u NONE +'if !has("nvim-0.11") | cquit | endif' +q >/dev/null 2>&1; then
+    echo "  SKIP  host nvim is older than 0.11 (set LOADOUT_TEST_NVIM)"
+    echo "env-nvim-no-git: SKIP"
+    exit 77
+fi
+
+# ── Offline with git but no stash: no clone, plugins off, one warning ──
+mkdir -p "$T/fake" "$T/work"
+printf '#!/bin/sh\necho "$*" >>"%s"\nexit 1\n' "$T/git.log" >"$T/fake/git"
+chmod +x "$T/fake/git"
+
+# run_nvim CFG_HOME DATA_HOME LOG ARGS...  (fake git, LOADOUT_ONLINE=0)
+run_nvim() {
+    cfg=$1 data=$2 log=$3
+    shift 3
+    (cd "$T/work" && timeout 20 env -i HOME="$T/home" PATH="$T/fake:$T/bin:/usr/bin:/bin" TERM=xterm-256color \
+        LOADOUT_ONLINE=0 XDG_CONFIG_HOME="$cfg" XDG_DATA_HOME="$data" \
+        XDG_STATE_HOME="$T/state" XDG_CACHE_HOME="$T/cache" \
+        "$T/bin/nvim" --headless -n "$@" >"$log" 2>&1 </dev/null) || true
+}
+
+run_nvim "$T/cfg" "$T/data-off" "$T/off.log" \
+    +"lua vim.fn.writefile({tostring(vim.g.loadout_plugins_enabled)}, '$T/off')" \
+    +"doautocmd VimEnter" +qa
+[ ! -s "$T/git.log" ] || fail "offline with no stash still ran git: $(head -3 "$T/git.log")"
+[ "$(cat "$T/off" 2>/dev/null)" = "false" ] || fail "plugins not disabled offline: $(head -5 "$T/off.log")"
+[ "$(grep -o 'plugin setup skipped' "$T/off.log" | wc -l)" -eq 1 ] \
+    || fail "want exactly one 'plugin setup skipped' warning: $(head -5 "$T/off.log")"
+echo "  PASS  offline with no stash: no git, one warning, plugins off"
+
+# ── Specs handed to lazy.setup (stubbed) ──
+mkdir -p "$T/data-stub/nvim/lazy/lazy.nvim/lua/lazy" "$T/cfg-user"
+printf '%s\n' 'return { setup = function(specs) local n = {}' \
+    'for _, s in ipairs(specs) do n[#n + 1] = s.import end' \
+    "vim.fn.writefile(n, '$T/specs') end }" >"$T/data-stub/nvim/lazy/lazy.nvim/lua/lazy/init.lua"
+printf 'return { format = function() end }\n' >"$T/data-stub/nvim/lazy/lazy.nvim/lua/conform.lua"
+cp -r "$REPO/envs/nvim" "$T/cfg-user/nvim"
+printf 'return {}\n' >"$T/cfg-user/nvim/lua/user/plugins.lua"
+printf 'vim.g.loadout_user_plugins_only = true\n' >"$T/cfg-user/nvim/lua/user/config.lua"
+
+run_nvim "$T/cfg" "$T/data-stub" "$T/specs.log" +qa
+[ "$(cat "$T/specs" 2>/dev/null)" = "global.plugins" ] \
+    || fail "default specs are '$(cat "$T/specs" 2>/dev/null)': $(head -5 "$T/specs.log")"
+run_nvim "$T/cfg-user" "$T/data-stub" "$T/specs.log" +qa
+[ "$(cat "$T/specs")" = "user.plugins" ] \
+    || fail "user_plugins_only specs are '$(cat "$T/specs")', want user.plugins only"
+[ ! -e "$REPO/envs/nvim/lua/global/plugins/init.lua" ] \
+    || fail "global/plugins/init.lua is back: it duplicates what lazy's import already loads"
+echo "  PASS  loadout_user_plugins_only drops the bundled plugin set"
+
+# ── Toggles, filetypes, options, autocmds ──
+cat >"$T/probe.lua" <<'EOF'
+local function spec(name) return require("global.plugins." .. name) end
+local function on(name)
+    package.loaded["global.plugins." .. name] = nil
+    return spec(name).cond ~= false
+end
+local out = {}
+for _, p in ipairs({ { "treesitter", "cfg_enable_treesitter" }, { "blink_cmp", "cfg_enable_completion" },
+    { "gitsigns", "cfg_enable_git" }, { "conform", "cfg_enable_format" } }) do
+    local before = on(p[1])
+    vim.g[p[2]] = false
+    out[#out + 1] = p[1] .. "=" .. tostring(before) .. "/" .. tostring(on(p[1]))
+    vim.g[p[2]] = true
+end
+vim.fn.writefile({ "package Foo;", "use strict;", "1;" }, "lib.pm")
+vim.fn.writefile({ "* models", ".model nch nmos level=54" }, "nch.pm")
+for _, f in ipairs({ "lib.pm", "nch.pm", "x.tcl", "x.yaml", "y.txt" }) do
+    vim.cmd.edit(f)
+    out[#out + 1] = f .. "=" .. (f:match("pm$") and vim.bo.filetype or vim.bo.textwidth)
+end
+out[#out + 1] = "fcs=" .. #vim.api.nvim_get_autocmds({ event = "FileChangedShell", group = "my_augroup1" })
+vim.cmd.edit("w.txt")
+vim.api.nvim_buf_set_lines(0, 0, -1, false, { "word" })
+vim.api.nvim_feedkeys(vim.keycode("<Space>wsq"), "xt", false)
+out[#out + 1] = "wsq=" .. vim.api.nvim_get_current_line()
+vim.fn.writefile(out, "probe.out")
+EOF
+run_nvim "$T/cfg" "$T/data-stub" "$T/probe.log" -c "luafile $T/probe.lua" -c 'qa!'
+printf '%s\n' treesitter=true/false blink_cmp=true/false gitsigns=true/false conform=true/false \
+    lib.pm=perl nch.pm=spice x.tcl=999 x.yaml=999 y.txt=130 fcs=0 'wsq="word"' >"$T/want"
+diff "$T/want" "$T/work/probe.out" >"$T/diff" 2>&1 \
+    || fail "probe mismatch: $(cat "$T/diff") $(head -5 "$T/probe.log")"
+echo "  PASS  toggles, .pm detection, local textwidth, no FileChangedShell, <leader>wsq"
+
+# ── Cursor restore skips commit messages ──
+printf 'l1\nl2\nl3\n' >"$T/work/COMMIT_EDITMSG"
+printf 'l1\nl2\nl3\n' >"$T/work/r.txt"
+# 'shada' spelled out: the default keeps no marks for files under /tmp.
+for f in r.txt COMMIT_EDITMSG; do
+    run_nvim "$T/cfg" "$T/data-stub" "$T/c.log" --cmd "set shada='100" -i "$T/$f.shada" "$f" -c '3' -c 'qa!'
+    run_nvim "$T/cfg" "$T/data-stub" "$T/c.log" --cmd "set shada='100" -i "$T/$f.shada" "$f" \
+        -c "call writefile([line('.')], '$T/$f.line')" -c 'qa!'
+done
+[ "$(cat "$T/r.txt.line")" = "3" ] || fail "cursor not restored in a text file (line $(cat "$T/r.txt.line"))"
+[ "$(cat "$T/COMMIT_EDITMSG.line")" != "3" ] || fail "cursor restored in a commit message"
+echo "  PASS  cursor restore skips commit messages"
 
 echo "env-nvim-no-git: OK"

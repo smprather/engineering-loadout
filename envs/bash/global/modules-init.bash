@@ -5,7 +5,7 @@
 # wrapper-shaped module function here. Shared deployments use the same local
 # root through LOADOUT_CFG_SHARED_PREFIX.
 
-_loadout_modules_prefix="${LOADOUT_CFG_SHARED_PREFIX:-"$HOME/.local"}/lib/modules"
+_loadout_modules_prefix="${LOADOUT_CFG_SHARED_PREFIX:-"$HOME/.local/share/loadout"}/lib/modules"
 _loadout_modules_init="$_loadout_modules_prefix/init/bash"
 
 if [[ -r "$_loadout_modules_init" ]]; then

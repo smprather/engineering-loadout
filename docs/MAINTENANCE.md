@@ -16,19 +16,22 @@ cp /path/to/binary /tmp/mybinary_tmp
 xz -6 -T1 /tmp/mybinary_tmp
 cp /tmp/mybinary_tmp.xz payload/el8.x86_64.glibc2p28/bin/mybinary.xz
 
-# 2. Update strip manifest
-./build/strip-all-elf-binaries
-
-# 3. Register in the package registry (payload/packages.json, schema_version 3)
+# 2. Register in the package registry (payload/packages.json, schema_version 3)
 #    {"mybinary": {"kind": "bin", "bins": ["mybinary"], "version": "X.Y.Z",
 #                  "platforms": ["linux"], "tags": ["..."],
 #                  "description": "..."}}
 #    Add "mybinary" to a curated group's members list in packages.json if it
 #    should ship in that set. A non-env package is already part of @shared-all.
 
+# 3. Update the strip manifest, installed sizes and content manifest (after the
+#    registry edit, because the manifest hashes packages.json)
+./build/strip-all-elf-binaries
+python3.15 build/gen-installed-sizes --check
+python3.15 build/gen-content-manifest --check
+
 # 4. Smoke-test and commit
 tests/prebuilt-binaries --keep   # or just ./build/release --dry-run
-git add payload/ .strip-manifest
+git add payload/ .strip-manifest .content-manifest
 git commit
 ```
 
@@ -41,7 +44,7 @@ full workflow including dependency auditing, Go binary flags,
 ```bash
 build/import-portable-python /path/to/portable-python-X.Y.Z-tag/
 ./build/strip-all-elf-binaries   # skips BOLT-optimized Python archive automatically
-git add payload/ .strip-manifest
+git add payload/ .strip-manifest .content-manifest
 git commit
 ```
 
@@ -147,10 +150,11 @@ cp hooks/* .git/hooks/ && chmod +x .git/hooks/*
 
 Provides:
 
-- **pre-commit** -- strips ELF payloads from newly staged binaries and archives,
-  normalizes tarballs to `.tar.xz`, updates `.strip-manifest`. Removes any
-  embedded `.git` dirs from vendored plugins while pruning the repository's own
-  top-level `.git` directory.
+- **pre-commit** -- removes `.git` from embedded repositories that the commit
+  stages, strips staged ELF payloads (normalizing tarballs to `.tar.xz` and
+  updating `.strip-manifest`), syntax-checks and ruff-formats staged Python, and
+  splits payload files over 40 MiB (blocking the commit if that fails). See
+  [`hooks/README.md`](../hooks/README.md).
 
 The installer uses its own Python recursive copy instead of requiring host
 `rsync`. That copy path removes symlinked destination directories before

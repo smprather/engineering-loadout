@@ -17,8 +17,10 @@ Exits 0 if all cases pass, 1 otherwise.
 
 import importlib.machinery
 import importlib.util
+import io
 import os
 import sys
+import tempfile
 import types
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -754,6 +756,54 @@ def test_dry_run_label_empty_selection(m):
     check("dry-run over the no-registry sentinel still says (all)", "(all)" in none_out, none_out)
 
 
+def test_glob_selection_is_a_sweep(m):
+    from contextlib import redirect_stderr
+
+    reg = dict(REGISTRY)
+    reg["rgx"] = {"kind": "bin", "bins": ["rgx"], "platforms": ["linux"], "disabled": True}
+
+    def resolve(only, exclude=None):
+        args = types.SimpleNamespace(only=only, add=None, skip=None, no_deps=False, force=False)
+        out = io.StringIO()
+        try:
+            with redirect_stderr(out):
+                return m.resolve_tool_selection(args, reg, exclude=exclude), out.getvalue()
+        except m.ResolverError as exc:
+            return f"ResolverError: {exc}", out.getvalue()
+
+    got, err = resolve("rg*")
+    check("a glob drops its disabled match", got == frozenset({"rg"}), f"{got} {err}")
+    check("...with one note naming it", err.count("skipped disabled") == 1 and "rgx" in err, err)
+    got, err = resolve("rg*", exclude=[("test policy", ["rg"])])
+    check("a glob emptied by policy + disabled is a no-op, not an error", got == frozenset(), f"{got} {err}")
+    got, _ = resolve("rgx")
+    check("a literal disabled name is still refused", isinstance(got, str) and "DISABLED" in got, str(got))
+    got, _ = resolve("rg", exclude=[("test policy", ["rg"])])
+    check("a literal excluded name is still refused", isinstance(got, str) and "excluded" in got, str(got))
+
+
+def test_wheel_globs_escape_the_repo_path(m):
+    with tempfile.TemporaryDirectory(prefix="loadout-glob.") as tmp:
+        odd = os.path.join(tmp, "[1]")
+        os.makedirs(odd)
+        logical = os.path.join(odd, "a.tar.xz")
+        with open(logical + ".part-000", "wb") as fh:
+            fh.write(b"x")
+        store = m._ArchiveStore()
+        got = store.sources(logical)
+        check("chunks are found under a path containing [..]", got == [logical + ".part-000"], str(got))
+        with open(os.path.join(odd, "p-1-py3-none-any.whl"), "wb") as fh:
+            fh.write(b"x")
+        seen = []
+        real = m._verify_source_files
+        m._verify_source_files = seen.extend
+        try:
+            m._prepare_wheels_dir(odd)[1]()
+        finally:
+            m._verify_source_files = real
+        check("wheels under a path containing [..] are verified", len(seen) == 1, str(seen))
+
+
 def main():
     mod = load_loadout()
     for fn in (
@@ -775,6 +825,8 @@ def main():
         test_resolver_fixed_point,
         test_synthetic_groups_and_positional_globs,
         test_dry_run_label_empty_selection,
+        test_glob_selection_is_a_sweep,
+        test_wheel_globs_escape_the_repo_path,
     ):
         print(f"-- {fn.__name__}")
         fn(mod)

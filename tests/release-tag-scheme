@@ -21,6 +21,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 import tempfile
 
@@ -180,6 +181,44 @@ def main():
     check("a malware-scan failure still blocks", blocker is not None and blocker[0] == "malware scan", repr(blocker))
     blocker = rel._first_blocking_gate(with_rc("version table", 1))
     check("the advisory version table never blocks", blocker is None, repr(blocker))
+
+    print("clean-tree requirement")
+    with tempfile.TemporaryDirectory() as tmp:
+        env = dict(os.environ, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+
+        def git(*args):
+            subprocess.run(["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@e", *args], check=True, env=env)
+
+        def write(rel_path, text):
+            path = os.path.join(tmp, rel_path)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "a") as fh:
+                fh.write(text)
+
+        def refused(dry_run=False, head=None):
+            try:
+                rel._require_clean_tree(tmp, dry_run, head)
+            except SystemExit:
+                return True
+            return False
+
+        git("init", "-q")
+        for name in ("loadout_main.py", *rel._RELEASE_WRITES):
+            write(name, "one\n")
+        git("add", "-A")
+        git("commit", "-q", "-m", "init")
+        check("a clean tree passes", not refused())
+        for name in rel._RELEASE_WRITES:
+            write(name, "row\n")
+        check("the release's own log appends are exempt", not refused(), repr(rel._dirty_paths(tmp)))
+        write("loadout_main.py", "two\n")
+        check("an uncommitted edit blocks the release", refused())
+        check("... but only warns a dry run", not refused(dry_run=True))
+        git("checkout", "-q", "loadout_main.py")
+        write("untracked.sh", "x\n")
+        check("an untracked file blocks the release", refused())
+        os.unlink(os.path.join(tmp, "untracked.sh"))
+        check("a moved HEAD blocks the tag", refused(head="0" * 40))
 
     print()
     if FAILURES:

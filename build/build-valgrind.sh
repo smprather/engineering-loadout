@@ -276,7 +276,10 @@ cat > "$STAGE/bin/valgrind" <<'EOF'
 # Loadout valgrind wrapper. Exports VALGRIND_LIB pointing at the relocated
 # libexec/valgrind tree, then execs the real dispatcher (also under that
 # tree, renamed from upstream bin/valgrind).
-prefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=$0
+[ -L "$_self" ] && _self=$(readlink -f -- "$_self")
+prefix=$(CDPATH= cd -- "$(dirname -- "$_self")/.." && pwd)
 VALGRIND_LIB="${VALGRIND_LIB:-$prefix/libexec/valgrind}"
 export VALGRIND_LIB
 exec "$VALGRIND_LIB/valgrind" "$@"

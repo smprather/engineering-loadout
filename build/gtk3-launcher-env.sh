@@ -42,11 +42,26 @@ if [ "${LOADOUT_GTK_X11:-0}" = "1" ]; then
   if [ -z "${GDK_BACKEND:-}" ]; then
     GDK_BACKEND=x11; export GDK_BACKEND
   fi
+  # GIO loads any module in this directory into the app, so it is used only
+  # when it is a real directory of ours, private and empty; otherwise nothing
+  # is exported (host-module load noise, never someone else's code).
   if [ -z "${GIO_MODULE_DIR:-}" ]; then
-    _gtk_gio_empty="${XDG_RUNTIME_DIR:-/tmp}/loadout-gio-empty"
-    [ -d "$_gtk_gio_empty" ] || mkdir -p "$_gtk_gio_empty" 2>/dev/null
-    if [ -d "$_gtk_gio_empty" ]; then
-      GIO_MODULE_DIR="$_gtk_gio_empty"; export GIO_MODULE_DIR
+    if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+      _gtk_gio_empty="$XDG_RUNTIME_DIR/loadout-gio-empty"
+    else
+      _gtk_gio_empty="/tmp/loadout-gio-empty-$(id -u)"
+    fi
+    [ -d "$_gtk_gio_empty" ] || mkdir -m 700 "$_gtk_gio_empty" 2>/dev/null
+    if [ ! -L "$_gtk_gio_empty" ] && [ -d "$_gtk_gio_empty" ] \
+       && [ -O "$_gtk_gio_empty" ] && chmod 700 "$_gtk_gio_empty" 2>/dev/null; then
+      _gtk_gio_ok=1
+      for _gtk_gio_entry in "$_gtk_gio_empty"/* "$_gtk_gio_empty"/.[!.]* "$_gtk_gio_empty"/..?*; do
+        if [ -e "$_gtk_gio_entry" ] || [ -L "$_gtk_gio_entry" ]; then _gtk_gio_ok=0; fi
+      done
+      if [ "$_gtk_gio_ok" = "1" ]; then
+        GIO_MODULE_DIR="$_gtk_gio_empty"; export GIO_MODULE_DIR
+      fi
+      unset _gtk_gio_ok _gtk_gio_entry
     fi
     unset _gtk_gio_empty
   fi

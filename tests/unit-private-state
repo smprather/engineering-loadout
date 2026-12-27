@@ -10,16 +10,25 @@ must check owner, mode and symlink before it trusts either one. A foreign
 OWNER cannot be simulated without root, so these cases use the two shapes a
 single account can build: a group/other-writable directory and a symlink.
 
+Also the deferred-install path itself, through to a replaced destination: the
+installer stages with the real stage_pending_ops and the real daemon applies.
+
 Must run under the bundled Python (loadout_main.py uses PEP 758 syntax).
 Exits 0 if all cases pass, 1 otherwise.
 """
 
+import argparse
+import contextlib
 import getpass
+import hashlib
 import importlib.machinery
 import importlib.util
+import io
+import json
 import lzma
 import os
 import stat
+import subprocess
 import sys
 import tempfile
 
@@ -229,6 +238,181 @@ def test_daemon_refuses_insecure_dir(d, tmp):
     check("daemon accepts its own 0700 pending dir", d.secure_pending_dir() is True)
 
 
+NEW_BYTES = b"#!/bin/sh\necho new\n"
+
+
+@contextlib.contextmanager
+def _staging_env(m, tmp):
+    """A payload bin, a destination holding the old build, and the installer's
+    pending dir under `tmp` (which the spawned daemon sees as TMPDIR). Yields
+    (bin_dir, dest_dir, procs); every process in procs is reaped on exit."""
+    bin_dir = os.path.join(tmp, "payload-bin")
+    dest_dir = os.path.join(tmp, "dest-bin")
+    os.mkdir(bin_dir)
+    os.mkdir(dest_dir)
+    with lzma.open(os.path.join(bin_dir, "tool.xz"), "wb") as fh:
+        fh.write(NEW_BYTES)
+    with open(os.path.join(dest_dir, "tool"), "wb") as fh:
+        fh.write(b"old\n")
+    procs = []
+    real_popen = m.subprocess.Popen
+
+    def recording_popen(*a, **k):
+        procs.append(real_popen(*a, **k))
+        return procs[-1]
+
+    saved = (m._PENDING_DIR, m._VERIFY_CONTENT, os.environ.get("TMPDIR"))
+    m._PENDING_DIR = os.path.join(tmp, f"loadout-pending-{m._TMP_USER}")
+    m._VERIFY_CONTENT = False
+    os.environ["TMPDIR"] = tmp
+    m.subprocess.Popen = recording_popen
+    try:
+        yield bin_dir, dest_dir, procs
+    finally:
+        m.subprocess.Popen = real_popen
+        m._PENDING_DIR, m._VERIFY_CONTENT = saved[0], saved[1]
+        if saved[2] is None:
+            del os.environ["TMPDIR"]
+        else:
+            os.environ["TMPDIR"] = saved[2]
+        for proc in procs:
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait()
+
+
+def _read(path):
+    with open(path, "rb") as fh:
+        return fh.read()
+
+
+def _wait(proc, timeout=30):
+    try:
+        return proc.wait(timeout)
+    except subprocess.TimeoutExpired:
+        return None
+
+
+def _ops(m):
+    return m._read_pending_state()[0]
+
+
+def test_deferred_install_applies(m, tmp):
+    with _staging_env(m, tmp) as (bin_dir, dest_dir, procs):
+        dest = os.path.join(dest_dir, "tool")
+        with contextlib.redirect_stdout(io.StringIO()):
+            m.stage_pending_ops({"tool"}, bin_dir, dest_dir, REPO)
+        check("the real daemon exits after applying", len(procs) == 1 and _wait(procs[0]) == 0)
+        check("the destination holds the new bytes", _read(dest) == NEW_BYTES, repr(_read(dest)))
+        check("the op is gone from pending.json", _ops(m) == {}, repr(_ops(m)))
+        check("the pidfile is released", not os.path.exists(os.path.join(m._PENDING_DIR, "daemon.pid")))
+        files = os.listdir(os.path.join(m._PENDING_DIR, "files"))
+        check("the applied staged file is removed", files == [], repr(files))
+
+
+def test_restage_replaces_staged_file(m, tmp):
+    """Each staging has its own file, so unlinking an applied one can never
+    delete a newer one; the superseded file does not accumulate."""
+    with _staging_env(m, tmp) as (bin_dir, dest_dir, _procs):
+        dest = os.path.join(dest_dir, "tool")
+        m.subprocess.Popen = lambda *a, **k: argparse.Namespace(pid=0)
+        staged = []
+        for _ in range(2):
+            with contextlib.redirect_stdout(io.StringIO()):
+                m.stage_pending_ops({"tool"}, bin_dir, dest_dir, REPO)
+            staged.append(_ops(m)[dest]["staged"])
+        check("a re-staging uses a new file", staged[0] != staged[1], repr(staged))
+        check("the superseded staged file is removed", not os.path.exists(staged[0]))
+        check("the current staged file exists", os.path.isfile(staged[1]))
+
+
+def test_outdated_daemon_is_replaced(m, tmp):
+    """A running daemon from another version may drop the new entries."""
+    with _staging_env(m, tmp) as (bin_dir, dest_dir, procs):
+        os.mkdir(m._PENDING_DIR, 0o700)
+        script = os.path.join(m._PENDING_DIR, "daemon.py")
+        with open(script, "w") as fh:
+            fh.write("import time\nprint('up', flush=True)\ntime.sleep(60)\n")
+        old = subprocess.Popen([sys.executable, script], stdout=subprocess.PIPE)
+        old.stdout.readline()
+        with open(os.path.join(m._PENDING_DIR, "daemon.pid"), "w") as fh:
+            fh.write(str(old.pid))
+        with contextlib.redirect_stdout(io.StringIO()):
+            m.stage_pending_ops({"tool"}, bin_dir, dest_dir, REPO)
+        check("the outdated daemon is stopped", _wait(old, 10) is not None)
+        check("a current daemon is spawned and applies", len(procs) == 2 and _wait(procs[1]) == 0)
+        check("the destination holds the new bytes", _read(os.path.join(dest_dir, "tool")) == NEW_BYTES)
+        old.stdout.close()
+
+
+def _daemon_dirs(d, tmp):
+    d.PENDING_DIR = os.path.join(tmp, "pending")
+    d.PENDING_JSON = os.path.join(d.PENDING_DIR, "pending.json")
+    d.PID_FILE = os.path.join(d.PENDING_DIR, "daemon.pid")
+    d.RUN_LOG_PATH = os.path.join(tmp, "run.log")
+    os.makedirs(os.path.join(d.PENDING_DIR, "files"))
+    os.chmod(d.PENDING_DIR, 0o700)
+
+
+def _op(d, tmp, name, data, **extra):
+    staged = os.path.join(d.PENDING_DIR, "files", name)
+    with open(staged, "wb") as fh:
+        fh.write(data)
+    dest = os.path.join(tmp, name)
+    return {"dest": dest, "staged": staged, "mode": 0o755, "block": {"type": "proc_exe_absent", "path": dest}, **extra}
+
+
+def test_daemon_entries_from_older_installers(d, tmp):
+    _daemon_dirs(d, tmp)
+    src = os.path.join(tmp, "tool.xz")
+    with lzma.open(src, "wb") as fh:
+        fh.write(NEW_BYTES)
+    src_sha = hashlib.sha256(_read(src)).hexdigest()
+    old = {"src_archive": src, "src_sha256": src_sha}
+    with contextlib.redirect_stdout(io.StringIO()):
+        good = _op(d, tmp, "good", NEW_BYTES, **old)
+        check("no staged_sha256: applied when it matches the unchanged source", d.apply_op(good) == "done")
+        bad = _op(d, tmp, "bad", b"tampered", **old)
+        check("no staged_sha256: tampered staged bytes are dropped", d.apply_op(bad) == "drop")
+        check("the tampered bytes were not installed", not os.path.exists(bad["dest"]))
+        gone = _op(d, tmp, "gone", NEW_BYTES, src_archive=src + ".missing", src_sha256=src_sha)
+        check("no staged_sha256, source gone: dropped", d.apply_op(gone) == "drop")
+        bare = _op(d, tmp, "bare", NEW_BYTES)
+        check("no hash at all: dropped", d.apply_op(bare) == "drop")
+
+
+def test_daemon_keeps_ops_added_while_applying(d, tmp):
+    _daemon_dirs(d, tmp)
+    first = _op(d, tmp, "first", b"1", staged_sha256=hashlib.sha256(b"1").hexdigest())
+    late = _op(d, tmp, "late", b"2", staged_sha256=hashlib.sha256(b"2").hexdigest())
+    d.write_pending_state({first["dest"]: first}, d._now_utc_iso())
+    real_apply = d.apply_op
+
+    def apply_then_stage(op):
+        result = real_apply(op)
+        if op["dest"] == first["dest"]:
+            with d._pending_lock():
+                ops, when = d.read_pending_state()
+                ops[late["dest"]] = late
+                d.write_pending_state(ops, when)
+        return result
+
+    d.apply_op = apply_then_stage
+    d.POLL_INTERVAL = 0
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            d.main()
+    finally:
+        d.apply_op = real_apply
+    check("an op added while applying is applied before exit", os.path.exists(late["dest"]))
+    with open(d.PENDING_JSON) as fh:
+        check("no op is left orphaned", json.load(fh)["ops"] == [])
+    with open(d.PID_FILE, "w") as fh:
+        fh.write("1")
+    d.cleanup()
+    check("cleanup leaves a successor's pidfile alone", os.path.exists(d.PID_FILE))
+
+
 def main():
     mod = _load("loadout_mod", LOADOUT_PATH)
     daemon = _load("loadout_pending_daemon", PENDING_DAEMON_PATH)
@@ -242,6 +426,9 @@ def main():
         test_stage_pending_refuses_insecure_dir,
         test_run_log_nofollow,
         test_tmp_user_fallback,
+        test_deferred_install_applies,
+        test_restage_replaces_staged_file,
+        test_outdated_daemon_is_replaced,
     ):
         print(f"-- {fn.__name__}")
         with tempfile.TemporaryDirectory(prefix=".loadout-test-private.") as tmp:
@@ -255,6 +442,13 @@ def main():
             test_daemon_refuses_insecure_dir(daemon, tmp)
         except Exception as exc:
             check("test_daemon_refuses_insecure_dir", False, f"{type(exc).__name__}: {exc}")
+    for fn in (test_daemon_entries_from_older_installers, test_daemon_keeps_ops_added_while_applying):
+        print(f"-- {fn.__name__}")
+        with tempfile.TemporaryDirectory(prefix=".loadout-test-private.") as tmp:
+            try:
+                fn(daemon, tmp)
+            except Exception as exc:
+                check(fn.__name__, False, f"{type(exc).__name__}: {exc}")
     print(f"\n{PASSED} passed, {FAILED} failed")
     return 1 if FAILED else 0
 

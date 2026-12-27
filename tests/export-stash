@@ -79,6 +79,13 @@ def main():
         open(from_file, "wb").close()
         open(sums, "w").close()
 
+        # A stand-in checkout that already holds a fetched record: the real one
+        # exists only where someone has run fetch-stash.
+        checkout = os.path.join(tmp, "checkout")
+        os.makedirs(checkout)
+        open(os.path.join(checkout, mod.FETCHED_MANIFEST), "w").close()
+        mod.REPO = checkout
+
         mod.subprocess.run = fake_run
         mod.shutil.copy2 = fake_copy
 
@@ -93,12 +100,12 @@ def main():
             argv, cwd = fetch[0]
             check(
                 "fetch-stash comes from the CHECKOUT, not the export",
-                argv[0] == os.path.join(REPO, "tools", "fetch-stash"),
+                argv[0] == os.path.join(checkout, "tools", "fetch-stash"),
                 f"argv0={argv[0]!r}",
             )
             check(
                 "it runs in the checkout (the only tree with .git to verify the tag)",
-                os.path.realpath(cwd or "") == os.path.realpath(REPO),
+                os.path.realpath(cwd or "") == os.path.realpath(checkout),
                 f"cwd={cwd!r}",
             )
             check(

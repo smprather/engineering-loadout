@@ -69,7 +69,7 @@ ls "$SHARED"/etc/fonts/loadout-fonts.conf             # shells export FONTCONFIG
 
 The fonts are installed **once** here, not into each user's home: the per-user
 shells export `FONTCONFIG_FILE` for that snippet, so every user of the tree sees
-them (~2 GB installed) without a per-user copy or a per-user `~/.local/share/fonts`.
+them (~0.9 GB installed) without a per-user copy or a per-user `~/.local/share/fonts`.
 
 If the plugin stash is missing from the shared tree, the `nvim-plugin-stash`
 install phase was skipped. That happens when the stash archive is not in the
@@ -88,8 +88,9 @@ export LOADOUT_CFG_SHARED_PREFIX=/mnt/shared/loadout
 exec bash
 ```
 
-`@envs` is the Bash + tcsh per-user config layer (plus its Starship
-recommendation). Add any other config bundle explicitly, for example
+`@envs` is the Bash + tcsh per-user config layer, plus the Starship config
+and the Xfce Terminal settings (which also merges a padding block into
+`~/.config/gtk-3.0/gtk.css`). Add any other config bundle explicitly, for example
 `./loadout install env-nvim env-tmux --no-backup`; use `@envs-all` only when
 every shell/editor config, including csh and zsh, is intentionally wanted. It
 is decoupled from `@shared` -- no cross-recommends, no extra flags. The
@@ -100,7 +101,7 @@ Verify per-user:
 
 ```bash
 bash -ic 'test -f ~/.config/bash/bashrc'
-command -v bash    # -> /mnt/shared/loadout/bin/bash
+echo "$PATH"       # includes /mnt/shared/loadout/bin (appended: system bash still wins)
 ```
 
 ---
@@ -153,10 +154,14 @@ scp <files> <user>@<online-host>:~/loadout-release/
 Then on the online box, install from the copied files -- still verified:
 
 ```bash
-# on the online box, from the loadout checkout
+# on the online box, from a loadout git clone that holds the release tag
 ./tools/fetch-stash --from-file ~/loadout-release/nvim-plugin-stash.tar.bz2 \
-    --sums ~/loadout-release/sha256sums.txt
+    --sums ~/loadout-release/sha256sums.txt --tag <TAG>
 ```
+
+`--tag` is required: `fetch-stash` checks the sums file against that signed tag.
+From an extracted tarball (no `.git`) use `--allow-unverified-sums` instead,
+which trusts GitHub-over-HTTPS only.
 
 `fetch-stash` re-verifies the sha256 against the sums file and writes
 `.content-manifest.fetched`. Then stage into the shared tree:
@@ -221,8 +226,9 @@ Path depends on today's network state.
 
 ```bash
 # on the online box, from a checkout (git pull, or extract a fresh release tarball)
-git pull                          # or: tar xzf engineering-loadout-v*.tar.gz
-./tools/fetch-stash                     # if the release carries a new stash asset
+git pull
+./tools/fetch-stash               # if the release carries a new stash asset
+# from an extracted tarball instead (no .git): ./tools/fetch-stash --allow-unverified-sums
 ./loadout install @shared-all --dest-dir "$SHARED" --no-backup
 ```
 
@@ -252,8 +258,9 @@ Fetch the release assets on the github-capable box (source tarball, stash,
 # extract the new source tarball into a new checkout (or git pull if clone/pull works)
 tar xzf ~/loadout-release/engineering-loadout-v2026.07.15.tar.gz
 cd engineering-loadout-v2026.07.15
+# a tarball has no .git, so the sums file cannot be checked against the tag
 ./tools/fetch-stash --from-file ~/loadout-release/nvim-plugin-stash.tar.bz2 \
-    --sums ~/loadout-release/sha256sums.txt
+    --sums ~/loadout-release/sha256sums.txt --allow-unverified-sums
 ./loadout install @shared-all --dest-dir "$SHARED" --no-backup
 ```
 
@@ -284,7 +291,8 @@ it). The installer installed nothing from that file. Two causes:
   release asset, not a git payload. `./tools/fetch-stash` is the only thing that
   may add it to `.content-manifest.fetched` (after verifying the sha256
   against the signed release). Run `./tools/fetch-stash` (online) or
-  `./tools/fetch-stash --from-file <f> --sums <sha256sums.txt>` (scp'd copy).
+  `./tools/fetch-stash --from-file <f> --sums <sha256sums.txt> --tag <TAG>`
+  (scp'd copy).
 - **Your checkout is corrupt or was modified.** Re-clone, or re-run
   `./build/strip-all-elf-binaries` if you changed the payload deliberately.
 
@@ -356,7 +364,7 @@ still pin to `lazy-lock.json` until a release moves them.
 | first shared tree | online box | `./loadout install @shared-all --dest-dir "$SHARED" --no-backup` |
 | per-user Bash config | offline box (each user) | `LOADOUT_CFG_SHARED_PREFIX=<SHARED> ./loadout install @envs --no-backup` |
 | fetch stash (online) | online box | `./tools/fetch-stash` |
-| fetch stash (scp'd) | online box | `./tools/fetch-stash --from-file <f> --sums <sha256sums.txt>` |
+| fetch stash (scp'd) | online box | `./tools/fetch-stash --from-file <f> --sums <sha256sums.txt> --tag <TAG>` |
 | fetch stash (blocked online box) | offsite box | download release assets, `sha256sum -c`, scp to the online box |
 | refresh plugins (no release) | online box | `./tools/refresh-stash "$SHARED"/share/nvim/loadout/vendor/plugin-stash` |
 | update loadout | online box | pull + `./tools/fetch-stash` + `./loadout install @shared-all --dest-dir "$SHARED" --no-backup` |

@@ -29,7 +29,7 @@ for a starship/tcsh combination that does source the rc, and it is free.
 
 Skips cleanly where starship / tcsh / zsh are absent.
 
-Exits 0 on pass (or skip), 1 on failure.
+Exits 0 on pass, 77 when any case was skipped, 1 on failure.
 """
 
 import fcntl
@@ -282,7 +282,8 @@ def main():
         print(f"{PASSED} passed, {FAILED} failed, {SKIPPED} skipped")
         return 1
     print(f"{PASSED} passed, 0 failed, {SKIPPED} skipped")
-    return 0
+    # A skipped shell was not tested, so this run must not be cached as green.
+    return 77 if SKIPPED else 0
 
 
 if __name__ == "__main__":

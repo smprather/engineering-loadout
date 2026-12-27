@@ -85,20 +85,17 @@ loadout_detect_online_cached() {
     return $_result
 }
 
-# Use a leading _ char for bashrc local vars that should go away at the end of env setup.
-# LOADOUT_CFG_* vars are exported scalars -- they survive into child processes intentionally.
+# Remove the scratch variables the loadout's own bash startup leaves behind:
+# everything prefixed _lo_ or _loadout_, plus the few older names listed below.
+# Name new scratch variables with one of those prefixes. NEVER sweep all `_*`:
+# bash-preexec (__bp_*) and bash-completion (_comp_*) keep live state there, and
+# unsetting it left their DEBUG trap removed at every prompt. Exported variables
+# survive. bash only: `compgen` has no zsh equivalent, and zsh never calls this.
 unset_bashrc_local_vars() {
-    # Unset all local variables that start with '_'.
-    # bash only: `compgen` has no zsh equivalent, and the zsh env never calls this.
     local var
-    local -a _lo_names
-    _lo_names=($(compgen -v _))
-    for var in "${_lo_names[@]}"; do
-        # Skip exported variables -- LOADOUT_CFG_* and friends are meant to
-        # survive into child processes.
-        _lo_exported=0
-        case $(declare -p "$var" 2>/dev/null) in "declare -x"*) _lo_exported=1 ;; esac
-        [ "$_lo_exported" = 1 ] && continue
+    for var in $(compgen -v _lo_) $(compgen -v _loadout_) _bat_exec _cfg_root_real \
+        _glibc _home_bash_real _is_ssh_connection _tmux_get_window_cmd _wezterm_sh; do
+        case $(declare -p "$var" 2>/dev/null) in "declare -x"*) continue ;; esac
         unset "$var"
     done
 }
@@ -175,7 +172,7 @@ loadout_add_precmd() {
 # vars) from user-writable space only -- never /etc. Search order:
 #   1. copy vendored with the loadout (config root, plus home-dir override)
 #   2. paths relative to the installed `wezterm` binary (dest-dir installs)
-#   3. the configured shared prefix (${LOADOUT_CFG_SHARED_PREFIX:-$HOME/.local})
+#   3. the shared prefix (${LOADOUT_CFG_SHARED_PREFIX:-$HOME/.local/share/loadout})
 # Echoes the first readable match; returns 1 with no output if none found.
 loadout_find_wezterm_shell_integration() {
     local _c _bin _real _bindir _prefix
@@ -208,7 +205,7 @@ loadout_find_wezterm_shell_integration() {
     fi
 
     # 3. configured shared prefix
-    _prefix="${LOADOUT_CFG_SHARED_PREFIX:-$HOME/.local}"
+    _prefix="${LOADOUT_CFG_SHARED_PREFIX:-$HOME/.local/share/loadout}"
     for _c in "${_subs[@]}"; do
         [[ -r "$_prefix/$_c" ]] && {
             echo "$_prefix/$_c"
@@ -696,14 +693,14 @@ std_paths() {
 
     IFS="${sep}"
     typeset origdirs
-    eval "origdirs=(\${$var})"
+    origdirs=(${val})
 
     IFS="${OIFS}"
 
-    typeset dir
+    # Declared outside the loop: zsh prints a variable that is typeset twice.
+    typeset dir md
     for dir in "${origdirs[@]}"; do
         path_${act} PATH "${dir}/bin"
-        typeset md
         for md in man share/man; do
             if [[ -d "${dir}/${md}" ]]; then
                 path_${act} MANPATH "${dir}/${md}"
@@ -851,8 +848,7 @@ array_slice() {
     '
     local start end array_length length
     if [[ $1 == *:* ]]; then
-        IFS=":"
-        read -r start end <<<"$1"
+        IFS=: read -r start end <<<"$1"
         shift
         array_length="$#"
         # defaults

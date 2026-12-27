@@ -9,6 +9,9 @@
 #      its option variables must be escaped so they expand per call, not to
 #      nothing at definition time, and arguments must pass through as "$@".
 #   3. The ERR trap's file branch ran `cd` inside a subshell -- dead code.
+#   8. Startup cleanup removes the loadout's own scratch variables only: the
+#      `_*` sweep took bash-preexec's and bash-completion's state with it.
+#   9. `cd -P` goes to the builtin, and EOF at the mkdir offer is a no.
 #
 # Sources the repo copy directly (BASH_CONFIG_DIR=$REPO/envs/bash); the
 # user layer comes from a temp HOME.
@@ -105,5 +108,46 @@ out=$(env -i HOME="$T" PATH=/usr/bin:/bin TERM=xterm-256color LANG="${LANG:-C.UT
     REPO="$REPO" BASH_CONFIG_ROOT_DIR=/nonexistent/retired \
     bash -c 'unset BASH_CONFIG_DIR; . "$REPO/envs/bash/bashrc"; printf "%s" "$BASH_CONFIG_DIR"')
 [ "$out" = "$T/.config/bash" ] || fail "retired BASH_CONFIG_ROOT_DIR influenced the config root: '$out'"
+
+# 8. Only loadout's own scratch variables go; preexec keeps firing.
+out=$(clean_bash bash -c '_mine=keep; __bp_x=keep; . "$BASH_CONFIG_DIR/bashrc"; printf "%s|%s|%s" "${_mine-}" "${__bp_x-}" "${_loadout_prefix-unset}"')
+[ "$out" = "keep|keep|unset" ] || fail "non-interactive cleanup touched the wrong variables: '$out'"
+out=$(interactive 'for v in __bp_install_string _comp_backup_glob _loadout_prefix _glibc _cfg_root_real; do declare -p $v >/dev/null 2>&1 && echo HAS=$v; done')
+for v in __bp_install_string _comp_backup_glob; do
+    printf '%s\n' "$out" | grep -q "^HAS=$v\$" || fail "startup unset $v: [$out]"
+done
+for v in _loadout_prefix _glibc _cfg_root_real; do
+    if printf '%s\n' "$out" | grep -q "^HAS=$v\$"; then fail "startup left $v behind: [$out]"; fi
+done
+# Real prompt cycles: bash-preexec installs itself at the first prompt.
+# shellcheck disable=SC2016  # typed into the interactive bash
+out=$(printf '%s\n' 'preexec_functions+=(mark); mark() { echo "PRE""EXEC-FIRED"; }' 'true' \
+    'trap -p DEBUG' 'echo "PC=${PROMPT_COMMAND[*]}"' 'exit' |
+    clean_bash timeout 60 script -qec "bash -i" /dev/null | tr -d '\r')
+printf '%s\n' "$out" | grep -q 'PREEXEC-FIRED' || fail "preexec never fired: [$out]"
+printf '%s\n' "$out" | grep -q '__bp_preexec_invoke_exec.*DEBUG' || fail "DEBUG trap removed: [$out]"
+if printf '%s\n' "$out" | grep -q '^PC=.*__bp_install'; then
+    fail "bash-preexec install string left in PROMPT_COMMAND: [$out]"
+fi
+echo "  PASS  startup cleanup keeps other tools' variables; preexec fires"
+
+# 9. cd: builtin options pass through; EOF does not create a directory.
+mkdir -p "$T/cdopt/real"
+ln -s real "$T/cdopt/link"
+out=$(interactive "cd '$T/cdopt' >/dev/null; cd -P link </dev/null >/dev/null; echo \"A=\$PWD\"; cd nodir/x </dev/null; echo \"rc=\$?\"")
+printf '%s\n' "$out" | grep -q "^A=$T/cdopt/real\$" || fail "cd -P did not reach the physical directory: [$out]"
+printf '%s\n' "$out" | grep -q '^rc=1$' || fail "cd at EOF did not fail: [$out]"
+[ ! -e "$T/cdopt/nodir" ] && [ ! -e "$T/cdopt/real/nodir" ] && [ ! -e "$T/cdopt/real/-P" ] ||
+    fail "cd created a directory: [$out]"
+echo "  PASS  cd -P passes through; EOF at the mkdir offer is a no"
+
+# 10. The system terminfo dirs are named: the bundled EL8 ncurses does not know
+# Debian's /lib/terminfo ("missing or unsuitable terminal: xterm-256color").
+out=$(interactive 'echo "TI=:$TERMINFO_DIRS:"')
+for d in /etc/terminfo /lib/terminfo /usr/share/terminfo; do
+    [ -d "$d" ] || continue
+    printf '%s\n' "$out" | grep -q "^TI=.*:$d:" || fail "TERMINFO_DIRS lacks $d: [$out]"
+done
+echo "  PASS  TERMINFO_DIRS ends with the system terminfo dirs"
 
 echo "env-bash-runtime: OK"

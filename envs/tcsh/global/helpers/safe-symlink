@@ -9,12 +9,39 @@
 
 [ $# -ge 1 ] || { echo "usage: lns TARGET [LINK_NAME]" >&2; exit 2; }
 
-if [ -n "$2" ]; then
-    dest=$2
-else
-    dest=$(basename -- "$1")
-fi
+# ln's options are skipped when picking operands, so `lns -s SRC DST` never
+# removes SRC. With -t, or more than two operands, nothing is removed.
+first='' second='' count=0 skip=0 opts=1 target_dir=0
+for arg in "$@"; do
+    if [ "$skip" = 1 ]; then
+        skip=0
+        continue
+    fi
+    if [ "$opts" = 1 ]; then
+        case $arg in
+            --) opts=0; continue ;;
+            --target-directory=*) target_dir=1; continue ;;
+            --target-directory | -t | -[!-]*t) target_dir=1; skip=1; continue ;;
+            --suffix | -S | -[!-]*S) skip=1; continue ;;
+            -?*) continue ;;
+        esac
+    fi
+    count=$((count + 1))
+    case $count in
+        1) first=$arg ;;
+        2) second=$arg ;;
+    esac
+done
 
-[ -L "$dest" ] && rm -f -- "$dest"
+if [ "$target_dir" = 0 ] && [ "$count" = 2 ]; then
+    [ -L "$second" ] && [ "$first" != "$second" ] && rm -f -- "$second"
+elif [ "$target_dir" = 0 ] && [ "$count" = 1 ]; then
+    dest=$(basename -- "$first")
+    # Not when the operand IS ./dest: that would remove the source itself.
+    # (`cd && pwd -P` rather than `-ef`, which is not POSIX.)
+    [ -L "$dest" ] &&
+        [ "$(CDPATH='' cd -- "$(dirname -- "$first")" 2>/dev/null && pwd -P)" != "$(pwd -P)" ] &&
+        rm -f -- "$dest"
+fi
 
 exec ln -s "$@"

@@ -101,6 +101,7 @@ Per-user (`$HOME`):
 | `~/.config/nvim/` | `envs/nvim/` |
 | `~/.config/helix/` | `envs/helix/` |
 | `~/.config/starship/starship.toml` | `envs/starship/starship.toml` + `envs/starship/config-schema.json` |
+| `~/.config/alacritty/alacritty.toml` | `envs/alacritty/alacritty.toml` (managed config for Alacritty and `alacritty-2d`) |
 | `~/.config/xfce4/terminal/terminalrc`, `~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-terminal.xml` | `envs/xfce4-terminal/` (seeded once; the terminal/user owns them) |
 | `~/.config/gtk-3.0/gtk.css` | `envs/xfce4-terminal/gtk.css` (marked VTE padding block merged; theme imports preserved) |
 | `~/.local/share/fonts/` | `payload/fonts/*.zip` (Nerd Font archives; a shared tree outside `$HOME` installs them once to `<prefix>/share/fonts` instead, with a generated `<prefix>/etc/fonts/loadout-fonts.conf`) |
@@ -158,7 +159,7 @@ are the one exception that follows the tree: a root of `$HOME` (or one inside
 it, e.g. the default `~/.local/share/loadout`) keeps them per-user in
 `~/.local/share/fonts`, while a root outside `$HOME` gets them once in
 `<prefix>/share/fonts` plus a generated `<prefix>/etc/fonts/loadout-fonts.conf`
--- a shared tree must not put ~2 GB into every user's home. A mixed selection
+-- a shared tree must not put ~0.9 GB into every user's home. A mixed selection
 -- one that names any non-`env`
 package -- writes its `env` config to `$HOME` even when `--dest-dir` was given.
 An **env-only** selection is the exception: with an explicit `--dest-dir D`,
@@ -293,8 +294,9 @@ from a retired or moved tree is replaced.
 `@shared` = all non-`env`, non-`optional` packages (binaries, libs,
 runtimes, fonts, data, python tools); `@shared-all` = the same with the
 `optional: true` packages folded back in (surfer, cicwave, rust)
--- the full shared tree in one name. `@envs` = the Bash and
-tcsh configuration, installed into each user's `$HOME` with
+-- the full shared tree in one name. `@envs` = the Bash,
+tcsh, Starship and Xfce Terminal configuration (the last also merges a padding
+block into `~/.config/gtk-3.0/gtk.css`), installed into each user's `$HOME` with
 `./loadout install @envs`. Install other config bundles by
 name, or use `@envs-all` when every shell and editor config is intentional.
 Tools and config bundles are fully decoupled (no cross-`recommends`), so
@@ -377,7 +379,7 @@ differently:
   fonts path is left alone (only a dangling link or one that resolves into the
   repository checkout is replaced). Pointing `~/.local/share/fonts` at a shared
   font directory is a supported way to share one font set between users, and
-  replacing it would silently duplicate ~2 GB into each home.
+  replacing it would silently duplicate ~0.9 GB into each home.
 
 Backups/snapshots can restore displaced user files when backups are enabled.
 
@@ -480,7 +482,7 @@ nothing. Migrate in this order:
 ```bash
 ./loadout snapshot restore loadout_backups/backup.1.tar.bz2
 ./loadout snapshot list                          # browse existing snapshots
-./loadout snapshot create my-baseline            # take a snapshot without installing
+./loadout snapshot create                        # take a snapshot without installing
 ```
 
 Numbered backups are created in `loadout_backups/backup.N/` before each
@@ -493,7 +495,7 @@ snapshots (large and reproducible).
 Backup and restore share one target table (`_env_snapshot_targets`): the
 loadout-managed shell/editor config and entrypoints (bash, tcsh, zsh, vim,
 nvim, tmux, st, helix, pip, starship, editorconfig, and every generic env file
-such as wezterm/btop). The user override layers are not in it, so a restore
+such as alacritty/wezterm/btop). The user override layers are not in it, so a restore
 never touches them. Restore removes only the targets the snapshot actually
 holds, then copies the snapshot back; it works on a sealed (read-only) managed
 tree. `snapshot create` on a HOME with nothing to back up says

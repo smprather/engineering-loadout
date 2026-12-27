@@ -39,7 +39,7 @@ fail() {
 _info=$("$repo_dir/loadout" info parity-plot 2>/dev/null || true)
 if printf '%s\n' "$_info" | grep -q '^status: *DISABLED'; then
     echo "parity-plot is disabled -- skipping its smoke (it comes back with the package)"
-    exit 0
+    exit 77
 fi
 
 echo "Installing parity-plot into: $dest_dir"
@@ -150,7 +150,7 @@ echo "Smoke: bundled designer"
 "${probe_env[@]}" parity-plot design --help >/dev/null || fail "designer command unavailable"
 if ! port=$("${probe_env[@]}" "$tool_python" -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()' 2>"$test_home/socket.log"); then
     echo "  SKIP: host policy forbids local socket binds; designer imports passed"
-    exit 0
+    exit 77
 fi
 "${probe_env[@]}" parity-plot design "$csv" --no-open-browser --port "$port" \
     > "$test_home/designer.log" 2>&1 &

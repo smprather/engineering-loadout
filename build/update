@@ -77,10 +77,15 @@ AUTOMATED = {
     },
     "nodejs": {
         "supports_tag": True,
-        "git_paths": ["payload/", ".strip-manifest", "packages.json"],
+        "git_paths": ["payload/", ".strip-manifest", ".content-manifest"],
     },
     "tmux-plugins": {
-        "git_paths": ["envs/tmux/vendor/plugins/"],
+        "git_paths": [
+            "envs/tmux/vendor/plugins/",
+            "envs/tmux/vendor/plugins.lock",
+            "payload/installed-sizes.json",
+            ".content-manifest",
+        ],
         "desc": "Vendored tmux plugins (envs/tmux/vendor/plugins/)",
     },
     "taplo-schemas": {
@@ -88,7 +93,12 @@ AUTOMATED = {
         "desc": "Offline JSON Schema catalog for taplo (payload/<platform>/runtime/taplo-schemas.tar.xz)",
     },
     "env-nvim": {
-        "git_paths": ["envs/nvim/vendor/plugins/", ".strip-manifest"],
+        "git_paths": [
+            "envs/nvim/vendor/plugins/",
+            "payload/installed-sizes.json",
+            ".strip-manifest",
+            ".content-manifest",
+        ],
         "desc": "Neovim offline plugin stash -- bare git mirrors (build/build-nvim-plugin-stash)",
     },
     "python-loaded": {
@@ -107,6 +117,7 @@ AUTOMATED = {
 
 # Build-script: requires EL8 build machine.  script lives in BUILD/.
 BUILD_SCRIPTS = {
+    "alacritty-2d": {"script": "build-alacritty-2d.sh", "runtime": "alacritty-2d.tar.xz"},
     "bitwuzla": {"script": "build-bitwuzla.sh"},
     "fish": {"script": "build-fish.sh", "runtime": "fish.tar.xz"},
     "gnuplot": {"script": "build-gnuplot.sh", "runtime": "gnuplot.tar.xz"},
@@ -727,7 +738,8 @@ def _run_tmux_plugins(dry_run=False):
     pins = _load_tmux_lock()
     os.makedirs(plugin_dir, exist_ok=True)
     ok = True
-    new_pins = {}
+    # A plugin that fails keeps its old pin (and its vendored directory).
+    new_pins = {p: pins[p] for p in plugins if p in pins}
     for plugin in plugins:
         name = os.path.basename(plugin)
         dest = os.path.join(plugin_dir, name)
@@ -737,22 +749,29 @@ def _run_tmux_plugins(dry_run=False):
         if dry_run:
             print(f"$ git clone {url} {dest}" + (f" && git checkout {pin}" if pin else ""))
             continue
-        shutil.rmtree(dest, ignore_errors=True)
-        # Full clone (not --depth 1) so a pinned commit can be checked out.
-        rc = subprocess.call(["git", "clone", url, dest])
-        if rc != 0:
-            print(f"ERROR: git clone failed for {plugin}")
-            ok = False
-            continue
-        if pin:
-            rc = subprocess.call(["git", "-C", dest, "checkout", "--quiet", pin])
+        # Clone and check out beside the vendored copy; swap only on success.
+        staging = tempfile.mkdtemp(prefix=".plugin-", dir=os.path.dirname(plugin_dir))
+        try:
+            clone = os.path.join(staging, name)
+            # Full clone (not --depth 1) so a pinned commit can be checked out.
+            rc = subprocess.call(["git", "clone", url, clone])
             if rc != 0:
-                print(f"ERROR: pinned commit {pin} not found for {plugin}")
+                print(f"ERROR: git clone failed for {plugin}")
                 ok = False
                 continue
-        commit = subprocess.check_output(["git", "-C", dest, "rev-parse", "HEAD"], text=True).strip()
-        new_pins[plugin] = commit
-        shutil.rmtree(os.path.join(dest, ".git"), ignore_errors=True)
+            if pin:
+                rc = subprocess.call(["git", "-C", clone, "checkout", "--quiet", pin])
+                if rc != 0:
+                    print(f"ERROR: pinned commit {pin} not found for {plugin}")
+                    ok = False
+                    continue
+            commit = subprocess.check_output(["git", "-C", clone, "rev-parse", "HEAD"], text=True).strip()
+            shutil.rmtree(os.path.join(clone, ".git"), ignore_errors=True)
+            shutil.rmtree(dest, ignore_errors=True)
+            os.rename(clone, dest)
+            new_pins[plugin] = commit
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
 
     # Write/refresh the lockfile so the exact commits are pinned + reviewable.
     if not dry_run and new_pins:
@@ -1368,6 +1387,10 @@ def _run_rolling(name, dry_run=False, force=False):
                 print(f"  - {problem}")
             print("       Nothing was copied into the payload.")
             return False
+        # The source archive first and the version stamp last: a run that fails
+        # in between must not look complete to the next one.
+        if source_archive and not _write_source_archive(name, clone, source_archive):
+            return False
         for wheel in built:
             dist = wheel.split("-")[0]  # normalized dist name, e.g. liberty_tools
             removed = [
@@ -1382,11 +1405,13 @@ def _run_rolling(name, dry_run=False, force=False):
 
         _set_pkg_version(name, version)
         print(f"  packages.json version -> {version}")
-        if source_archive and not _write_source_archive(name, clone, source_archive):
-            return False
+        # Stamped before the manifests because they hash packages.json; taken back
+        # if they fail, so the retry rebuilds instead of reporting "unchanged".
         rc = _run_payload_manifests(dry_run=False)
         if rc != 0:
             print(f"WARNING: payload manifest chain exited rc={rc}")
+            if current:
+                _set_pkg_version(name, current)
             return False
         return True
     finally:
@@ -1595,9 +1620,14 @@ def _git_paths_for(name):
         return AUTOMATED[name].get("git_paths", [])
     if name in ROLLING_GIT:
         wheels = _platform_wheels_dir()
-        paths = ["payload/packages.json"]
+        paths = ["payload/packages.json", "payload/installed-sizes.json", ".content-manifest"]
         if wheels:
             paths.append(os.path.relpath(wheels, REPO))
+        archive = _source_archive_path(name)
+        if archive:
+            # Whole or chunked: whichever of the two forms is on disk now.
+            for found in [archive, *sorted(glob.glob(glob.escape(archive) + ".part-*"))]:
+                paths.append(os.path.relpath(found, REPO))
         return paths
     return []
 

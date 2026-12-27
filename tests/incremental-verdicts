@@ -12,13 +12,18 @@ Everything runs against tiny fixtures with XDG_CACHE_HOME pointed at a temp
 dir, so the test itself stays seconds-fast and touches no real payload.
 """
 
+import bz2
+import gzip
+import io
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import types
+import zipfile
 
 _d = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(_d)
@@ -133,6 +138,38 @@ def test_scan_scanner_fingerprint():
     assert fp_a != fp_c, "fast-mode change must invalidate every verdict"
 
 
+def _scan_repo(root):
+    """A copy of the scanner with the real engine and a one-rule ruleset, so the
+    flow under test does not depend on (or pay for) the vendored rules."""
+    os.makedirs(os.path.join(root, "build", "yara"))
+    os.makedirs(os.path.join(root, "payload", "x.x86_64.glibc2p28"))
+    shutil.copy(os.path.join(REPO, "build", "scan-for-malware"), os.path.join(root, "build"))
+    shutil.copy(SCAN._YARA_BIN_BZ2, os.path.join(root, "build", "yara"))
+    with open(os.path.join(root, "build", "yara", os.path.basename(SCAN._RULES_BZ2)), "wb") as fh:
+        fh.write(bz2.compress(b'rule t { strings: $a = "NOSUCHSTRING" condition: $a }\n'))
+    os.symlink(os.path.join(REPO, "installer_vendor"), os.path.join(root, "installer_vendor"))
+    return os.path.join(root, "build", "scan-for-malware")
+
+
+def test_vendored_engine_loads_vendored_rules():
+    """The engine must COMPILE the shipped ruleset; if it cannot, the YARA layer
+    scans nothing at all."""
+    with tempfile.TemporaryDirectory(prefix="incr-rules-") as tmp:
+        yara_bin = os.path.join(tmp, "yara")
+        rules = os.path.join(tmp, "rules.yar")
+        for src, dest in ((SCAN._YARA_BIN_BZ2, yara_bin), (SCAN._RULES_BZ2, rules)):
+            with bz2.open(src, "rb") as fh, open(dest, "wb") as out:
+                shutil.copyfileobj(fh, out)
+        os.chmod(yara_bin, 0o755)
+        scan_list = os.path.join(tmp, "list.txt")
+        with open(scan_list, "w") as fh:
+            fh.write(rules + ".probe\n")
+        with open(rules + ".probe", "w") as fh:
+            fh.write("probe\n")
+        _hits, error = SCAN._run_yara(yara_bin, rules, scan_list)
+        assert error is None, f"{error} -- rebuild build/yara/yara.bz2 (the hash module needs crypto)"
+
+
 def test_scan_end_to_end_incremental():
     """The real --path flow: cold scan records verdicts, warm run is
     all-cached, a touched artifact re-scans exactly it, and each run appends
@@ -143,7 +180,7 @@ def test_scan_end_to_end_incremental():
         os.makedirs(fixture)
         _fixture_files(fixture)
         env = dict(os.environ, XDG_CACHE_HOME=cache)
-        scan = [sys.executable, os.path.join(REPO, "build", "scan-for-malware"), "--path", fixture, "--no-clamav"]
+        scan = [sys.executable, _scan_repo(os.path.join(tmp, "repo")), "--path", fixture, "--no-clamav"]
 
         r1 = subprocess.run(scan, capture_output=True, text=True, env=env, timeout=120)
         assert r1.returncode == 0, r1.stdout[-2000:]
@@ -290,9 +327,16 @@ def test_engine_crash_is_error_not_clean():
         assert hits == [], hits
         assert error and "rc=2" in error, error
 
-        ok_yara = _write_fake_engine(tmp, "yara-ok", 'echo "RULE  /tmp/x"\nexit 1\n')
+        ok_yara = _write_fake_engine(tmp, "yara-ok", 'echo "RULE  /tmp/x"\nexit 0\n')
         hits, error = SCAN._run_yara(ok_yara, rules, scan_list)
         assert error is None and hits == ["RULE  /tmp/x"], (hits, error)
+
+        # Real yara exits 1 on a bad ruleset, and 0 when it could not read a
+        # file: neither is a clean verdict.
+        failed = _write_fake_engine(tmp, "yara-1", 'echo "error: syntax error" >&2\nexit 1\n')
+        assert SCAN._run_yara(failed, rules, scan_list)[1], "rc=1 is a failure"
+        unread = _write_fake_engine(tmp, "yara-un", 'echo "error scanning /x: could not open file" >&2\nexit 0\n')
+        assert SCAN._run_yara(unread, rules, scan_list)[1], "an unscanned file is a failure"
 
         dead_clam = _write_fake_engine(tmp, "clamscan", 'echo "clam died" >&2\nexit 2\n')
         infected, errored, err = SCAN._sharded_clamscan(dead_clam, [os.path.join(tmp, "a.txt")])
@@ -363,7 +407,75 @@ def test_cached_clean_rehashes_digest():
             assert SCAN._cached_clean(store, logical, parts) is False, f"{logical} without digest must miss"
 
 
+def _collect(root, out):
+    os.makedirs(out)
+    return SCAN._collect_payloads(None, out, roots=[(root, "staged")])
+
+
+def _contains(paths, needle):
+    return any(needle in open(p, "rb").read() for p in paths)
+
+
+def test_scan_unpack_failures_are_errors():
+    """A payload that cannot be unpacked or rejoined is not a clean one."""
+    with tempfile.TemporaryDirectory(prefix="incr-unpack-") as tmp:
+        root = os.path.join(tmp, "in")
+        os.makedirs(root)
+        for name in ("bad.xz", "bad.tar.xz", "bad.whl"):
+            with open(os.path.join(root, name), "w") as fh:
+                fh.write("not an archive\n")
+        os.makedirs(os.path.join(root, "gone.xz.part-000"))  # unreadable part
+        _paths, errors, _timings, members = _collect(root, os.path.join(tmp, "out"))
+        for name in ("bad.xz", "bad.tar.xz", "bad.whl", "gone.xz"):
+            assert any(name in e for e in errors), f"{name} not reported: {errors}"
+        assert not members, f"a failed artifact earned a verdict: {members}"
+
+
+def test_scan_unpacks_nested_archives():
+    """zip/gzip inside tar.xz is opened; depth and size limits fail loudly."""
+    with tempfile.TemporaryDirectory(prefix="incr-nested-") as tmp:
+        root = os.path.join(tmp, "in")
+        os.makedirs(root)
+        inner = io.BytesIO()
+        with zipfile.ZipFile(inner, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("deep.gz", gzip.compress(b"NEEDLE" * 100))
+        with tarfile.open(os.path.join(root, "a.tar.xz"), "w:xz") as tf:
+            # Extension-less on purpose: nesting is detected by magic.
+            info = tarfile.TarInfo("../lib/inner")
+            info.size = len(inner.getvalue())
+            tf.addfile(info, io.BytesIO(inner.getvalue()))
+        paths, errors, _timings, members = _collect(root, os.path.join(tmp, "out"))
+        assert not errors, errors
+        assert _contains(paths, b"NEEDLE" * 100), "nested content never reached the scan list"
+        assert all(os.path.realpath(p).startswith(os.path.join(tmp, "out")) for p in paths), paths
+        assert list(members.values()) == [len(paths)]
+
+        for limit, value in (("_MAX_DEPTH", 1), ("_MAX_UNPACKED_BYTES", 64), ("_MAX_UNPACKED_FILES", 1)):
+            saved = SCAN._collect_payloads.__globals__[limit]
+            SCAN._collect_payloads.__globals__[limit] = value
+            try:
+                _p, errors, _t, members = _collect(root, os.path.join(tmp, "out-" + limit))
+            finally:
+                SCAN._collect_payloads.__globals__[limit] = saved
+            assert errors and not members, f"{limit}: {errors} {members}"
+
+
+def test_smoke_cache_covers_probe_inputs():
+    """The release's whole-smoke cache must miss on anything the per-probe
+    cache would miss on."""
+    release = _load_module("release_test", os.path.join(REPO, "build", "release"))
+    src = open(os.path.join(REPO, "tests", "prebuilt-binaries"), encoding="utf-8").read()
+    read = {f"{a}/{b}" for a, b in re.findall(r'"(build|envs)", "([^"]+)"', src)} | {"installer_vendor"}
+    read = {r for r in read if os.path.exists(os.path.join(REPO, r))}
+    missing = [r for r in sorted(read) if not any(r == i or r.startswith(i + "/") for i in release.SMOKE_INPUTS)]
+    assert not missing, f"the smoke reads these but SMOKE_INPUTS omits them: {missing}"
+
+
 def main():
+    check("outer smoke cache covers the probe inputs", test_smoke_cache_covers_probe_inputs)
+    check("vendored engine loads vendored rules", test_vendored_engine_loads_vendored_rules)
+    check("unpack and rejoin failures are errors", test_scan_unpack_failures_are_errors)
+    check("nested archives are unpacked, within limits", test_scan_unpacks_nested_archives)
     check("cached-clean rehashes the stored digest", test_cached_clean_rehashes_digest)
     check("--deps-key hash covers script and key", test_deps_key_hash_covers_script_and_key)
     check("engine crash is an error, not CLEAN", test_engine_crash_is_error_not_clean)

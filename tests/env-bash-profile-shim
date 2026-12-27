@@ -19,6 +19,7 @@ import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHIM = os.path.join(REPO, "envs", "bash", "profile")
+REAL_BASHRC = os.path.join(REPO, "envs", "bash", "bashrc")
 
 failures = 0
 
@@ -87,7 +88,8 @@ def main():
 
         # Negative control: sourcing the bash-only bashrc under dash must fail.
         # If this ever passes, the shim is unnecessary and the test needs rewriting.
-        r = run("dash", f'. "{bashrc}"; echo SURVIVED', tmp)
+        # The SHIPPED bashrc, not this test's stub (plain sh, which dash accepts).
+        r = run("dash", f'. "{REAL_BASHRC}"; echo SURVIVED', tmp)
         check(
             "dash: bashrc direct source still fails (why the shim exists)",
             r.returncode != 0 or "SURVIVED" not in r.stdout,

@@ -607,6 +607,13 @@ TOOLS = [
         strategy_flag(["-version"], r"xclip version ([0-9]+\.[0-9]+)"),
     ),
     (
+        "alacritty-2d",
+        "alacritty-2d",
+        "https://github.com/smprather/alacritty-2d",
+        # alacritty-2d --version -> "alacritty 2026.12.2 (1f73e16)"
+        strategy_flag(["--version"], r"alacritty ([0-9]+\.[0-9]+\.[0-9]+)"),
+    ),
+    (
         "xfce4-terminal",
         "xfce4-terminal",
         "https://docs.xfce.org/apps/xfce4-terminal/start",
@@ -864,8 +871,10 @@ def fmt_text(results):
 @click.option(
     "--bin-dir",
     "bin_dir",
-    default=lambda: os.path.expanduser("~/.local/bin"),
-    show_default="~/.local/bin",
+    default=lambda: os.path.join(
+        os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "loadout", "bin"
+    ),
+    show_default="${XDG_DATA_HOME:-~/.local/share}/loadout/bin",
     metavar="DIR",
     help="Directory containing installed binaries.",
 )

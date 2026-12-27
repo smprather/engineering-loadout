@@ -168,6 +168,8 @@ case "$0" in
     /*) script=$0 ;;
     *) script=$(command -v "$0") || exit 127 ;;
 esac
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+[ -L "$script" ] && script=$(readlink -f -- "$script")
 prefix=$(CDPATH= cd -- "$(dirname -- "$script")/.." && pwd) || exit 1
 py="$prefix/bin/python3.15"
 if [ ! -x "$py" ]; then

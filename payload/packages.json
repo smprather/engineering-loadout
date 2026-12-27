@@ -834,6 +834,9 @@
       "bins": [
         "ncdu"
       ],
+      "libs": [
+        "libncursesw.so.6"
+      ],
       "version": "2.9.2",
       "version_url": "https://code.blicky.net/yorhel/ncdu/tags",
       "version_pattern": "[\">/]v?([0-9]+\\.[0-9]+\\.[0-9]+)[\"</ ]",
@@ -2471,6 +2474,31 @@
       ],
       "description": "MATE Terminal — GTK3 tabbed VTE terminal (shanghai bundle from EL8 EPEL; GSettings keyfile backend, no dconf-service needed)"
     },
+    "alacritty-2d": {
+      "kind": "bin",
+      "bins": [
+        "alacritty-2d",
+        "alacritty-2d.bin"
+      ],
+      "archive": "payload/PLATFORM/runtime/alacritty-2d.tar.xz",
+      "sentinel": "share/licenses/alacritty-2d/VTE-COPYING.LGPL3",
+      "install_to": "~/.local",
+      "version": "2026.12.2",
+      "version_url": "https://github.com/smprather/alacritty-2d/releases",
+      "platforms": [
+        "linux"
+      ],
+      "tags": [
+        "terminal",
+        "gui",
+        "x11"
+      ],
+      "optional": true,
+      "depends": [
+        "gui_libs"
+      ],
+      "description": "Alacritty fork that draws on the CPU for X11 without a GPU (NoMachine, VNC). Opt-in: install with ./loadout install alacritty-2d"
+    },
     "xfce4-terminal": {
       "kind": "bin",
       "bins": [
@@ -2530,6 +2558,7 @@
         "zsh"
       ],
       "libs": [
+        "libncursesw.so.6",
         "libpcre.so.1"
       ],
       "version": "5.9",
@@ -3427,6 +3456,19 @@
       ],
       "description": "WezTerm config (Lua)"
     },
+    "env-alacritty": {
+      "kind": "env",
+      "source": "envs/alacritty/alacritty.toml",
+      "install_to": "~/.config/alacritty/alacritty.toml",
+      "platforms": [
+        "linux"
+      ],
+      "tags": [
+        "env",
+        "terminal"
+      ],
+      "description": "Alacritty config (TOML)"
+    },
     "env-xfce4-terminal": {
       "kind": "env",
       "source": "envs/xfce4-terminal/",
@@ -3738,7 +3780,7 @@
         "espresso",
         "spice-subckt-rc-reduce"
       ],
-      "description": "Scientific computing (octave is opt-in)"
+      "description": "Scientific computing (includes octave)"
     },
     "@eda": {
       "kind": "group",
@@ -3775,6 +3817,7 @@
         "st",
         "mate-terminal",
         "xfce4-terminal",
+        "alacritty-2d",
         "xephyr",
         "firefox"
       ],

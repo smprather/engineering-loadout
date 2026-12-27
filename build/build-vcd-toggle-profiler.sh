@@ -98,7 +98,10 @@ cat >"$stage/bin/vcd-toggle-profiler" <<'EOF'
 #!/bin/sh
 set -eu
 
-_bin_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=$0
+[ -L "$_self" ] && _self=$(readlink -f -- "$_self")
+_bin_dir=$(CDPATH= cd -- "$(dirname -- "$_self")" && pwd -P)
 _prefix=$(CDPATH= cd -- "$_bin_dir/.." && pwd -P)
 _real="$_prefix/lib/vcd-toggle-profiler/vcd-toggle-profiler.bin"
 _js="$_prefix/share/vcd-toggle-profiler/uplot/uPlot.iife.js"

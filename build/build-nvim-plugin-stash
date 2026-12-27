@@ -208,15 +208,12 @@ def main(argv):
             #     which is precisely how nvim froze at startup when a catalog plugin was
             #     enabled. (init.lua also sets git.filter=false, belt and braces.)
             git("clone", "--quiet", "--mirror", url, dest)
-            if not pinned:
-                git("gc", "--quiet", "--prune=all", cwd=dest, check=False)
-                continue
 
             # The pin MUST exist in the mirror. A single-branch clone of the default
             # branch usually contains it; when the pin predates a branch rewrite (or
             # lives on another branch), widen to a full mirror rather than shipping a
             # stash that cannot produce its own lockfile commit.
-            if git("cat-file", "-e", pinned + "^{commit}", cwd=dest, check=False).returncode != 0:
+            if pinned and git("cat-file", "-e", pinned + "^{commit}", cwd=dest, check=False).returncode != 0:
                 print("    pin not on the default branch; re-mirroring all refs")
                 shutil.rmtree(dest)
                 git("clone", "--quiet", "--bare", url, dest)
@@ -225,15 +222,17 @@ def main(argv):
                     eprint("  The lockfile pins a commit upstream no longer has. Refresh the lock.")
                     return 1
 
-            # Scan the exact tree users will check out.
+            # Scan the exact tree users will check out: the pin, or for a catalog
+            # plugin the default branch.
+            ref = pinned or "HEAD"
             wt = os.path.join(worktree, name)
-            git("--git-dir", dest, "worktree", "add", "--quiet", "--detach", wt, pinned, check=False)
+            git("--git-dir", dest, "worktree", "add", "--quiet", "--detach", wt, ref, check=False)
             if not os.path.isdir(wt):
                 # `git worktree add` from a bare repo needs a non-bare-ish setup on some
                 # git versions; fall back to an archive extract of the pinned tree.
                 os.makedirs(wt, exist_ok=True)
                 tar = subprocess.run(
-                    ["git", "--git-dir", dest, "archive", pinned],
+                    ["git", "--git-dir", dest, "archive", ref],
                     capture_output=True,
                     check=True,
                 )
@@ -245,7 +244,7 @@ def main(argv):
             git("--git-dir", dest, "worktree", "prune", check=False)
             shutil.rmtree(wt, ignore_errors=True)
 
-            git("gc", "--quiet", "--aggressive", "--prune=all", cwd=dest, check=False)
+            git("gc", "--quiet", *(["--aggressive"] if pinned else []), "--prune=all", cwd=dest, check=False)
 
         if all_findings:
             print("\nContent heuristics fired (REVIEW -- these also fire on legitimate code):")

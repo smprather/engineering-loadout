@@ -35,24 +35,27 @@
 #                     Composable: `--deps payload+loader`. Undeclared tests
 #                     keep the conservative `all` key -- a group that names
 #                     too little is a stale green, so opt in per test.
-#   (default) all     one sidecar over payload+envs+installer+tests, computed
+#   (default) all     one key over payload+envs+installer+tests, computed
 #                     ONCE per run; used by sync gates that must see any drift.
 #
 # Fingerprints are mtime+size (fast); a touched-but-identical file costs one
-# needless re-run, never a false green. Failed and skipped tests have no
-# cache entry and always re-run. Cache lives in
+# needless re-run, never a false green. Every test stores the fingerprint it
+# passed against in its OWN entry, taken before the test ran: a run that does
+# not execute a test (--fast, --container-only) can never refresh that test's
+# verdict, and an edit made mid-run is never recorded as verified.
+# Failed and skipped tests have no cache entry and always re-run. Cache lives in
 # ${XDG_CACHE_HOME:-~/.cache}/engineering-loadout/test-cache-v1. --no-cache
 # IGNORES the stored verdicts (every test really runs, no CACHED PASS) but
 # still RECORDS the fresh ones, so the run after it is warm: a deep
 # `--no-cache --container` is the way to re-verify everything and leave the
 # cache correct. Deleting the cache dir forces a cold run with nothing
-# recorded. Sidecars record absolute paths, so a
+# recorded. Entries record absolute paths, so a
 # second checkout of the same commit (git worktree) starts cold once and then
 # keeps its own verdicts.
 #
 # Do NOT pipe this run through an early-closing consumer (`| head`): the
-# closed stdout kills the suite mid-flight before the verdict sidecars and
-# the test:total row are written, and the next run re-does the killed work.
+# closed stdout kills the suite mid-flight before the
+# test:total row is written, and the next run re-does the killed work.
 # Every COMPLETED test still records its own verdict and ci-runtimes row, so
 # nothing verified is lost. Use a file redirect or a consumer that reads to
 # EOF (grep, tail).
@@ -173,21 +176,12 @@ done
 FAILURES=0
 SKIPPED=0
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/engineering-loadout/test-cache-v1"
-CACHE_SIDECAR="$CACHE_DIR/fingerprint.json"
-# Container tests get their own sidecar. A plain (non---container) run must not
-# bless the tree for them: it writes CACHE_SIDECAR, and sharing that sidecar
-# let a later --container run CACHED-PASS the container smoke on a stale .pass
-# from a previous container run (observed 2026-09-23: Tier 2's sidecar rewrite
-# made the Tier 3 smoke skip against a payload it had never seen). Only
-# --container runs write CACHE_SIDECAR_CONTAINER -- and the other direction
-# holds too: a --container-only run writes ONLY this sidecar (see
-# write_cache_sidecars), because it never verified the Tier 1/2 tree.
-CACHE_SIDECAR_CONTAINER="$CACHE_DIR/fingerprint-container.json"
 FP_SCRIPT="$REPO_DIR/build/fingerprint.py"
-# The manifest tooling is part of the cache key even though it lives outside
-# payload/envs: the shipped-set regression test exercises both scripts, and a
-# script edit must not leave a cached PASS standing on the old behavior.
-FP_ROOTS=("$REPO_DIR/payload" "$REPO_DIR/loadout" "$REPO_DIR/loadout_main.py" "$REPO_DIR/envs" "$REPO_DIR/tests" \
+# The `all` key (a test with no --deps). The manifest tooling is part of it even
+# though it lives outside payload/envs: the shipped-set regression test
+# exercises both scripts.
+FP_ROOTS=("$REPO_DIR/payload" "$REPO_DIR/loadout" "$REPO_DIR/loadout_main.py" "$REPO_DIR/installer_vendor" \
+    "$REPO_DIR/.content-manifest" "$REPO_DIR/envs" "$REPO_DIR/tests" "$FP_SCRIPT" \
     "$REPO_DIR/build/gen-content-manifest" "$REPO_DIR/build/verify-manifest-export")
 # Container tests additionally depend on the smoke harness baked into their
 # image. Without it in the key, editing the entrypoint leaves a stale .pass
@@ -253,9 +247,9 @@ _log_runtime() {  # suite test seconds status detail
 #          how a record is attributed to one test while installer tests
 #          overlap (see T2_JOBS).
 #
-# The `all` sidecar is written ONCE at the end of a run (not per test): writing
-# it mid-run would make remaining tests cache against a state the run itself
-# is still verifying. `auto` sidecars are written per test, after it passes.
+# Every verdict is stored per test, after it passes, with the inputs as they
+# were BEFORE it ran. Never share a "last seen" record between tests: a run that
+# executes only some of them would refresh it for all of them.
 #
 # READING and WRITING the cache are two separate switches, on purpose.
 # CACHE_ACTIVE is the READ flag: --no-cache turns it off, so no test may
@@ -306,7 +300,36 @@ rm -rf "$DEP_DIR"
 # fingerprint tool, the installer, and the registry. Kept in the dep list so
 # editing any of them invalidates every auto cache (a bug in the harness or
 # fingerprint must not be masked by a stale green).
-AUTO_BASE_DEPS=(tests/run-all build/fingerprint.py loadout loadout_main.py payload/packages.json)
+# installer_vendor is imported by every install. .content-manifest is NOT here:
+# it changes with every manifested file, which would re-run every install on any
+# payload rebuild. Each test instead keys on the manifest LINES for the files it
+# captured (manifest_slice).
+AUTO_BASE_DEPS=(tests/run-all build/fingerprint.py loadout loadout_main.py installer_vendor payload/packages.json)
+
+# Repo files an `auto` test reads itself, so the installer never records them.
+declare -A AUTO_EXTRA=(
+    [install-env-tmux-nvim-layers]="build/update"
+    [install-watchglass]="build/farm-versions"
+)
+
+manifest_slice() {  # deps file -> digest of the manifest lines covering those paths
+    awk 'NR == FNR { dep[$0] = 1; next }
+         match($0, /^sha256 +[0-9a-f]+ +/) {
+             p = substr($0, RLENGTH + 1)
+             while (1) {
+                 if (p in dep) { print; break }
+                 if (!sub(/\/[^\/]*$/, "", p)) break
+             }
+         }' "$1" .content-manifest 2>/dev/null | sha256sum
+}
+
+deps_changed_since() {  # stamp deps-file -> 0 when a dependency was written later
+    local hit
+    hit=$(xargs -d '\n' -r -a "$2" sh -c \
+        'find "$@" .content-manifest -name __pycache__ -prune -o -type f -newer "$0" -print 2>/dev/null' "$1" \
+        | head -n 1) || true
+    [ -n "$hit" ]
+}
 
 # --- dependency groups ------------------------------------------------------
 # `run_test NAME --deps <group>[+<group>...] ...` keys that test's PASS on the
@@ -316,7 +339,7 @@ AUTO_BASE_DEPS=(tests/run-all build/fingerprint.py loadout loadout_main.py paylo
 # too little is a stale green. Add a test to a group only after reading what
 # it actually opens -- build/, assurance/ and docs/ count too.
 #
-# Each GROUP gets its OWN sidecar and is verified once per run, so a spec is
+# Each GROUP is fingerprinted once per run, so a spec is
 # just a combination: `payload+loader` costs nothing extra over `payload`.
 declare -A DEP_GROUP=(
     [envs]="envs"
@@ -331,6 +354,10 @@ declare -A DEP_GROUP=(
     # against (under payload/), and the treesitter parser-locks it counts.
     # Keying on records alone left all three stale-green.
     [assurance]="assurance/records payload assurance/treesitter-parser-locks.json"
+    [manifest]=".content-manifest"
+    [registry]="payload/packages.json"
+    [vendor]="envs/nvim/vendor envs/tmux/vendor"
+    [vulnbaseline]="assurance/vuln-baseline.json"
     [timings]="assurance/release-timings.tsv"
     [tests]="tests"
     [hooks]="hooks"
@@ -339,39 +366,34 @@ declare -A DEP_GROUP=(
     [locks]="payload assurance/treesitter-parser-locks.json"
     [readme]="README.md payload/packages.json"
     [stfonts]="payload/fonts envs/st"
-    [docs]="docs README.md AGENTS.md .github loadout_main.py payload/packages.json envs build tools tests loadout"
-    [export]=".content-manifest .git/HEAD .git/refs"
+    # *.md is expanded here so that a new root document changes the key.
+    [docs]="docs $(echo *.md) .github hooks loadout_main.py payload/packages.json envs build tools tests loadout"
+    # HEAD's commit id is added by compute_fp (.git is a file in a worktree).
+    [export]=".content-manifest .gitignore"
     [harness]="tests/run-all build/fingerprint.py"
     [smoke]="build/scan-for-malware tests/prebuilt-binaries"
 )
 
-group_sidecar() { printf '%s/group-%s.json' "$CACHE_DIR" "$1"; }
-
-group_roots() {  # group name -> its roots, one per line
-    local _saved_ifs=$IFS
+group_roots() {  # group name (or `all` / `container`) -> its roots, one per line
     local -a roots=()
-    IFS=' '
-    # shellcheck disable=SC2206  # deliberate split of the group's root list
-    roots=(${DEP_GROUP[$1]})
-    IFS=$_saved_ifs
+    case "$1" in
+        all) roots=("${FP_ROOTS[@]}") ;;
+        container) roots=("${FP_ROOTS_CONTAINER[@]}") ;;
+        *) read -r -a roots <<<"${DEP_GROUP[$1]}" ;;
+    esac
     printf '%s\n' "${roots[@]}"
 }
 
-sidecar_matches() {  # sidecar roots...
-    local sidecar=$1
-    shift
-    [ -f "$sidecar" ] || return 1
-    "$PY" "$FP_SCRIPT" --fast --check "$sidecar" --roots "$@" >/dev/null 2>&1
+compute_fp() {  # group name -> digest of its current state; fails if unknown
+    local -a roots=()
+    local state head=""
+    mapfile -t roots < <(group_roots "$1")
+    if [ "$1" = export ]; then
+        head=$(git rev-parse HEAD 2>/dev/null) || return 1
+    fi
+    state=$("$PY" "$FP_SCRIPT" --fast --exclude __pycache__ --roots "${roots[@]}" 2>/dev/null) || return 1
+    printf '%s\n%s\n' "$head" "$state" | sha256sum | cut -d' ' -f1
 }
-
-write_sidecar() {  # sidecar roots...
-    local sidecar=$1
-    shift
-    "$PY" "$FP_SCRIPT" --fast --write "$sidecar" --roots "$@" >/dev/null 2>&1 || true
-}
-
-declare -A GROUP_OK=()
-GROUP_NAMES_USED=" harness"
 
 split_spec() {  # spec -> one group name per line
     local spec=$1
@@ -386,56 +408,6 @@ split_spec() {  # spec -> one group name per line
     done
 }
 
-group_one_unchanged() {  # group name -> 0 when unchanged
-    local g=$1
-    if [ -n "${GROUP_OK[$g]:-}" ]; then
-        [ "${GROUP_OK[$g]}" = 1 ]
-        return
-    fi
-    # A precomputed verdict (parallel mode) wins: the parent verified each
-    # group once, and a subshell re-walking the payload would defeat that.
-    if [ -n "${GROUP_STATE:-}" ]; then
-        case " $GROUP_STATE " in
-            *" $g=1 "*) return 0 ;;
-            *" $g=0 "*) return 1 ;;
-        esac
-    fi
-    local ok=0
-    local -a roots=()
-    mapfile -t roots < <(group_roots "$g")
-    if [ "${#roots[@]}" -gt 0 ] && sidecar_matches "$(group_sidecar "$g")" "${roots[@]}"; then
-        ok=1
-    fi
-    GROUP_OK[$g]=$ok
-    [ "$ok" -eq 1 ]
-}
-
-group_unchanged() {  # spec -> 0 when every constituent group is unchanged
-    local g
-    # The harness itself (this script, the fingerprint tool) is an input to
-    # every grouped test: a change there must invalidate the cached verdicts.
-    group_one_unchanged harness || return 1
-    while IFS= read -r g; do
-        group_one_unchanged "$g" || return 1
-    done < <(split_spec "$1")
-    return 0
-}
-
-groups_used() {  # spec -> remember each group so its sidecar is written
-    local g
-    while IFS= read -r g; do
-        # `container` is not a dependency group: its verdicts come from
-        # CACHE_SIDECAR_CONTAINER, and DEP_GROUP has no entry for it (which
-        # used to print `DEP_GROUP[container]: unbound variable` from
-        # write_cache_sidecars after every --container run).
-        [ "$g" = "container" ] && continue
-        case " $GROUP_NAMES_USED " in
-            *" $g "*) ;;
-            *) GROUP_NAMES_USED="$GROUP_NAMES_USED $g" ;;
-        esac
-    done < <(split_spec "$1")
-}
-
 test_script_hash() {  # file... -> combined sha256 (the file's own hash when one)
     if [ "$#" -eq 1 ]; then
         sha256sum "$1" | cut -d' ' -f1
@@ -444,54 +416,47 @@ test_script_hash() {  # file... -> combined sha256 (the file's own hash when one
     fi
 }
 
-# The `all`, `container` and per-group verdicts are computed ONCE per run, in
-# PARALLEL: every test shares those inputs, and re-walking payload+envs+tests
-# per test (or per group, serially) was most of a cached run. Subshells read
-# the verdicts from GROUP_STATE/SIDECAR_OK instead of re-checking.
-SIDECAR_OK=0
-SIDECAR_CONTAINER_OK=0
-GROUP_STATE=""
+# Fingerprints are taken ONCE per run, in PARALLEL, before any test starts:
+# every test shares those inputs, and re-walking payload+envs+tests per test
+# was most of a cached run. Job subshells inherit the array.
+declare -A FP=()
 
-precompute_verdicts() {
-    [ "$CACHE_ACTIVE" -eq 1 ] || return 0
+precompute_fingerprints() {
     local dir g
+    local -a names=()
+    # A --container-only run executes no Tier 1/2 test, so only the container
+    # fingerprint is worth a tree walk.
+    if [ "$CONTAINER_ONLY" -eq 0 ]; then
+        names=(all "${!DEP_GROUP[@]}")
+    fi
+    if [ "$CONTAINER" -eq 1 ]; then
+        names+=(container)
+    fi
     dir=$(mktemp -d "${TMPDIR:-/tmp}/loadout-verdict.XXXXXX") || return 0
-    # A --container-only run executes no Tier 1/2 test, so the `all` and group
-    # verdicts would be full tree walks nobody reads. Only the container
-    # verdict below matters (and SIDECAR_OK/GROUP_STATE stay 0, which is the
-    # safe direction: an unverified verdict must never be a cached PASS).
-    if [ "$CONTAINER_ONLY" -eq 0 ]; then
-        (
-            if sidecar_matches "$CACHE_SIDECAR" "${FP_ROOTS[@]}"; then echo 1; else echo 0; fi
-        ) >"$dir/all" &
-    fi
-    if [ "$CONTAINER" -eq 1 ]; then
-        (
-            if sidecar_matches "$CACHE_SIDECAR_CONTAINER" "${FP_ROOTS_CONTAINER[@]}"; then echo 1; else echo 0; fi
-        ) >"$dir/container" &
-    fi
-    if [ "$CONTAINER_ONLY" -eq 0 ]; then
-        for g in "${!DEP_GROUP[@]}"; do
-            (
-                local -a roots=()
-                mapfile -t roots < <(group_roots "$g")
-                if sidecar_matches "$(group_sidecar "$g")" "${roots[@]}"; then echo 1; else echo 0; fi
-            ) >"$dir/g-$g" &
-        done
-    fi
+    for g in "${names[@]}"; do
+        (compute_fp "$g" >"$dir/$g") &
+    done
     wait
-    SIDECAR_OK=$(cat "$dir/all" 2>/dev/null || echo 0)
-    if [ "$CONTAINER" -eq 1 ]; then
-        SIDECAR_CONTAINER_OK=$(cat "$dir/container" 2>/dev/null || echo 0)
-    fi
-    GROUP_STATE=""
-    if [ "$CONTAINER_ONLY" -eq 0 ]; then
-        for g in "${!DEP_GROUP[@]}"; do
-            GROUP_STATE="$GROUP_STATE $g=$(cat "$dir/g-$g" 2>/dev/null || echo 0)"
-        done
-    fi
+    for g in "${names[@]}"; do
+        FP[$g]=$(cat "$dir/$g" 2>/dev/null) || FP[$g]=""
+    done
     rm -rf "$dir"
-    export SIDECAR_OK SIDECAR_CONTAINER_OK GROUP_STATE
+}
+
+cache_key() {  # deps spec -> the fingerprints a PASS is stored against
+    local g key=""
+    local -a names=()
+    case "$1" in
+        all | container) names=("$1") ;;
+        # The harness itself is an input to every grouped test.
+        *) mapfile -t names < <(echo harness; split_spec "$1") ;;
+    esac
+    for g in "${names[@]}"; do
+        # An unknown state is never a cache hit and never gets recorded.
+        [ -n "${FP[$g]:-}" ] || return 1
+        key="$key $g=${FP[$g]}"
+    done
+    printf '%s' "$key"
 }
 
 
@@ -520,7 +485,7 @@ _run_test() {
         esac
     done
 
-    # `auto` = installer-captured deps; `all`/`container` = one shared sidecar;
+    # `auto` = installer-captured deps; `all`/`container` = one tree-wide key;
     # anything else names dependency groups (`envs`, `payload+loader`, ...).
     local deps_kind=all
     case "$deps_mode" in
@@ -548,44 +513,34 @@ _run_test() {
         hash_inputs+=("$deps_key")
     fi
 
-    # Remember every group this test is keyed on so write_cache_sidecars writes
-    # its sidecar. This is about RECORDING, not reading: a --no-cache run
-    # ignores the verdicts but must still leave the group sidecars fresh for
-    # the tests it actually ran (it used to sit in the cache-read branch, so a
-    # --no-cache run never recorded a group at all).
-    if [ "$deps_kind" = group ]; then
-        groups_used "$deps_mode"
-    fi
-
     local deps_file="$CACHE_DIR/$name.deps"
     local fp_file="$CACHE_DIR/$name.fp.json"
+    local manifest_file="$CACHE_DIR/$name.manifest"
     local t0=$SECONDS
+
+    # What a PASS of this run will be stored as -- taken before the test runs.
+    local record="" key=""
+    if [ "$deps_kind" != auto ] && [ "${#hash_inputs[@]}" -gt 0 ] && key=$(cache_key "$deps_mode"); then
+        record="$(test_script_hash "${hash_inputs[@]}")$key"
+    fi
 
     # --- cache check ---
     if [ "$CACHE_ACTIVE" -eq 1 ] && [ "${#hash_inputs[@]}" -gt 0 ]; then
         case "$deps_kind" in
         auto)
-            if [ -f "$deps_file" ] && [ -f "$fp_file" ] \
-                && "$PY" "$FP_SCRIPT" --fast --check "$fp_file" --roots-from-file "$deps_file" >/dev/null 2>&1; then
+            if [ -f "$deps_file" ] && [ -f "$fp_file" ] && [ -f "$manifest_file" ] \
+                && [ "$(cat "$manifest_file")" = "$(manifest_slice "$deps_file")" ] \
+                && "$PY" "$FP_SCRIPT" --fast --exclude __pycache__ --check "$fp_file" \
+                    --roots-from-file "$deps_file" >/dev/null 2>&1; then
                 echo "=== $name: CACHED PASS (deps unchanged)"
                 _log_runtime "run-all" "$name" "$((SECONDS - t0))" "CACHED" "mode=$deps_mode"
                 return 0
             fi
             ;;
-        group)
-            if group_unchanged "$deps_mode" && [ -f "$CACHE_DIR/$name.pass" ] \
-                && [ "$(cat "$CACHE_DIR/$name.pass")" = "$(test_script_hash "${hash_inputs[@]}")" ]; then
-                echo "=== $name: CACHED PASS (group inputs unchanged: $deps_mode)"
-                _log_runtime "run-all" "$name" "$((SECONDS - t0))" "CACHED" "mode=$deps_mode"
-                return 0
-            fi
-            ;;
-        all | container)
-            local verdict=$SIDECAR_OK
-            [ "$deps_kind" = container ] && verdict=$SIDECAR_CONTAINER_OK
-            if [ "$verdict" -eq 1 ] && [ -f "$CACHE_DIR/$name.pass" ] \
-                && [ "$(cat "$CACHE_DIR/$name.pass")" = "$(test_script_hash "${hash_inputs[@]}")" ]; then
-                echo "=== $name: CACHED PASS (inputs unchanged)"
+        *)
+            if [ -n "$record" ] && [ -f "$CACHE_DIR/$name.pass" ] \
+                && [ "$(cat "$CACHE_DIR/$name.pass")" = "$record" ]; then
+                echo "=== $name: CACHED PASS (inputs unchanged: $deps_mode)"
                 _log_runtime "run-all" "$name" "$((SECONDS - t0))" "CACHED" "mode=$deps_mode"
                 return 0
             fi
@@ -611,6 +566,8 @@ _run_test() {
         # 2-3 bytes of job identity, not the test name: see ensure_run_tmp.
         job_tmp="$RUN_TMP/${_JOB_TMP_ID:-0}"
         mkdir -p "$job_tmp"
+        # Anything written after this stamp changed while the test was running.
+        touch "$job_tmp.stamp"
         touch "$DEP_MARKER"
         TMPDIR=$job_tmp
         export TMPDIR
@@ -628,16 +585,23 @@ _run_test() {
             {
                 printf '%s\n' "$test_script"
                 printf '%s\n' "${AUTO_BASE_DEPS[@]}"
+                # shellcheck disable=SC2086  # a space-separated path list
+                [ -z "${AUTO_EXTRA[$name]:-}" ] || printf '%s\n' ${AUTO_EXTRA[$name]}
                 awk -F'\t' -v p="$job_real/" 'index($1, p) == 1 {print $2}' "$DEP_DIR"/*.log
             } | sort -u > "$deps_file"
-            if ! "$PY" "$FP_SCRIPT" --fast --write "$fp_file" --roots-from-file "$deps_file" >/dev/null 2>&1; then
-                rm -f "$deps_file" "$fp_file"
+            manifest_slice "$deps_file" > "$manifest_file"
+            if ! "$PY" "$FP_SCRIPT" --fast --exclude __pycache__ --write "$fp_file" \
+                --roots-from-file "$deps_file" >/dev/null 2>&1; then
+                rm -f "$deps_file" "$fp_file" "$manifest_file"
+            elif deps_changed_since "$job_tmp.stamp" "$deps_file"; then
+                echo "  note: $name: an input changed while it ran -- PASS not cached"
+                rm -f "$deps_file" "$fp_file" "$manifest_file"
             fi
         else
             # FAIL CLOSED. A PASS with no captured inputs would cache against
             # an almost-empty dep list and go green on ANY payload change, so
             # such a verdict is simply not cached: the test re-runs next time.
-            rm -f "$deps_file" "$fp_file"
+            rm -f "$deps_file" "$fp_file" "$manifest_file"
             if [ "$rc" -eq 0 ]; then
                 echo "  note: $name captured no inputs under its TMPDIR -- PASS not cached"
             fi
@@ -645,7 +609,7 @@ _run_test() {
         TMPDIR=$saved_tmpdir
         export TMPDIR
         chmod -R u+w "$job_tmp" 2>/dev/null || true
-        rm -rf "$job_tmp"
+        rm -rf "$job_tmp" "$job_tmp.stamp"
     fi
     if [ "$rc" -eq 77 ]; then
         # A whole-run skip (exit 77) is not a PASS: it proves nothing about the
@@ -658,10 +622,9 @@ _run_test() {
         return 77
     fi
     if [ "$rc" -eq 0 ]; then
-        if [ "$CACHE_WRITE" -eq 1 ] && [ "${#hash_inputs[@]}" -gt 0 ] \
-            && { [ "$deps_kind" = all ] || [ "$deps_kind" = container ] || [ "$deps_kind" = group ]; }; then
+        if [ "$CACHE_WRITE" -eq 1 ] && [ -n "$record" ]; then
             mkdir -p "$CACHE_DIR"
-            test_script_hash "${hash_inputs[@]}" > "$CACHE_DIR/$name.pass"
+            printf '%s\n' "$record" > "$CACHE_DIR/$name.pass"
         fi
         echo "=== $name: PASS"
         _log_runtime "run-all" "$name" "$((SECONDS - t0))" "PASS" "mode=$deps_mode"
@@ -669,7 +632,7 @@ _run_test() {
     else
         # A failed run proves nothing: drop every cached green for it, so the
         # next run cannot report a stale PASS on unchanged inputs.
-        rm -f "$CACHE_DIR/$name.pass" "$deps_file" "$fp_file"
+        rm -f "$CACHE_DIR/$name.pass" "$deps_file" "$fp_file" "$manifest_file"
         echo "=== $name: FAIL" >&2
         _log_runtime "run-all" "$name" "$((SECONDS - t0))" "FAIL" "mode=$deps_mode"
         FAILURES=$((FAILURES + 1))
@@ -742,18 +705,6 @@ run_test() {
         return 0
     fi
     ensure_run_tmp
-    # Only real group specs need a sidecar: `auto`/`all`/`container` have their
-    # own cache modes, and DEP_GROUP has no entry for them (recording "auto"
-    # here made write_cache_sidecars die on `DEP_GROUP[auto]: unbound variable`
-    # as soon as installer tests took this code path).
-    case "${3:-}" in
-        auto | all | container | "") ;;
-        *)
-            if [ "${2:-}" = "--deps" ]; then
-                groups_used "${3:-}"
-            fi
-            ;;
-    esac
     local id=$_JOB_SEQ
     _JOB_SEQ=$((_JOB_SEQ + 1))
     # Wait for BOTH limits: total jobs, and this test's class (so a burst of
@@ -838,14 +789,15 @@ check_python_format() {
 
 collect_python_files
 
-precompute_verdicts
+precompute_fingerprints
 
 # --- Tier 1: fast, no temp HOME -------------------------------------------
 # --container-only is a Tier 3 gate: it runs the container smoke and nothing
 # else, because a class-C installer change is only answerable inside the
 # container and a Tier 1/2 re-run proves nothing about it. The whole list is
-# skipped rather than each test's verdict, so no .pass/sidecar is refreshed.
+# skipped rather than each test's verdict, so no .pass is refreshed.
 if [ "$CONTAINER_ONLY" -eq 0 ]; then
+    # >>> tier1
     run_test "py_compile" --deps python "$PY" -m py_compile "${PYTHON_FILES[@]}"
     run_test "ruff check" --deps python lint_python_files "${PYTHON_FILES[@]}"
     run_test "ruff format check" --deps python check_python_format "${PYTHON_FILES[@]}"
@@ -857,7 +809,7 @@ if [ "$CONTAINER_ONLY" -eq 0 ]; then
     run_test "prefer-shims" --deps loader "$PY" tests/prefer-shims
     run_test "unit-private-state" --deps payload+loader "$PY" tests/unit-private-state
     # Reads payload/packages.json for the snapshot-target coverage case.
-    run_test "unit-install-steps" --deps loader+payload "$PY" tests/unit-install-steps
+    run_test "unit-install-steps" --deps loader+payload+build+envs "$PY" tests/unit-install-steps
     run_test "install-atomic-replace" --deps loader "$PY" tests/install-atomic-replace
     run_test "doctor-system-newer" --deps loader "$PY" tests/doctor-system-newer
     run_test "registry-integrity" --deps payload+loader "$PY" tests/registry-integrity
@@ -866,7 +818,7 @@ if [ "$CONTAINER_ONLY" -eq 0 ]; then
     run_test "search-groups" --deps loader+payload tests/search-groups
     run_test "tar-safety" --deps loader "$PY" tests/tar-safety
     run_test "content-verify" --deps loader "$PY" tests/content-verify
-    run_test "content-manifest in sync" --deps payload+export+build --deps-key build/gen-content-manifest "$PY" build/gen-content-manifest --check
+    run_test "content-manifest in sync" --deps payload+export+build+vendor --deps-key build/gen-content-manifest "$PY" build/gen-content-manifest --check
     # build/ is in the key because this gate IMPORTS build/gen-content-manifest for
     # ROOTS and the manifest parser: editing the generator changes the verdict
     # without touching .content-manifest or any ref.
@@ -908,66 +860,29 @@ if [ "$CONTAINER_ONLY" -eq 0 ]; then
     run_test "pre-commit-hook" --deps hooks tests/pre-commit-hook
     run_test "nvim-formatters-resolve" --deps payload+envs "$PY" tests/nvim-formatters-resolve
     run_test "env-modules" --deps envs "$PY" tests/env-modules
+    run_test "run-all-cache" --deps harness "$PY" tests/run-all-cache
+    run_test "install-refusals" --deps loader+registry "$PY" tests/install-refusals
+    run_test "update-tooling" --deps build+registry+vendor "$PY" tests/update-tooling
     run_test "tmux-managed-hook-names" --deps envs tests/tmux-managed-hook-names
     run_test "export-stash" --deps build "$PY" tests/export-stash
-    run_test_serial "dep-capture" --deps payload+envs tests/dep-capture
+    run_test_serial "dep-capture" --deps payload+envs+loader tests/dep-capture
     run_test "oom-guard-reap" --deps build+loader "$PY" tests/oom-guard-reap
-    run_test "check-installer" --deps loader tests/check-installer
+    run_test "check-installer" --deps loader+payload tests/check-installer
     run_test "st-wrapper" --deps build tests/st-wrapper
     run_test "env-helix-config" --deps envs+payload tests/env-helix-config
     # Both import build scripts, which FP_ROOTS does not cover: without an explicit
     # build key, editing build/update (or check-versions/farm-versions) left a
     # stale CACHED PASS standing. `--deps build` covers farm-versions per the
     # AGENTS.md rule (a key file that imports another build module lists `build`).
-    run_test "update-cadence" --deps build --deps-key build/update "$PY" tests/update-cadence
+    run_test "update-cadence" --deps build+registry --deps-key build/update "$PY" tests/update-cadence
     run_test "release-tag-scheme" --deps build "$PY" tests/release-tag-scheme
     run_test "fetch-stash-trust" --deps build+tools "$PY" tests/fetch-stash-trust
-    run_test "security-pipeline" --deps build "$PY" tests/security-pipeline
+    run_test "security-pipeline" --deps build+vulnbaseline "$PY" tests/security-pipeline
     run_test "check-versions-contract" --deps build --deps-key build/check-versions "$PY" tests/check-versions-contract
 fi
 
-# The sidecars are written even when some tests failed: they only record
-# "inputs unchanged", and the per-test .pass files are the actual cache
-# entries -- a failed test has no .pass file, so it always re-runs. Writing
-# them at the end (not per test) keeps the remaining tests from caching
-# against a state the run itself is still verifying. `--fast` calls this too,
-# before its early exit: a Tier 1 run has to be reusable by the next one.
-write_cache_sidecars() {
-    if [ "$CACHE_WRITE" -eq 0 ]; then
-        return 0
-    fi
-    drain_jobs
-    mkdir -p "$CACHE_DIR"
-    if [ "$CONTAINER_ONLY" -eq 1 ]; then
-        # A Tier-3-only run verified the container tests and NOTHING else.
-        # Writing the `all` sidecar (or any group sidecar) here would let the
-        # Tier 1 tests of the next run CACHED-PASS against a tree this run
-        # never looked at -- the same hazard that split the container sidecar
-        # off in the first place, in the other direction. So: container
-        # sidecar only, and no group sidecars (no group test ran).
-        write_sidecar "$CACHE_SIDECAR_CONTAINER" "${FP_ROOTS_CONTAINER[@]}"
-        return 0
-    fi
-    write_sidecar "$CACHE_SIDECAR" "${FP_ROOTS[@]}" &
-    if [ "$CONTAINER" -eq 1 ]; then
-        write_sidecar "$CACHE_SIDECAR_CONTAINER" "${FP_ROOTS_CONTAINER[@]}" &
-    fi
-    # One sidecar per dependency group any test used this run, computed in
-    # parallel: the walks are independent and each one is a full tree pass.
-    local _g
-    for _g in $GROUP_NAMES_USED; do
-        (
-            local -a _roots=()
-            mapfile -t _roots < <(group_roots "$_g")
-            write_sidecar "$(group_sidecar "$_g")" "${_roots[@]}"
-        ) &
-    done
-    wait
-}
-
 if [ "$FAST" -eq 1 ]; then
     drain_jobs
-    write_cache_sidecars
     echo
     if [ "$FAILURES" -eq 0 ]; then
         if [ "$SKIPPED" -gt 0 ]; then
@@ -988,7 +903,8 @@ fi
 # completion check keeps the global `all` cache. Skipped by --container-only,
 # which is Tier 3 only (see the Tier 1 guard above).
 if [ "$CONTAINER_ONLY" -eq 0 ]; then
-    run_test "install-fonts-rejoin" --deps loader+payload "$PY" tests/install-fonts-rejoin
+    # >>> tier2
+    run_test "install-fonts-rejoin" --deps loader+payload+manifest "$PY" tests/install-fonts-rejoin
     run_test "python-suite-install" --deps auto "$PY" tests/python-suite-install
     run_test "install-fonts-shared" --deps auto tests/install-fonts-shared
     run_test "install-modules" --deps auto tests/install-modules
@@ -1011,14 +927,15 @@ if [ "$CONTAINER_ONLY" -eq 0 ]; then
     run_test "env-managed-readonly" --deps auto tests/env-managed-readonly
     run_test "install-env-tmux-nvim-layers" --deps auto env LOADOUT_TEST_PY="$PY" tests/install-env-tmux-nvim-layers
     run_test "install-env-vim-xdg" --deps auto tests/install-env-vim-xdg
-    run_test "install-readonly-source" --deps loader "$PY" tests/install-readonly-source
+    run_test "install-readonly-source" --deps loader+manifest "$PY" tests/install-readonly-source
     run_test "install-readonly-tree" --deps auto tests/install-readonly-tree
     run_test "install-exclude-policy" --deps auto tests/install-exclude-policy
     run_test "env-routing-dest-dir" --deps auto tests/env-routing-dest-dir
     run_test "optional-packages" --deps auto tests/optional-packages
-    run_test "install-parity-plot" --deps payload+loader tests/install-parity-plot
+    run_test "install-parity-plot" --deps payload+loader+manifest tests/install-parity-plot
     run_test "install-watchglass" --deps auto tests/install-watchglass
     run_test "install-magic" --deps auto tests/install-magic
+    run_test "install-alacritty-2d" --deps auto tests/install-alacritty-2d
     run_test "install-open-eda-file-tools" --deps auto tests/install-open-eda-file-tools
     run_test "compile-open-eda-from-source" --deps auto tests/compile-open-eda-from-source
     run_test "install-python-tool-upgrade" --deps auto tests/install-python-tool-upgrade
@@ -1036,6 +953,7 @@ fi
 
 # --- Tier 3: clean-container smoke (stock AlmaLinux 8.10) -------------------
 if [ "$CONTAINER" -eq 1 ]; then
+    # >>> tier3
     run_test "almalinux8.10 container smoke (--full)" --deps container \
         tests/prebuilt-binaries-almalinux8 --full
     run_test "almalinux8.10 dynamic analysis (--dynamic, network isolated)" --deps container \
@@ -1046,7 +964,6 @@ fi
 
 echo
 drain_jobs
-write_cache_sidecars
 if [ "$FAILURES" -eq 0 ]; then
     if [ "$SKIPPED" -gt 0 ]; then
         echo "All tests passed ($SKIPPED skipped)."

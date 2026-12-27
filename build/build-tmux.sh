@@ -22,7 +22,9 @@
 #   # gcc-toolset-14 optional but recommended for consistent ABI
 #
 # Usage (run from any directory):
-#   /path/to/build-tmux.sh --tag 3.6b
+#   /path/to/build-tmux.sh --tag 3.6b [--no-patches]
+# Stops when build/tmux/ has patches but none named for the tag; --no-patches
+# builds unpatched.
 
 set -eu
 
@@ -34,9 +36,11 @@ CLONE_URL="https://github.com/tmux/tmux.git"
 
 clean=0
 tag=""
+no_patches=0
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --clean) clean=1 ;;
+        --no-patches) no_patches=1 ;;
         --tag)
             shift
             [ "$#" -gt 0 ] || { echo "missing value for --tag" >&2; exit 2; }
@@ -52,6 +56,24 @@ while [ "$#" -gt 0 ]; do
 done
 
 loadout_require_tag "$tag" "$0" "https://github.com/tmux/tmux/releases" "3.6b"
+
+# Patches are selected by tag, so a version bump would silently drop them.
+PATCH_DIR="$REPO/build/tmux"
+have_tag_patch=0
+for patch_file in "$PATCH_DIR/${tag}-"*.patch; do
+    [ -f "$patch_file" ] && have_tag_patch=1
+done
+if [ "$no_patches" -eq 0 ] && [ "$have_tag_patch" -eq 0 ]; then
+    for patch_file in "$PATCH_DIR/"*.patch; do
+        [ -f "$patch_file" ] || continue
+        {
+            echo "ERROR: $PATCH_DIR carries patches, but none for tag $tag (e.g. $(basename "$patch_file"))."
+            echo "Port them to ${tag}-*.patch, or pass --no-patches to build without them."
+        } >&2
+        exit 1
+    done
+fi
+
 loadout_enable_gcc_toolset
 loadout_require_cmds autoconf automake gcc make pkg-config bison
 
@@ -70,8 +92,7 @@ fi
 git checkout "$tag"
 # Apply loadout patches carried in build/tmux/<tag>-*.patch, in name order.
 # See ADDING_BINARIES.md's tmux section for what each patch does.
-PATCH_DIR="$REPO/build/tmux"
-if [ -d "$PATCH_DIR" ]; then
+if [ "$no_patches" -eq 0 ]; then
     for patch_file in "$PATCH_DIR/${tag}-"*.patch; do
         [ -f "$patch_file" ] || continue
         echo "Applying patch: $(basename "$patch_file")"

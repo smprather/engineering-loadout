@@ -437,7 +437,10 @@ cat > "$STAGE/bin/firefox" <<'EOF'
 # Derives the install prefix from this script's location so the same
 # wrapper works from $HOME, --dest-dir staging trees, or shared
 # release trees.
-bin_dir=$(CDPATH= cd "$(dirname "$0")" && pwd -P) || exit 1
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=$0
+[ -L "$_self" ] && _self=$(readlink -f -- "$_self")
+bin_dir=$(CDPATH= cd "$(dirname "$_self")" && pwd -P) || exit 1
 prefix=$(CDPATH= cd "$bin_dir/.." && pwd -P) || exit 1
 libdir="$prefix/lib/firefox"
 # Firefox 140's libxul.so needs NSS_3.107; the matching NSS/NSPR .so set is

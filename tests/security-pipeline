@@ -128,6 +128,31 @@ def main():
             repr(got),
         )
 
+        other = os.path.join(tmp, "suite")
+        os.mkdir(other)
+        open(os.path.join(other, "click-8.0.0-py3-none-any.whl"), "w").close()
+        got = vuln.newest_wheels([tmp, other])
+        check(
+            "an older pin in a second wheelhouse is still scanned",
+            ("click", "8.0.0") in got and ("click", "8.4.2") in got,
+            repr(got),
+        )
+        reqs = os.path.join(tmp, "reqs")
+        vuln.write_requirements(reqs, got)
+        files = [open(os.path.join(reqs, d, "requirements.txt")).read().split() for d in sorted(os.listdir(reqs))]
+        check(
+            "two versions of a package go to separate requirements files",
+            all(len(f) == len({line.split("==")[0] for line in f}) for f in files)
+            and sorted(line for f in files for line in f) == sorted(f"{n}=={v}" for n, v in got),
+            repr(files),
+        )
+
+    print("export destination")
+    export = _load("export_mod", os.path.join(REPO, "build", "export"))
+    for dest in (REPO, os.path.dirname(REPO), os.path.join(REPO, "build"), "/"):
+        check(f"export refuses DEST {dest}", not export.check_dest_outside_repo(dest))
+    check("export accepts a DEST beside the repo", export.check_dest_outside_repo(REPO + "-export"))
+
     print("vulnerability baseline")
     baseline_path = os.path.join(REPO, "assurance", "vuln-baseline.json")
     with open(baseline_path) as fh:

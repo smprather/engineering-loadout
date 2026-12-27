@@ -1,0 +1,358 @@
+#!/usr/bin/env python3.15
+"""update-tooling -- the maintainer scripts that write or vouch for payload bytes.
+
+Each case is a way a build/ script could damage the payload or report success
+it had not earned: stale .part-NNN tails rejoined onto new bytes, a crashing
+download stamped as the new version, a failed clone deleting a vendored plugin,
+a half-done rolling update reading as current, a differing binary printing PASS.
+
+No network, no real payload: every case runs against stubs in a temp dir.
+LOADOUT_TEST_BUILD points the loads at another build/ (for running the cases
+against an older tree).
+"""
+
+import contextlib
+import glob
+import io
+import json
+import lzma
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_loader
+
+sys.dont_write_bytecode = True
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BUILD = os.environ.get("LOADOUT_TEST_BUILD") or os.path.join(REPO, "build")
+sys.path.insert(0, os.path.join(REPO, "installer_vendor"))
+
+FAILURES = []
+
+
+def check(label, cond, detail=""):
+    if cond:
+        print(f"  PASS  {label}")
+    else:
+        print(f"  FAIL  {label}  {detail}")
+        FAILURES.append(label)
+
+
+def load(name):
+    loader = SourceFileLoader(name.replace("-", "_").replace(".", "_"), os.path.join(BUILD, name))
+    mod = module_from_spec(spec_from_loader(loader.name, loader))
+    loader.exec_module(mod)
+    return mod
+
+
+def write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(data if isinstance(data, bytes) else data.encode())
+
+
+def rejoined(path):
+    out = b""
+    for part in sorted(glob.glob(path + ".part-*")):
+        with open(part, "rb") as fh:
+            out += fh.read()
+    return out
+
+
+def case_stale_parts(tmp):
+    strip = load("strip-all-elf-binaries")
+    split = load("split-payload")
+    for label, fn in (("strip-all", strip.split_large_file), ("split-payload", split.split_file)):
+        path = os.path.join(tmp, label, "a.tar.xz")
+        write(path, b"OLDOLDOLDOL")
+        fn(path, 4)
+        write(path, b"newne")
+        fn(path, 4)
+        check(f"{label}: a shorter re-split leaves no old tail", rejoined(path) == b"newne", rejoined(path))
+        write(path, b"abc")
+        fn(path, 4)
+        check(f"{label}: a whole file removes the old chunk set", not glob.glob(path + ".part-*"))
+
+    repo = os.path.join(tmp, "repo")
+    whole = os.path.join(repo, "payload", "x", "w.whl")
+    write(whole, b"small")
+    write(whole + ".part-000", b"old")
+    strip.chunk_large_payload(repo)
+    check("chunk pass drops parts beside a small whole file", not os.path.exists(whole + ".part-000"))
+
+
+def case_crashing_binary(tmp):
+    up = load("update-prebuilt")
+    up.REPO, up.BIN_DIR = tmp, os.path.join(tmp, "bin")
+    os.makedirs(up.BIN_DIR)
+    reg = os.path.join(tmp, "payload", "packages.json")
+    write(reg, json.dumps({"packages": {"ruff": {"version": "1"}}}))
+
+    def extract(_archive, _want, destdir):
+        path = os.path.join(destdir, "ruff")
+        write(path, "#!/bin/sh\nkill -SEGV $$\n")
+        os.chmod(path, 0o755)
+        return path
+
+    up.download = lambda url, dest: write(dest, "x")
+    up.extract, up.is_dynamic, up.is_go = extract, lambda p: False, lambda p: False
+    sys.argv = ["update-prebuilt", "ruff=9"]
+    died = False
+    try:
+        up.main()
+    except SystemExit as exc:
+        died = bool(exc.code)
+    with open(reg) as fh:
+        version = json.load(fh)["packages"]["ruff"]["version"]
+    check("a crashing download aborts", died)
+    check("... before the payload or the registry changes", not os.listdir(up.BIN_DIR) and version == "1", version)
+
+
+def case_go_not_stripped():
+    up = load("update-prebuilt")
+    real = up.subprocess.run
+    try:
+        up.subprocess.run = lambda *a, **k: subprocess.CompletedProcess(a, 0, "[ 9] .go.buildinfo PROGBITS", "")
+        check("update-prebuilt recognizes a Go ELF", up.is_go("x"))
+    finally:
+        up.subprocess.run = real
+
+
+def case_tmux_clone_failure(tmp):
+    upd = load("update")
+    upd.REPO = tmp
+    upd._TMUX_PLUGINS_LOCK = lock = os.path.join(tmp, "envs/tmux/vendor/plugins.lock")
+    keep = os.path.join(tmp, "envs/tmux/vendor/plugins/b/keep")
+    write(keep, "x")
+    write(os.path.join(tmp, "envs/tmux/tmux-global.conf"), "set -g @plugin 'o/a'\nset -g @plugin 'o/b'\n")
+    write(lock, "o/a  aaaa\no/b  bbbb\n")
+
+    def call(cmd, **_kw):
+        if cmd[1] == "clone":
+            if cmd[2].endswith("o/b.git"):
+                return 128
+            os.makedirs(cmd[3])
+        return 0
+
+    real = upd.subprocess.call, upd.subprocess.check_output
+    try:
+        upd.subprocess.call, upd.subprocess.check_output = call, lambda *a, **k: "aaaa\n"
+        ok = upd._run_tmux_plugins()
+    finally:
+        upd.subprocess.call, upd.subprocess.check_output = real
+    with open(lock) as fh:
+        text = fh.read()
+    check("a failed plugin clone fails the run", ok is False)
+    check("... keeps the vendored plugin", os.path.exists(keep))
+    check("... and keeps its pin", "o/b  bbbb" in text, text)
+    check("no clone staging is left behind", sorted(os.listdir(os.path.dirname(keep) + "/..")) == ["a", "b"])
+
+
+def case_commit_paths():
+    upd = load("update")
+    tmux = upd._git_paths_for("tmux-plugins")
+    check("tmux commit covers the lock", "envs/tmux/vendor/plugins.lock" in tmux)
+    for name in ("tmux-plugins", "nodejs", "env-nvim", "open-eda-file-tools"):
+        check(f"{name} commit covers .content-manifest", ".content-manifest" in upd._git_paths_for(name))
+    rolling = upd._git_paths_for("open-eda-file-tools")
+    check("rolling commit covers installed-sizes", "payload/installed-sizes.json" in rolling)
+    check("rolling commit covers the source archive", any("source.tar.xz" in p for p in rolling), rolling)
+
+
+def case_rolling_half_done(tmp):
+    for failing in ("archive", "manifests"):
+        upd = load("update")
+        wheels = os.path.join(tmp, failing, "wheels")
+        write(os.path.join(wheels, "pkg-1-py3-none-any.whl"), "old")
+        stamped = []
+        upd.ROLLING_GIT = {"pkg": "url"}
+        upd.ROLLING_SUBDIRS = {}
+        upd.PACKAGES = {"pkg": {"version": "v1", "requires_python": ">=3.14"}}
+        upd._platform_wheels_dir = lambda wheels=wheels: wheels
+        upd._source_archive_path = lambda name: os.path.join(tmp, "src.tar.xz")
+        upd._remote_head_short = lambda url: ""
+        upd._git = lambda args, cwd=None: "v2"
+        upd._find_uv = lambda: "uv"
+        upd._write_source_archive = lambda *a, failing=failing: failing != "archive"
+        upd._run_payload_manifests = lambda dry_run=False, failing=failing: int(failing == "manifests")
+        upd._set_pkg_version = lambda name, ver, stamped=stamped: stamped.append(ver)
+
+        def call(cmd, **_kw):
+            if cmd[0] == "git":
+                write(os.path.join(cmd[-1], "pyproject.toml"), "")
+            else:
+                write(os.path.join(cmd[cmd.index("--out-dir") + 1], "pkg-2-py3-none-any.whl"), "new")
+            return 0
+
+        real = upd.subprocess.call
+        try:
+            upd.subprocess.call = call
+            ok = upd._run_rolling("pkg")
+        finally:
+            upd.subprocess.call = real
+        check(f"rolling: a {failing} failure fails the run", ok is False)
+        check(f"rolling: ... and does not leave v2 recorded ({failing})", not stamped or stamped[-1] == "v1", stamped)
+
+
+def case_stash_scans_catalog(tmp):
+    stash = load("build-nvim-plugin-stash")
+    specs = os.path.join(tmp, "specs")
+    write(os.path.join(specs, "catalog.lua"), '{ "owner/extra" }\n')
+    stash.LOCKFILE = os.path.join(tmp, "lock.json")
+    write(stash.LOCKFILE, "{}")
+    stash.SPECS_DIR, stash.OUT = specs, os.path.join(tmp, "out", "nvim-plugin-stash.tar.bz2")
+    scanned = []
+
+    def git(*args, cwd=None, check=True):
+        if args[0] == "clone":
+            os.makedirs(args[-1])
+        if "worktree" in args and "add" in args:
+            os.makedirs(args[-2])
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    stash.git = git
+    stash.scan_tree = lambda path: scanned.append(os.path.basename(path)) or []
+    stash.main([])
+    check("catalog (unpinned) plugins are content-scanned", scanned == ["extra"], scanned)
+
+
+def case_repatch_leaves_rpath(tmp):
+    rp = load("repatch-binaries")
+    log = os.path.join(tmp, "calls")
+    fake = os.path.join(tmp, "patchelf")
+    write(fake, f'#!/bin/sh\necho "$1" >>{log}\n[ "$1" = --print-rpath ] && echo \'$ORIGIN/../lib64\'\nexit 0\n')
+    os.chmod(fake, 0o755)
+    archive = os.path.join(tmp, "t.xz")
+    write(archive, lzma.compress(b"\x7fELF not really"))
+    result = rp.repatch_archive(archive, fake, False)
+    with open(log) as fh:
+        calls = fh.read()
+    check("repatch skips an ELF that already has a RUNPATH", result == "skip" and "--set-rpath" not in calls, result)
+
+
+def case_non_el_import(tmp):
+    imp = load("import-portable-python")
+    write(os.path.join(tmp, "install.sh"), "")
+    imp.detect_platform = lambda: "linux.x86_64.glibc2p99"
+    imp.detect_python_version = lambda d: "3.15.0"
+    imp.repair_libpython_dynsym = lambda d: None
+    made = []
+    imp.make_archive = lambda *a: made.append(a)
+    refused = False
+    try:
+        imp.main.callback(portable_dir=tmp, platform_override=None, output=None, dry_run=False)
+    except SystemExit:
+        refused = True
+    check("import-portable-python refuses a non-EL default platform", refused and not made)
+
+
+def case_verify_code_delta(tmp):
+    vb = load("verify-binaries")
+    with open(shutil.which("true"), "rb") as fh:
+        good = fh.read()
+    (shoff,) = struct.unpack_from("<Q", good, 0x28)
+    entsize, num, strndx = struct.unpack_from("<HHH", good, 0x3A)
+    names = struct.unpack_from("<Q", good, shoff + strndx * entsize + 24)[0]
+    text = None
+    for i in range(num):
+        nameoff = struct.unpack_from("<I", good, shoff + i * entsize)[0]
+        if good[names + nameoff :].startswith(b".text\0"):
+            text = struct.unpack_from("<Q", good, shoff + i * entsize + 24)[0]
+    changed = bytearray(good)
+    changed[text + 4] ^= 0xFF
+    vb._download = lambda url, dest, verbose: write(dest, "x")
+    vb._extract = lambda archive, want, destdir, verbose: write(os.path.join(destdir, want), good)
+    vb._strip = lambda path, verbose: 0
+    vb._patchelf_rpath = lambda path, verbose: True
+    for label, bundled, want in (
+        ("header-only delta passes", good + b"trailer", "PASS"),
+        ("changed .text does not pass", bytes(changed), "FAIL"),
+    ):
+        vb._bundled_bytes = lambda stem, bundled=bundled: bundled
+        work = tempfile.mkdtemp(dir=tmp)
+        status, detail = vb._verify_one("t", {"url": "u{ver}", "bin": "t"}, "1", work, False)
+        check(f"verify-binaries: {label}", status == want, f"{status} {detail}")
+
+
+def case_version_coverage():
+    cv = load("check-versions")
+    seen = []
+    cv.github_latest = lambda owner, repo: seen.append(repo) or "1.0"
+    cv.scrape_latest = lambda url, pattern, **kw: "1.0"
+    homepages = cv.load_homepages()
+    with open(os.path.join(REPO, "payload", "packages.json")) as fh:
+        packages = json.load(fh)["packages"]
+    names = "clang llvm-bolt gocheat mermaid-ascii netlistsvg prettier pyright urxvt firefox".split()
+    blind = [n for n in names if cv.upstream_for(n, packages[n], homepages)[0] == "n/a"]
+    check("check-versions has an upstream for packages without a farm probe", not blind, blind)
+    farm = load("farm-versions")
+    default = next(p for p in farm.main.params if p.name == "bin_dir").default()
+    check("farm-versions defaults to the install root's bin", default.endswith(os.path.join("loadout", "bin")), default)
+
+
+def case_tmux_patch_guard(tmp):
+    repo = os.path.join(tmp, "repo")
+    for name in ("build-tmux.sh", "lib.sh"):
+        with open(os.path.join(BUILD, name), "rb") as fh:
+            write(os.path.join(repo, "build", name), fh.read())
+    write(os.path.join(repo, "build", "tmux", "1.0-x.patch"), "")
+    # Stand-ins so a run that gets past the guard stops at git, offline.
+    for tool in ("autoconf", "automake", "gcc", "make", "pkg-config", "bison", "git"):
+        write(os.path.join(tmp, "stub", tool), "#!/bin/sh\nexit 77\n")
+        os.chmod(os.path.join(tmp, "stub", tool), 0o755)
+    env = {"PATH": os.path.join(tmp, "stub") + ":/usr/bin:/bin", "HOME": tmp}
+
+    def run(*args):
+        script = os.path.join(repo, "build", "build-tmux.sh")
+        return subprocess.run(["sh", script, *args], env=env, capture_output=True, text=True, timeout=30)
+
+    r = run("--tag", "9.9-nonesuch")
+    check("build-tmux stops when patches exist only for other tags", r.returncode == 1 and "--no-patches" in r.stderr)
+    for label, args in (
+        ("--no-patches", ("--tag", "9.9-nonesuch", "--no-patches")),
+        ("matching tag", ("--tag", "1.0")),
+    ):
+        r = run(*args)
+        check(f"build-tmux proceeds with {label}", "carries patches" not in r.stderr and r.returncode != 2, r.stderr)
+
+
+def main():
+    cases = [
+        case_stale_parts,
+        case_crashing_binary,
+        case_go_not_stripped,
+        case_tmux_clone_failure,
+        case_commit_paths,
+        case_rolling_half_done,
+        case_stash_scans_catalog,
+        case_repatch_leaves_rpath,
+        case_non_el_import,
+        case_verify_code_delta,
+        case_version_coverage,
+        case_tmux_patch_guard,
+    ]
+    for case in cases:
+        print(case.__name__.removeprefix("case_").replace("_", " "))
+        with tempfile.TemporaryDirectory(prefix="update-tooling.") as tmp:
+            out = io.StringIO()
+            before = len(FAILURES)
+            try:
+                with contextlib.redirect_stderr(out):
+                    case(tmp) if case.__code__.co_argcount else case()
+            except (Exception, SystemExit) as exc:
+                check(f"{case.__name__} ran", False, repr(exc))
+            if len(FAILURES) > before and out.getvalue():
+                print(out.getvalue())
+    print()
+    if FAILURES:
+        print(f"update-tooling: {len(FAILURES)} FAILED")
+        return 1
+    print("update-tooling: OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

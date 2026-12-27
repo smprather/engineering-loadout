@@ -13,7 +13,8 @@
 #
 # The upstream `alacritty` terminfo entry is deliberately not shipped: the
 # terminal sets TERM=alacritty wherever it finds one, which remote hosts and
-# corporate tools do not know. Without it TERM is xterm-256color.
+# corporate tools do not know. A host may still have its own entry, so
+# envs/alacritty/alacritty.toml pins TERM=xterm-256color as well.
 #
 # Usage (inside build/build-shell):
 #   build/build-alacritty-2d.sh --tag v2026.12.2

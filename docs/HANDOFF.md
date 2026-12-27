@@ -13,7 +13,72 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
-## 2026-12-26 -- patched tmux 3.8, gui_libs PCRE1 fix, alacritty-2d prepared
+## 2026-12-26 (2) -- alacritty-2d integrated, tmux patch fixed, deep review
+
+Branch `integrate/alacritty-2d-and-review`, not pushed. It merges
+`claude/nifty-ride-gt3ehb` (entry below) and `origin/main`. Payload, installer
+and registry all change, so it ships in a class C release.
+
+**Read first**
+
+- **The malware scan's YARA layer had never scanned anything.** The vendored
+  engine was built `--without-crypto`, could not compile the shipped rules, and
+  its error exit was read as CLEAN. Every earlier "YARA CLEAN" is void, including
+  published releases. The engine is rebuilt (static libcrypto, the build now
+  compiles the rules as a check), and any engine, unpack or limit error fails the
+  scan. The first real run flagged four files, all explained in
+  `_YARA_ALLOWLIST`. ClamAV was not available on this host: run the full scan
+  with it before a release.
+- **Deferred binaries were never applied.** The pending daemon compared the
+  staged file with the hash of the compressed source. Fixed with `staged_sha256`.
+- alacritty-2d v2026.12.2 is published (2026-12-27 UTC). Its tarball has the
+  sha256 imported from the draft, and re-running the import from the public URL
+  gives the committed payload.
+- **Installed dev hook is stale:** run `cp hooks/pre-commit .git/hooks/`. The old
+  one drops payload files over 40 MiB from a commit.
+
+**Changed**
+
+- alacritty-2d: `env-alacritty` pins `TERM=xterm-256color`; the font is the
+  bundled Hack Nerd Font Mono, because Iosevka is no longer bundled and a missing
+  family falls back to a proportional one. The config comment has the line to
+  switch back.
+- tmux: `3.8-defer-reflow.patch` could trim scrollback stock tmux keeps, after a
+  narrow pane was widened (34 of 55 scenarios lost lines; now 0). The copy in
+  alacritty-2d `contrib/tmux` still has the bug. Restart the tmux server.
+- zsh and ncdu failed to start on hosts newer than EL8 (`_nc_tiparm`): EL8's
+  `libncursesw.so.6` is now bundled.
+- EL8's own zsh: `/etc/zshrc` replaced the prompt and profile.d the aliases;
+  `~/.zshrc` now restores both. EL8's tcsh printed an error at login when the
+  preferred shell could not run.
+- Installer: a failed backup or an unusable registry aborts before writing;
+  symlinked `~/.config/nvim` and `~/.config/st` no longer have their target
+  overwritten; restore keeps links that point outside HOME; a refused env package
+  is a FAIL row; Ctrl-C at prompts aborts.
+- Bundled terminal programs failed on Debian/Ubuntu with `missing or unsuitable
+  terminal: xterm-256color`: the EL8 ncurses does not know `/lib/terminfo`. All
+  three shells now name the system dirs in `TERMINFO_DIRS`.
+- Launchers follow symlinks to themselves. `firefox`, `valgrind` and ruby's strip
+  order get their fixes at the next rebuild; repacking 127 MB for that was not
+  worth the history.
+- Test suite: cached passes could outlive their inputs; tests missing a tool now
+  exit 77. New: `run-all-cache`, `install-refusals`, `update-tooling`.
+
+**Not verified:** the full Tier 3 `prebuilt-binaries-almalinux8 --full` needs
+12 GB free and the host had 10. In its place 35 commands from the changed
+packages were run on stock EL8, directly and through a symlink; klayout and
+Xephyr need host GLVND, which that container lacks. `install-nvim-deployments`
+and `install-nvim-shared-stash` need the plugin stash, which was not fetched.
+`tests/env-delete` (new refusal cases for `delete`) was not run.
+
+**Open**
+
+- `GDK_BACKEND`, `GIO_MODULE_DIR` and mate-terminal's `GSETTINGS_BACKEND` still
+  reach shells started in those terminals; needs interception at exec time.
+- 22 wheel versions are newly covered by `vuln-scan` and not evaluated yet.
+- tcsh `cd` does not have bash's option handling.
+
+## 2026-12-26 -- patched tmux 3.8, gui_libs PCRE1 fix, alacritty-2d added
 
 On branch `claude/nifty-ride-gt3ehb`; touches the registry, so it ships in a
 class C release. Tier 1/2 were run selectively and Tier 3 not at all.
@@ -23,21 +88,12 @@ class C release. Tier 1/2 were run selectively and Tier 3 not at all.
 - **gui_libs** now declares `libpcre.so.1`. Its GLib needs it and only zsh
   declared it, so a minimal `install xfce4-terminal` failed to load on hosts
   without PCRE1. `needed-closure` lists it in `EL8_ONLY`.
-- **alacritty-2d** (new package, not in the registry yet): launcher and import
-  script are committed. v2026.12.1 is locked and empty (immutable releases);
-  v2026.12.2 is a draft with both packages, waiting for the operator to publish
-  it. Its EL8 tarball passed the import in a scratch copy, and the window,
-  child environment and SpawnNewInstance were checked with EL's libraries on
-  Ubuntu 24.04 and in almalinux:8.10. It needs the host's `/usr/share/X11/xkb`
-  (xkeyboard-config), like Xephyr, and panics without it. Then: run the
-  import; add the registry entry (`optional`, depends `gui_libs`, member of
-  `@gui-suite`); add both launcher copies to `build/refresh-gui-wrappers`
-  (SOURCES and DIRECT); farm-versions, verify-binaries and update entries; a
-  Tier 2 Xvfb test (text drawn, no GL library mapped, EL's cairo/pango used,
-  clean child environment, SpawnNewInstance re-runs the launcher). Check font
-  selection on a host with fontconfig >= 2.17, and `session-check` in NoMachine.
-- **Open:** the faster `envs/tmux/scripts/tmux-3col-layout.sh` the operator has
-  is not in the repo yet.
+- **alacritty-2d 2026.12.2** added: optional, in `@gui-suite`, see AGENTS.md and
+  ADDING_BINARIES.md. Imported from the fork's release, tarball
+  sha256 `33aa8e0c...` (a draft at the time, since published unchanged). Still unchecked: font selection on a host with fontconfig
+  >= 2.17, a full EL8 desktop, and `session-check` in NoMachine.
+- The operator's faster `envs/tmux/scripts/tmux-3col-layout.sh` went in with the
+  entry above.
 
 ## 2026-12-14 (2) -- 2026.12.4 shipped; env-bash cdable_vars completion
 

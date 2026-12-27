@@ -328,6 +328,18 @@ def main(portable_dir, platform_override, output, dry_run):
 
     # Platform
     platform = platform_override or detect_platform()
+    if platform_override is None and not output and platform.startswith("linux."):
+        # Same guard as import-nodejs: a non-EL host must not create a payload
+        # dir for its own ABI.
+        payload_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "payload")
+        el_dirs = sorted(
+            os.path.basename(d) for d in glob.glob(os.path.join(payload_dir, "el*.glibc*")) if os.path.isdir(d)
+        )
+        if el_dirs:
+            die(
+                f"refusing to bundle a host-specific payload {platform!r}; "
+                f"this repo ships {', '.join(el_dirs)}. Pass --platform {el_dirs[0]}."
+            )
     print(f"platform   : {platform}")
 
     # The .dynsym gate. Runs BEFORE packaging so a defective interpreter can

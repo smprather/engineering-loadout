@@ -11,6 +11,7 @@ To reassemble manually:
     cat file.xz.part-* > file.xz
 """
 
+import glob
 import os
 import sys
 
@@ -27,6 +28,11 @@ DEFAULT_CHUNK_MB = 45
 
 def split_file(path, chunk_size):
     size = os.path.getsize(path)
+    # A whole file supersedes any chunk set beside it; a leftover tail part
+    # would be rejoined onto the new bytes.
+    for stale in glob.glob(glob.escape(path) + ".part-[0-9][0-9][0-9]"):
+        os.remove(stale)
+        print(f"  removed stale {stale}")
     if size <= chunk_size:
         print(
             f"{path}: {size / 1024 / 1024:.1f} MB -- no split needed (under {chunk_size / 1024 / 1024:.0f} MiB limit)"

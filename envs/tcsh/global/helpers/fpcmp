@@ -1,0 +1,23 @@
+#!/bin/sh
+# Decimal comparison, exit-status style: 2.9 is GREATER than 2.17 here (use
+# vercmp for versions). Mirrors fpcmp() in envs/bash/functions.sh.
+#     if ( { fpcmp 2.9 -gt 2.17 } ) then ... endif
+
+if [ $# -ne 3 ]; then
+    echo "usage: fpcmp n1 (-eq|-gt|-ge|-lt|-le) n2" >&2
+    exit 2
+fi
+
+case $2 in
+    -eq) op='==' ;;
+    -gt) op='>' ;;
+    -ge) op='>=' ;;
+    -lt) op='<' ;;
+    -le) op='<=' ;;
+    *)
+        echo "fpcmp: unknown operator: $2" >&2
+        exit 2
+        ;;
+esac
+
+exec awk -v a="$1" -v b="$3" "BEGIN { exit !(a + 0 $op b + 0) }"

@@ -83,11 +83,15 @@ i=1
 while :; do
     nnn="$(printf '%03d' "$i")"
     pf="bash${compact}-${nnn}"
-    if ! curl -fsSL -o "/tmp/${pf}" "${patch_dir_url}/${pf}" 2>/dev/null; then
-        break
-    fi
-    patch -p0 < "/tmp/${pf}"
-    rm -f "/tmp/${pf}"
+    # Only a 404 ends the series: any other failure would silently ship a
+    # lower patchlevel.
+    code=$(curl -sSL -o "$WORK/${pf}" -w '%{http_code}' "${patch_dir_url}/${pf}") || code="curl-failed"
+    case "$code" in
+        200) ;;
+        404) break ;;
+        *) echo "ERROR: fetching ${pf} failed (HTTP ${code})" >&2; exit 1 ;;
+    esac
+    patch -p0 < "$WORK/${pf}"
     maxpatch="$i"
     i=$((i + 1))
 done

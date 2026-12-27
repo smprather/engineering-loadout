@@ -825,6 +825,28 @@ def _exclusion_policy():
     return policy
 
 
+def _expand_selection(tokens, registry):
+    """expand_groups() for the names asked for, with glob tokens as SWEEPS.
+
+    A literal name is a demand (a disabled one is an error); a pattern drops its
+    disabled matches with one note, like a group does. A pattern matching
+    nothing passes through for the usual unknown-package warning."""
+    disabled = disabled_packages(registry)
+    out = set()
+    dropped = set()
+    for token in tokens:
+        if token.startswith("@") or not any(ch in token for ch in "*?["):
+            out |= expand_groups([token], registry)
+            continue
+        matched = _expand_glob_names([token], registry)
+        off = {n for n in matched if n in disabled and not n.startswith("@")}
+        dropped |= off
+        out |= expand_groups([n for n in matched if n not in off], registry, _stack=(token,))
+    if dropped:
+        eprint(f"  note: skipped disabled package(s): {', '.join(sorted(dropped))}")
+    return out
+
+
 def resolve_tool_selection(args, registry, exclude=None):
     """Resolve CLI selectors into a frozenset of package names.
 
@@ -900,9 +922,9 @@ def resolve_tool_selection(args, registry, exclude=None):
     if only:
         if add:
             warn("--only overrides --add; --add is ignored")
-        selected = expand_groups(_parse_namelist(only), registry)
+        selected = _expand_selection(_parse_namelist(only), registry)
     elif add:
-        selected = expand_groups(_parse_namelist(add), registry)
+        selected = _expand_selection(_parse_namelist(add), registry)
     else:
         raise ResolverError("no packages specified")
 
@@ -1700,7 +1722,7 @@ class _ArchiveStore:
         part0 = path + ".part-000"
         if not os.path.isfile(part0):
             return None
-        parts = glob_paths_glob(path + ".part-*")
+        parts = glob_paths_glob(glob.escape(path) + ".part-*")
         # Hash each chunk as stored -- the manifest records per-chunk sha256.
         _verify_source_files(parts)
         # Dot-hidden prefix: never matches the `clean --all` temp-root sweep
@@ -1725,7 +1747,7 @@ class _ArchiveStore:
         if os.path.isfile(path):
             return [path]
         if os.path.isfile(path + ".part-000"):
-            return glob_paths_glob(path + ".part-*")
+            return glob_paths_glob(glob.escape(path) + ".part-*")
         return None
 
     def open_logical(self, path):
@@ -1740,7 +1762,7 @@ class _ArchiveStore:
             return open(path, "rb")
         if not os.path.isfile(path + ".part-000"):
             return None
-        parts = glob_paths_glob(path + ".part-*")
+        parts = glob_paths_glob(glob.escape(path) + ".part-*")
         _verify_source_files(parts)
         return _PartsReader(path, parts)
 
@@ -1806,24 +1828,25 @@ def _prepare_wheels_dir(wheels_dir):
     """
     # uv installs whatever --find-links offers, so every wheel and every chunk is
     # hashed against the manifest before uv can see it.
+    wheels_glob = glob.escape(wheels_dir)  # a "[" in the repo path is not a pattern
     _verify_source_files(
-        sorted(glob.glob(os.path.join(wheels_dir, "*.whl")) + glob.glob(os.path.join(wheels_dir, "*.whl.part-*")))
+        sorted(glob.glob(os.path.join(wheels_glob, "*.whl")) + glob.glob(os.path.join(wheels_glob, "*.whl.part-*")))
     )
-    chunked = glob.glob(os.path.join(wheels_dir, "*.whl.part-000"))
+    chunked = glob.glob(os.path.join(wheels_glob, "*.whl.part-000"))
     if not chunked:
         return wheels_dir, lambda: None
 
     tmp_dir = tempfile.mkdtemp(prefix=".loadout-wheels.", dir=_tmp_root())
 
     # Copy whole wheels directly.
-    for whl in glob.glob(os.path.join(wheels_dir, "*.whl")):
+    for whl in glob.glob(os.path.join(wheels_glob, "*.whl")):
         shutil.copy2(whl, tmp_dir)
 
     # Rejoin chunked wheels.
     for part0 in chunked:
         base = part0[: -len(".part-000")]  # logical .whl path
         dest = os.path.join(tmp_dir, os.path.basename(base))
-        parts = sorted(glob.glob(base + ".part-*"))
+        parts = sorted(glob.glob(glob.escape(base) + ".part-*"))
         print(f"  Rejoining: {os.path.basename(base)} ({len(parts)} parts)")
         with open(dest, "wb") as out:
             for part in parts:
@@ -2068,6 +2091,22 @@ def _sigint_handler(signum, frame):
         sys.exit(130)
     _INTERRUPT_REQUESTED = True
     eprint("\n^C received -- finishing current step then exiting. (Press Ctrl-C again to force quit.)")
+
+
+@contextlib.contextmanager
+def _interruptible_prompt():
+    """Make Ctrl-C raise KeyboardInterrupt while waiting at a prompt.
+
+    _sigint_handler only records the request, so input() resumed and a bare
+    ENTER then accepted the very thing the user had just tried to abort. A ^C
+    already pending when the prompt comes up aborts too."""
+    previous = signal.signal(signal.SIGINT, signal.default_int_handler)
+    try:
+        if _INTERRUPT_REQUESTED:
+            raise KeyboardInterrupt
+        yield
+    finally:
+        signal.signal(signal.SIGINT, previous)
 
 
 def run_install_step(thing, func, *args, **kwargs):
@@ -2991,19 +3030,27 @@ def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
     # can tell that an old pending entry's payload went stale (source changed or
     # vanished) and prune it, rather than letting the daemon apply an outdated
     # binary.
-    staged_map = {}  # name -> (staged_path, archive_path, src_archive_sha256)
+    staged_map = {}  # name -> (staged_path, archive_path, src_sha256, staged_sha256)
     for name in sorted(blocked_binaries):
         archive_path = os.path.join(bin_dir, name + ".xz")
         if not os.path.isfile(archive_path):
             continue
-        staged = os.path.join(files_dir, name)
+        # A fresh file name per staging: the daemon unlinks what it applied,
+        # and a fixed name would let that delete a newer staging of this binary.
+        staged = None
         try:
+            fd, staged = tempfile.mkstemp(prefix=name + ".", dir=files_dir)
+            os.close(fd)
             write_archive_atomic(archive_path, staged, 0o755)
         except (OSError, lzma.LZMAError, EOFError) as exc:
             warn(f"could not stage {name}: {exc}")
+            if staged is not None:
+                with contextlib.suppress(OSError):
+                    os.unlink(staged)
             continue
         try:
             src_sha = _sha256_file(archive_path)
+            staged_sha = _sha256_file(staged)
         except OSError as exc:
             warn(f"could not hash staged source for {name}: {exc}")
             try:
@@ -3011,7 +3058,7 @@ def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
             except OSError:
                 pass
             continue
-        staged_map[name] = (staged, archive_path, src_sha)
+        staged_map[name] = (staged, archive_path, src_sha, staged_sha)
         print(f"  staged pending op: {staged} -> {os.path.join(dest_bin_dir, name)}")
 
     if not staged_map:
@@ -3050,8 +3097,12 @@ def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
                     except OSError:
                         pass
                 warn(f"pruned stale pending op for {os.path.basename(dest)} (payload changed)")
-        for name, (staged, archive_path, src_sha) in staged_map.items():
+        for name, (staged, archive_path, src_sha, staged_sha) in staged_map.items():
             dest = os.path.join(dest_bin_dir, name)
+            superseded = existing.get(dest, {}).get("staged")
+            if superseded and superseded != staged:
+                with contextlib.suppress(OSError):
+                    os.unlink(superseded)
             existing[dest] = {
                 "type": "install_binary",
                 "dest": dest,
@@ -3059,6 +3110,7 @@ def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
                 "mode": 0o755,
                 "src_archive": archive_path,
                 "src_sha256": src_sha,
+                "staged_sha256": staged_sha,
                 "block": {"type": "proc_exe_absent", "path": dest},
             }
         _write_pending_state(existing, now)
@@ -3066,10 +3118,12 @@ def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
     # Copy daemon script to pending dir and spawn if not already running.
     daemon_src = os.path.join(repo_dir, PAYLOAD_DIR, "pending-daemon", "loadout-pending-daemon")
     daemon_dst = os.path.join(_PENDING_DIR, "daemon.py")
+    daemon_outdated = False
     if os.path.isfile(daemon_src):
         # Executed below with sys.executable: verify it like any payload file.
         _verify_source_files([daemon_src])
         try:
+            daemon_outdated = os.path.isfile(daemon_dst) and _sha256_file(daemon_dst) != _sha256_file(daemon_src)
             shutil.copy2(daemon_src, daemon_dst)
         except OSError as exc:
             warn(f"could not copy daemon script: {exc}")
@@ -3093,6 +3147,15 @@ def stage_pending_ops(blocked_binaries, bin_dir, dest_bin_dir, repo_dir):
                 running_pid = pid
         except OSError, ValueError:
             pass
+        # A daemon from another version may not understand these entries (the
+        # pre-staged_sha256 one drops every op), so replace it.
+        if running_pid is not None and daemon_outdated:
+            try:
+                os.kill(running_pid, signal.SIGTERM)
+                os.unlink(pid_file)
+                running_pid = None
+            except OSError as exc:
+                warn(f"could not stop the outdated pending-ops daemon (pid {running_pid}): {exc}")
         if running_pid is not None:
             print(f"  pending-ops daemon already running (pid {running_pid})")
             return
@@ -4210,11 +4273,11 @@ def _uv_tool_wheel_files(wheels_dir, tool_name):
     norm = tool_name.lower().replace("-", "_").replace(".", "_")
     files = []
     for stem in dict.fromkeys((tool_name, norm)):
-        whole = sorted(glob.glob(os.path.join(wheels_dir, stem + "-*.whl")))
+        whole = sorted(glob.glob(os.path.join(glob.escape(wheels_dir), stem + "-*.whl")))
         if whole:
             files.extend(f for f in whole if f not in files)
             continue
-        parts = glob.glob(os.path.join(wheels_dir, stem + "-*.whl.part-*"))
+        parts = glob.glob(os.path.join(glob.escape(wheels_dir), stem + "-*.whl.part-*"))
         for base in sorted({p.rsplit(".part-", 1)[0] for p in parts}):
             files.extend(
                 sorted(
@@ -4835,7 +4898,7 @@ def _bundled_font_names(repo_dir):
 
 
 # Index files mkfontscale/mkfontdir/fc-cache generate in any font dir.
-_FONT_DIR_METADATA = {".uuid", "fonts.dir", "fonts.scale", "fonts.alias"}
+_FONT_DIR_METADATA = {".uuid", "fonts.dir", "fonts.scale"}
 
 
 def _scan_font_backup(backup, live, bundle_names):
@@ -5172,8 +5235,10 @@ def _place_staged_tree(stage, dest_dir):
     into place with os.replace -- an inode swap. A non-directory that would
     replace a real directory is refused, never rmtree'd: extractall failed
     loudly on that clash, and the directory may hold user or foreign content in
-    the prefix. Directory modes are applied deepest-first after their children
-    are placed, so a read-only archive directory cannot block its own contents.
+    the prefix. Only directories created here get a mode, deepest-first after
+    their children are placed, so a read-only archive directory cannot block its
+    own contents. An existing directory keeps its mode (the staged one is just
+    the installer's umask) and only gains owner write/execute.
     Returns the entries placed."""
     placed = 0
     dir_modes = []
@@ -5187,11 +5252,13 @@ def _place_staged_tree(stage, dest_dir):
             if os.path.islink(src):
                 files.append(name)  # a symlink to a dir is placed like a file
                 continue
-            if not os.path.isdir(tgt):
+            if os.path.isdir(tgt):
+                _grant_owner_write(tgt)
+            else:
                 if os.path.lexists(tgt):
                     remove_path(tgt)
                 os.mkdir(tgt)
-            dir_modes.append((tgt, stat.S_IMODE(os.lstat(src).st_mode)))
+                dir_modes.append((tgt, stat.S_IMODE(os.lstat(src).st_mode)))
             descend.append(name)
             placed += 1
         dirs[:] = descend
@@ -5213,7 +5280,9 @@ def _place_staged_tree(stage, dest_dir):
             placed += 1
     for tgt, mode in reversed(dir_modes):
         try:
-            os.chmod(tgt, mode | stat.S_IWUSR | stat.S_IXUSR)
+            # mkdir inherited setgid from the parent; keep it.
+            setgid = os.lstat(tgt).st_mode & stat.S_ISGID
+            os.chmod(tgt, mode | setgid | stat.S_IWUSR | stat.S_IXUSR)
         except OSError:
             pass
     return placed
@@ -6054,15 +6123,8 @@ def install_mate_terminal_runtime(repo_dir, home, selected_tools, registry=None)
     try:
         ensure_dir(local_dir, "mate-terminal runtime")
 
-        # Remove stale bundle paths before re-extracting.
-        for stale in (
-            os.path.join(local_dir, "bin", "mate-terminal"),
-            os.path.join(local_dir, "bin", "mate-terminal.bin"),
-            os.path.join(local_dir, "share", "glib-2.0", "schemas", "org.mate.interface.gschema.xml"),
-            os.path.join(local_dir, "share", "glib-2.0", "schemas", "org.mate.terminal.gschema.xml"),
-        ):
-            remove_if_exists(stale)
-
+        # No pre-removal: extraction replaces every bundle file by inode swap,
+        # so a failed extract leaves the previous install in place.
         placed = pv_extract_tar(archive, local_dir)
     finally:
         _archive.release(archive)  # a rejoined chunked archive is not kept until exit
@@ -6757,16 +6819,65 @@ def install_nvim_lazy_update(repo_dir, home, selected_tools=None):
         record_result("Neovim Lazy restore", "FAIL", f"Lazy restore rc={res.returncode}")
 
 
+def _extract_snapshot(tf, dest_dir):
+    """Extract a snapshot archive, keeping its symlinks exactly as stored.
+
+    A backed-up link may point anywhere (a stow ~/.vimrc), which both the
+    "data" filter and _validate_tar_members refuse. Symlinks are therefore
+    created here, AFTER every other member went through the data filter, and no
+    member (nor hardlink target) may pass through one: nothing is ever written
+    or read through a link the archive supplied.
+    """
+
+    def clean(name):
+        if os.path.isabs(name) or ".." in name.split("/"):
+            raise RuntimeError(f"unsafe tar member path: {name}")
+        return os.path.normpath(name)
+
+    members = tf.getmembers()
+    links = {clean(m.name): m for m in members if m.issym()}
+    if len(links) != sum(m.issym() for m in members):
+        raise RuntimeError("unsafe snapshot: duplicate symlink member")
+    others = [m for m in members if not m.issym()]
+    for member in members:
+        paths = [clean(member.name)]
+        if member.islnk():
+            paths.append(clean(member.linkname))
+        for index, path in enumerate(paths):
+            parts = path.split("/")
+            through = any("/".join(parts[:i]) in links for i in range(1, len(parts)))
+            # Only a symlink member itself may be named by a link path.
+            if through or (path in links and (index or not member.issym())):
+                raise RuntimeError(f"unsafe tar member path through a symlink: {member.name}")
+    tf.extractall(dest_dir, members=others, filter="data")
+    for name, member in links.items():
+        path = os.path.join(dest_dir, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        os.symlink(member.linkname, path)
+
+
 def restore_backup(backup_path, home, registry=None):
+    try:
+        _restore_backup(backup_path, home, registry)
+    except (OSError, RuntimeError, EOFError, tarfile.TarError, subprocess.CalledProcessError, InstallRefused) as exc:
+        eprint(f"Error: cannot restore {backup_path}: {' '.join(str(exc).split())}")
+        sys.exit(1)
+
+
+def _restore_backup(backup_path, home, registry):
     if os.path.isfile(backup_path) and backup_path.endswith(".tar.bz2"):
         tmp_dir = tempfile.mkdtemp(prefix=".loadout-restore_", dir=_tmp_root())
         try:
             with tarfile.open(backup_path, "r:bz2") as tf:
-                safe_extract_tar(tf, tmp_dir)
+                _extract_snapshot(tf, tmp_dir)
             inner = os.path.basename(backup_path)[: -len(".tar.bz2")]
             extracted = os.path.join(tmp_dir, inner)
-            if not os.path.isdir(extracted):
-                entries = [e for e in os.listdir(tmp_dir) if os.path.isdir(os.path.join(tmp_dir, e))]
+            if not os.path.isdir(extracted) or os.path.islink(extracted):
+                entries = [
+                    e
+                    for e in os.listdir(tmp_dir)
+                    if os.path.isdir(os.path.join(tmp_dir, e)) and not os.path.islink(os.path.join(tmp_dir, e))
+                ]
                 if not entries:
                     eprint(f"Error: Backup archive is empty: {backup_path}")
                     sys.exit(1)
@@ -6824,7 +6935,20 @@ _ENV_SNAPSHOT_STATIC = (
     ".config/helix/languages.toml",
     ".config/pip/pip.conf",
     ".config/btop/btop.conf",
+    # User-owned, but env-xfce4-terminal appends its padding block to it.
+    ".config/gtk-3.0/gtk.css",
 )
+
+
+def _in_snapshot(backup_dir, rel):
+    """True when the snapshot holds `rel` itself, not something reached through
+    a symlinked parent inside the snapshot (which would copy from outside it)."""
+    path = backup_dir
+    for part in rel.split("/")[:-1]:
+        path = os.path.join(path, part)
+        if os.path.islink(path):
+            return False
+    return os.path.lexists(os.path.join(backup_dir, rel))
 
 
 def _env_snapshot_targets(registry=None):
@@ -6856,7 +6980,7 @@ def _restore_backup_dir(backup_dir, home, source_display=None, registry=None):
     # user-owned ~/.bash_login, a ~/.tmux.local.conf from before the tmux
     # migration -- is left alone.
     for rel in _env_snapshot_targets(registry):
-        if not os.path.lexists(os.path.join(backup_dir, rel)):
+        if not _in_snapshot(backup_dir, rel):
             continue
         path = os.path.join(home, rel)
         if os.path.lexists(path):
@@ -6872,7 +6996,7 @@ def _restore_backup_dir(backup_dir, home, source_display=None, registry=None):
     # that safe_extract_tar's traversal filter cannot see. Non-target
     # entries are reported and left in the backup, not restored.
     targets = _env_snapshot_targets(registry)
-    present = [rel for rel in targets if os.path.lexists(os.path.join(backup_dir, rel))]
+    present = [rel for rel in targets if _in_snapshot(backup_dir, rel)]
     if not present:
         eprint("Error: Backup directory is empty")
         sys.exit(1)
@@ -6929,22 +7053,30 @@ def preserve_layers_from_symlink(home, config_name, layers, label):
     and creating a fresh directory used to discard every layer the user kept at
     the link target (corp/site/team/project/user). Copy those layers aside
     first, then replace the link with a real directory and move them back.
+    `layers` are paths relative to the config dir; each may be a dir or a file.
+    The link target is only read.
     """
     config = os.path.join(home, ".config", config_name)
     saved = {}
     if os.path.islink(config):
         for layer in layers:
             src = os.path.join(config, layer)
-            if os.path.isdir(src):
-                tmp = tempfile.mkdtemp(prefix=f".loadout-layer-{layer}-", dir=_tmp_root())
-                shutil.rmtree(tmp)
-                shutil.copytree(src, tmp, symlinks=True)
-                saved[layer] = tmp
+            if os.path.exists(src):
+                tmp = tempfile.mkdtemp(prefix=".loadout-layer-", dir=_tmp_root())
+                copy = os.path.join(tmp, "layer")
+                if os.path.isdir(src):
+                    shutil.copytree(src, copy, symlinks=True)
+                else:
+                    shutil.copy2(src, copy)
+                saved[layer] = copy
         require_writable_parent(config, label)
         os.unlink(config)
         ensure_dir(config, label)
-        for layer, tmp in saved.items():
-            shutil.move(tmp, os.path.join(config, layer))
+        for layer, copy in saved.items():
+            dest = os.path.join(config, layer)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.move(copy, dest)
+            os.rmdir(os.path.dirname(copy))
     else:
         ensure_dir(config, label)
 
@@ -7330,6 +7462,13 @@ def _install_env_bash(repo_dir, home):
 def _install_env_nvim(repo_dir, home):
     nvim_src = os.path.join(repo_dir, "envs", "nvim")
     nvim_config = os.path.join(home, ".config", "nvim")
+    # A symlinked config (stow-style dotfiles) must not be written through: the
+    # delete-syncs below would remove the user's files and the backup holds only
+    # the link. Materialize it, carrying over what is the user's.
+    linked = os.path.islink(nvim_config)
+    keep = [os.path.join("lua", name) for name in ("user", "corp", "site", "team", "project", "custom")]
+    keep += [os.path.join("after", "ftplugin"), "lazy-lock.json"]
+    preserve_layers_from_symlink(home, "nvim", keep, "Neovim config")
     ensure_dir(os.path.join(nvim_config, "after", "lsp"), "Neovim config")
     ensure_dir(os.path.join(nvim_config, "after", "ftplugin"), "Neovim config")
     ensure_dir(os.path.join(nvim_config, "lsp"), "Neovim config")
@@ -7338,7 +7477,8 @@ def _install_env_nvim(repo_dir, home):
     # (and the opt-in --allow-online-plugin-sync path) reproduce exactly the
     # vetted plugin commits, not upstream HEAD.
     _lock_src = os.path.join(nvim_src, "lazy-lock.json")
-    if os.path.isfile(_lock_src):
+    # The user's pins carried over from a symlinked config survive this run.
+    if os.path.isfile(_lock_src) and not (linked and os.path.isfile(os.path.join(nvim_config, "lazy-lock.json"))):
         install_path(_lock_src, os.path.join(nvim_config, "lazy-lock.json"), False)
     install_path(os.path.join(nvim_src, "lua", "global"), os.path.join(nvim_config, "lua", "global"), False)
     sync_dir(os.path.join(nvim_src, "lsp"), os.path.join(nvim_config, "lsp"), delete=True)
@@ -7456,7 +7596,8 @@ def _install_tmux_user_layer(repo_dir, home, tmux_config):
 
     print("Legacy tmux user config found at ~/.tmux.local.conf.\nThe new user layer is ~/.config/tmux/tmux-user.conf.")
     try:
-        answer = input("Move it now [Y/n]: ").strip().lower()
+        with _interruptible_prompt():
+            answer = input("Move it now [Y/n]: ").strip().lower()
     except EOFError:
         answer = "n"
     if answer in ("", "y", "yes"):
@@ -7812,9 +7953,7 @@ def _install_env_st(repo_dir, home):
     if not os.path.isdir(src):
         return
     st_dir = os.path.join(home, ".config", "st")
-    if os.path.islink(st_dir):
-        os.unlink(st_dir)
-    ensure_dir(st_dir, "st config")
+    preserve_layers_from_symlink(home, "st", CONFIG_LAYERS, "st config")
     install_path(
         os.path.join(src, "global"),
         os.path.join(st_dir, "global"),
@@ -8200,6 +8339,9 @@ def install_copy_mode(repo_dir, home, selected_pkgs=None, registry=None):
         if _install_env_generic(pkg_name, entry, repo_dir, home):
             handled.add(pkg_name)
             record_result(pkg_name, "OK", "")
+        else:
+            # A selected package that installed nothing must not exit 0.
+            record_result(pkg_name, "FAIL", "not installed: refused or no usable source")
 
 
 def run_post_install_hooks(hooks, repo_dir, home, args, backup_dir, install_root=None):
@@ -9228,7 +9370,7 @@ def _doctor_host_contract_gaps(registry, install_root):
     for soname, pkg, lib_dir in contracts:
         if pkg not in registry or soname in host_sonames:
             continue
-        pkg_dir = os.path.join(install_root, lib_dir)
+        pkg_dir = os.path.join(_local_root(install_root), lib_dir)
         if not os.path.isdir(pkg_dir):
             continue  # not installed here; nothing to fail yet
         if os.path.exists(os.path.join(pkg_dir, soname)):
@@ -9246,6 +9388,7 @@ def cmd_doctor(args, registry, repo_dir):
     print()
 
     missing = []
+    stash_unfetched = False
     checked = 0
     for name in sorted(registry):
         entry = registry[name]
@@ -9264,7 +9407,7 @@ def cmd_doctor(args, registry, repo_dir):
             if "PLATFORM" in resolved and platform_dir:
                 resolved = resolved.replace("PLATFORM", os.path.basename(platform_dir))
             # Glob with shell-style wildcards
-            full_path = os.path.join(repo_dir, resolved)
+            full_path = os.path.join(glob.escape(repo_dir), resolved)
             matches = glob_paths_glob(full_path)
             if not matches:
                 # Large archives are auto-chunked into .part-NNN by
@@ -9272,13 +9415,21 @@ def cmd_doctor(args, registry, repo_dir):
                 # once that happens. Accept the chunks as a present archive.
                 matches = glob_paths_glob(full_path + ".part-*")
             if not matches:
-                missing.append((name, kind, resolved))
+                if name == "nvim-plugin-stash":
+                    stash_unfetched = True
+                else:
+                    missing.append((name, kind, resolved))
     if missing:
         print(f"Missing archives ({len(missing)} of {checked} checked):")
         for n, k, p in missing:
             print(f"  [{k}] {n}: {p}")
     else:
-        print(f"All {checked} runtime/data/font/python-base archives present.")
+        present = checked - 1 if stash_unfetched else checked
+        print(f"All {present} bundled runtime/data/font/python-base archives present.")
+    if stash_unfetched:
+        # A release asset, not git payload: every fresh clone starts without it,
+        # so its absence is a note and never a damaged payload.
+        print("nvim-plugin-stash is a release asset and is not fetched yet: run ./tools/fetch-stash")
     print()
 
     # Bin/lib artifact check. doctor previously only validated runtime archives, so a
@@ -9446,7 +9597,8 @@ def cmd_doctor(args, registry, repo_dir):
             else:
                 print(f"content-manifest verified: {len(_CONTENT_MANIFEST)} files match")
 
-    return 0 if not missing and not unknown_deps and not handler_missing and not verify_failed else 2
+    failed = missing or missing_artifacts or unknown_deps or handler_missing or verify_failed
+    return 2 if failed else 0
 
 
 def glob_paths_glob(pattern):
@@ -9482,6 +9634,8 @@ def _artifact_paths(entry, repo_dir, platform_dir):
     out = set()
 
     def _add(pattern):
+        if pattern.startswith(repo_dir):  # the repo path itself is literal
+            pattern = glob.escape(repo_dir) + pattern[len(repo_dir) :]
         for pat in (pattern, pattern + ".part-*"):
             for p in glob_paths_glob(pat):
                 if os.path.isfile(p):
@@ -9753,8 +9907,9 @@ def confirm_transaction(assume_yes):
         eprint("       or --dry-run to see the transaction without installing.")
         return False
     try:
-        answer = input("Is this ok [Y/n]: ").strip().lower()
-    except EOFError, KeyboardInterrupt:
+        with _interruptible_prompt():
+            answer = input("Is this ok [Y/n]: ").strip().lower()
+    except EOFError:
         print()
         return False
     return answer in ("", "y", "yes")
@@ -9793,14 +9948,6 @@ def cmd_install(args, registry, selected_tools, repo_dir, home):
 
     # Test-only dependency capture (no-op unless tests/run-all armed the marker).
     _record_install_deps(selected_tools, registry, repo_dir)
-
-    # $HOME state a RETIRED env wrote is nobody's job but ours (issue #21): park
-    # the env-cargo cargo config while it still points at a store that is gone,
-    # so the next `cargo` command works instead of blaming a missing registry.
-    # Both the install root and the invoking user's home are checked: with
-    # --dest-dir they differ, and the file belongs to whichever home it is in.
-    for _base in dict.fromkeys((home, os.path.expanduser("~"))):
-        remove_stale_env_cargo_config(_base)
 
     print(f"Loadout repo: {repo_dir}")
     if args.dest_dir:
@@ -9858,6 +10005,23 @@ def cmd_install(args, registry, selected_tools, repo_dir, home):
         warn("no backup taken (--no-backup): existing files will be overwritten")
     else:
         backup_dir = run_install_step("backup", backup_existing, env_home, repo_dir, registry) or ""
+        # The env handlers overwrite (and delete-sync) what the backup was to
+        # hold: without one, stop before anything is replaced.
+        failed = [detail for thing, status, detail in INSTALL_RESULTS if thing == "backup" and status == "FAIL"]
+        if failed:
+            eprint(f"Error: {failed[0]}")
+            eprint("       Nothing was installed. Fix the cause and re-run, or pass --no-backup to")
+            eprint("       install without a backup (existing files are then overwritten).")
+            eprint(f"       A partial backup may remain under {os.path.join(env_home, 'loadout_backups')}.")
+            return 1
+
+    # $HOME state a RETIRED env wrote is nobody's job but ours (issue #21): park
+    # the env-cargo cargo config while it still points at a store that is gone,
+    # so the next `cargo` command works instead of blaming a missing registry.
+    # Both the install root and the invoking user's home are checked: with
+    # --dest-dir they differ, and the file belongs to whichever home it is in.
+    for _base in dict.fromkeys((home, os.path.expanduser("~"))):
+        remove_stale_env_cargo_config(_base)
 
     _prebuilt_result = run_install_step("pre-built binaries", install_prebuilt_binaries, repo_dir, home, selected_tools)
     if isinstance(_prebuilt_result, tuple):
@@ -9986,7 +10150,7 @@ def cmd_install_v2(args, registry, repo_dir, home):
     # records to one test while several installer tests run concurrently.
     global _CAPTURE_DEST
     _CAPTURE_DEST = home
-    pkgs = _expand_positional_globs(list(getattr(args, "packages", None) or []), registry)
+    pkgs = list(getattr(args, "packages", None) or [])
     args.packages = pkgs
     if not pkgs:
         eprint("Error: no package specified")
@@ -9999,6 +10163,13 @@ def cmd_install_v2(args, registry, repo_dir, home):
             "@shared-all' plus 'loadout install @envs-all', or name packages explicitly."
         )
         return 1
+    if not registry:
+        # The resolver's "no registry" sentinel means EVERYTHING: installing
+        # on it would turn any @group into every env config, unprompted and
+        # with no backup.
+        eprint("Error: payload/packages.json is missing, unreadable, empty or of an unsupported schema.")
+        eprint("       Refusing to install. Update or re-clone this checkout.")
+        return 1
     _adapt_install_args(args)
     try:
         selected_tools = resolve_tool_selection(args, registry, exclude=_exclusion_policy())
@@ -10007,14 +10178,23 @@ def cmd_install_v2(args, registry, repo_dir, home):
         return 1
     # Catch unknown package names before we proceed (resolver silently drops
     # them with a warn; package managers exit non-zero).
-    unknown = [n for n in pkgs if not n.startswith("@") and n != "all" and n not in registry]
+    # A glob that matched nothing survives expansion and errors by name here.
+    named = _expand_positional_globs(pkgs, registry)
+    unknown = [n for n in named if not n.startswith("@") and n != "all" and n not in registry]
     if unknown:
         for n in unknown:
             eprint(f"Error: no match for argument: {n}")
         return 1
 
+    if not selected_tools and not getattr(args, "dry_run", False):
+        # A sweep that policy or "disabled" emptied: a no-op. Running the
+        # phases anyway printed an install summary for nothing.
+        print("Nothing to install.")
+        return 0
+
     if selected_tools:
-        render_transaction(pkgs, selected_tools, registry, repo_dir)
+        requested = [n for n in named if n.startswith("@") or n in selected_tools]
+        render_transaction(requested, selected_tools, registry, repo_dir)
         # --dry-run falls THROUGH to cmd_install, which prints the by-kind
         # "Resolved N packages" listing and stops. The table augments that
         # output rather than replacing it -- tests/check-installer parses the
@@ -10029,7 +10209,7 @@ def cmd_install_v2(args, registry, repo_dir, home):
 
 def cmd_resolve_v2(args, registry):
     """Adapter for the new positional-args resolve verb."""
-    pkgs = _expand_positional_globs(list(getattr(args, "packages", None) or []), registry)
+    pkgs = list(getattr(args, "packages", None) or [])
     args.packages = pkgs
     if not pkgs:
         eprint("Error: no package specified")
@@ -10184,10 +10364,12 @@ def cmd_clean(args):
         return 1
     removed = []
     reported = False
+    failed = False
     if do_fonts:
         repo_dir = os.path.dirname(os.path.abspath(__file__))
         dirs = _font_dirs(_resolve_home(None), os.path.expanduser("~"))
-        for backup, count, size, kept in _clean_font_backups(dirs, _bundled_font_names(repo_dir)):
+        bundle_names = _bundled_font_names(repo_dir)
+        for backup, count, size, kept in _clean_font_backups(dirs, bundle_names):
             reported = True
             state = "kept" if os.path.isdir(backup) else "removed"
             print(f"font backup {state}: {backup} ({count} bundle file(s), {_human_size(size)} freed)")
@@ -10195,6 +10377,10 @@ def cmd_clean(args):
                 print(f"  not from the bundle, kept: {path}")
             if len(kept) > 20:
                 print(f"  ... (+{len(kept) - 20} more kept)")
+        for backup, live in _font_backup_dirs(dirs):
+            if _scan_font_backup(backup, live, bundle_names)[0]:
+                eprint(f"Could not remove every bundle file from {backup}")
+                failed = True
     if do_logs:
         for path in (_RUN_LOG_FIXED_PATH,):
             if os.path.exists(path):
@@ -10203,6 +10389,7 @@ def cmd_clean(args):
                     removed.append(path)
                 except OSError as exc:
                     eprint(f"Could not remove {path}: {exc}")
+                    failed = True
     if do_pending:
         try:
             pst = os.lstat(_PENDING_DIR)
@@ -10220,6 +10407,7 @@ def cmd_clean(args):
                 removed.append(_PENDING_DIR)
             except OSError as exc:
                 eprint(f"Could not remove {_PENDING_DIR}: {exc}")
+                failed = True
     if do_extra:
         tmp_root = _tmp_root()
         for name in os.listdir(tmp_root):
@@ -10238,11 +10426,12 @@ def cmd_clean(args):
                     removed.append(full)
                 except OSError as exc:
                     eprint(f"Could not remove {full}: {exc}")
+                    failed = True
     for path in removed:
         print(f"removed: {path}")
-    if not removed and not reported:
+    if not removed and not reported and not failed:
         print("(nothing to clean)")
-    return 0
+    return 1 if failed else 0
 
 
 def _pending_daemon_alive():
@@ -10257,7 +10446,7 @@ def _pending_daemon_alive():
         os.kill(pid, 0)
     except OSError:
         return False
-    return True
+    return _pid_is_pending_daemon(pid)
 
 
 # Aliases (e.g. `update` -> `upgrade`, `describe` -> `info`) are declared on the
@@ -10732,12 +10921,11 @@ def cli_snapshot():
 
 
 @cli_snapshot.command(name="create", short_help="Snapshot the destination without installing.")
-@click.argument("name", required=False, default=None)
 @_dest_dir_option
 @click.pass_context
-def cli_snapshot_create(ctx, name, dest_dir):
+def cli_snapshot_create(ctx, dest_dir):
     """Take a snapshot of the destination directory without performing an install."""
-    args = _ctx_args(ctx, snapshot_cmd="create", name=name, dest_dir=dest_dir)
+    args = _ctx_args(ctx, snapshot_cmd="create", dest_dir=dest_dir)
     ctx.exit(cmd_snapshot(args, ctx.obj["repo_dir"], _snapshot_target(ctx, dest_dir)))
 
 
@@ -10960,6 +11148,11 @@ def main(argv):
     except click.exceptions.ClickException as exc:
         exc.show()
         return exc.exit_code or 1
+    except InstallRefused as exc:
+        # Raised outside a run_install_step row (an unwritable install root,
+        # snapshot target): a refusal, not a crash.
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     except ContentVerificationError as exc:
         # The content manifest is the tamper-evidence boundary. When it trips, say so in
         # plain words -- a Python traceback is the worst possible way to report that the

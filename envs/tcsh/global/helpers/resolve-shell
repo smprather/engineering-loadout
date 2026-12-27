@@ -12,6 +12,18 @@
 #                                           entry with it
 # Never `command -v` (nor csh's `which`): those answer with aliases and
 # builtins. Reads only LOADOUT_CFG_SHARED_PREFIX, HOME and PATH.
+#
+# --probe PATH: exit 0 when that shell runs `-c :` here, always silently.
+
+if [ "${1-}" = --probe ]; then
+    case ${2##*/} in
+        zsh | tcsh | csh) flag=-f ;;
+        fish) flag=--no-config ;;
+        *) flag= ;;
+    esac
+    "$2" ${flag:+"$flag"} -c : </dev/null >/dev/null 2>&1
+    exit
+fi
 
 v=${1-}
 case $v in

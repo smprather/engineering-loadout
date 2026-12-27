@@ -7,7 +7,7 @@ local paths = require("global.paths")
 -- tree second) rather than assuming stdpath("data").
 return {
     "nvim-treesitter/nvim-treesitter",
-    cond  = utils.buf_smaller_than(10),
+    cond  = vim.g.cfg_enable_treesitter ~= false and utils.buf_smaller_than(10),
     build = false,
     dir   = paths.has("loadout/vendor/nvim-treesitter")
             and paths.data("loadout/vendor/nvim-treesitter") or nil,

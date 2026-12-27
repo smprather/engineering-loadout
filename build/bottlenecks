@@ -48,7 +48,7 @@ SNAP_DIR = os.path.join(
 
 
 def read_rows(path):
-    """[(ts, scope, name, seconds, status)] from the runtime log."""
+    """[(ts, scope, name, seconds, status, detail)] from the runtime log."""
     rows = []
     if not os.path.isfile(path):
         return rows
@@ -61,19 +61,26 @@ def read_rows(path):
                 seconds = float(parts[3])
             except ValueError:
                 continue
-            rows.append((parts[0], parts[1], parts[2], seconds, parts[4]))
+            rows.append((parts[0], parts[1], parts[2], seconds, parts[4], parts[5] if len(parts) > 5 else ""))
     return rows
 
 
 def latest_release(rows):
-    """The timestamp of the most recent release-scope row."""
-    stamps = [ts for ts, scope, *_ in rows if scope == "release"]
-    return max(stamps) if stamps else None
+    """[(gate, seconds)] of the most recent release run.
+
+    Gate rows carry the release tag in `detail`; they finish at different times,
+    so a timestamp cannot group them. The "total" row and the scan's/smoke's own
+    "... incremental" rows are not gates. A re-run of a tag replaces its rows."""
+    gates = [r for r in rows if r[1] == "release" and r[2] != "total" and not r[2].endswith(" incremental")]
+    if not gates:
+        return []
+    tag = gates[-1][5]
+    return list({r[2]: r[3] for r in gates if r[5] == tag}.items())
 
 
 def report(rows, limit=15):
     by_name = defaultdict(list)
-    for _ts, scope, name, seconds, _status in rows:
+    for _ts, scope, name, seconds, *_ in rows:
         by_name[(scope, name)].append(seconds)
 
     for scope, title in (
@@ -91,17 +98,14 @@ def report(rows, limit=15):
 
     # The release runs its gates in parallel (4 workers), so the wall time is
     # bounded by the SLOWEST gate, not the sum. That is the number to watch.
-    rel = [r for r in rows if r[1] == "release" and r[2] != "total"]
-    if rel:
-        last = latest_release(rows)
-        gate_secs = [(r[2], r[3]) for r in rel if r[0] == last]
-        if gate_secs:
-            slowest = max(gate_secs, key=lambda g: g[1])
-            print("=== CRITICAL PATH of the last release (gates run in parallel)")
-            for name, secs in sorted(gate_secs, key=lambda g: -g[1]):
-                print(f"  {secs / 60:9.1f}m  {name}")
-            print(f"  -> bounded by the slowest gate: {slowest[0]} ({slowest[1] / 60:.1f}m)")
-            print()
+    gate_secs = latest_release(rows)
+    if gate_secs:
+        slowest = max(gate_secs, key=lambda g: g[1])
+        print("=== CRITICAL PATH of the last release (gates run in parallel)")
+        for name, secs in sorted(gate_secs, key=lambda g: -g[1]):
+            print(f"  {secs / 60:9.1f}m  {name}")
+        print(f"  -> bounded by the slowest gate: {slowest[0]} ({slowest[1] / 60:.1f}m)")
+        print()
 
 
 def snapshot(rows, name):
@@ -109,7 +113,7 @@ def snapshot(rows, name):
     os.makedirs(SNAP_DIR, exist_ok=True)
     path = os.path.join(SNAP_DIR, f"{name}.tsv")
     by_name = defaultdict(list)
-    for _ts, scope, name_, seconds, _status in rows:
+    for _ts, scope, name_, seconds, *_ in rows:
         by_name[(scope, name_)].append(seconds)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("scope\tname\tlast_seconds\tmedian_seconds\truns\n")

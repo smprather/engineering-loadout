@@ -15,22 +15,19 @@ root=$nvm_dir/versions/node
 default=
 [ -r "$nvm_dir/alias/default" ] && default=$(cat "$nvm_dir/alias/default" 2>/dev/null)
 if [ -n "$default" ]; then
-    case $default in
-        v*)
-            [ -d "$root/$default/bin" ] && {
-                printf '%s\n' "$root/$default/bin"
-                exit 0
-            }
-            ;;
-        *)
-            for candidate in "$root"/v"$default" "$root"/v"$default".*; do
-                [ -d "$candidate/bin" ] && {
-                    printf '%s\n' "$candidate/bin"
-                    exit 0
-                }
-            done
-            ;;
-    esac
+    # `20`, `v20` and `v20.1.0` all name versions. An exact directory wins, else
+    # the highest match (sort -V: the glob order puts v20.1.0 before v20.11.0).
+    want=v${default#v}
+    match=$want
+    [ -d "$root/$match/bin" ] || match=$(
+        for candidate in "$root/$want".*; do
+            [ -d "$candidate/bin" ] && printf '%s\n' "${candidate##*/}"
+        done | sort -V | tail -n 1
+    )
+    if [ -n "$match" ] && [ -d "$root/$match/bin" ]; then
+        printf '%s\n' "$root/$match/bin"
+        exit 0
+    fi
 fi
 
 latest=$(ls -1 "$root" 2>/dev/null | sort -V | tail -1)

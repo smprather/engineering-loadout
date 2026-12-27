@@ -39,8 +39,15 @@ fi
 
 # 1-2. A loadout-installed interpreter: the default install root, then the
 # legacy HOME-mode location.
+#
+# A relative XDG_DATA_HOME is invalid (XDG spec, and _xdg_data_home in
+# loadout_main.py): honouring it would exec an interpreter found under $PWD.
+case ${XDG_DATA_HOME:-} in
+/*) data_home=$XDG_DATA_HOME ;;
+*) data_home=${home:-~}/.local/share ;;
+esac
 if [ -n "$home" ]; then
-    for py in "${XDG_DATA_HOME:-$home/.local/share}/loadout/bin/python3.15" "$home/.local/bin/python3.15"; do
+    for py in "$data_home/loadout/bin/python3.15" "$home/.local/bin/python3.15"; do
         if [ -x "$py" ]; then
             exec "$py" "$main" "$@"
         fi
@@ -66,7 +73,7 @@ fi
 if [ -z "$archive" ]; then
     echo "loadout: no Python 3.15 found and no bundled archive to extract." >&2
     echo "Expected one of:" >&2
-    echo "  ${XDG_DATA_HOME:-${home:-~}/.local/share}/loadout/bin/python3.15   (installed via 'loadout install portable-python')" >&2
+    echo "  $data_home/loadout/bin/python3.15   (installed via 'loadout install portable-python')" >&2
     echo "  $boot_dir/bin/python3.15       (warm bootstrap cache)" >&2
     echo "  $repo_dir/payload/<platform>/portable-python-*.tar.xz  (release tarball)" >&2
     exit 1

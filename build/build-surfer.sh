@@ -117,7 +117,10 @@ cat > "$stage/surfer" <<'WRAP'
 # (gui_libs); the real ELF is the sibling surfer.bin. GLVND dispatchers
 # (libGL.so.1 ...) stay host-provided -- only the Mesa vendor side is bundled.
 
-bin_dir=$(CDPATH= cd "$(dirname "$0")" && pwd -P) || exit 1
+# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).
+_self=$0
+[ -L "$_self" ] && _self=$(readlink -f -- "$_self")
+bin_dir=$(CDPATH= cd "$(dirname "$_self")" && pwd -P) || exit 1
 prefix=$(CDPATH= cd "$bin_dir/.." && pwd -P) || exit 1
 
 WRAP

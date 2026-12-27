@@ -63,10 +63,20 @@
 # inlining this block. All exports are additive; caller-set values (including
 # pre-set LD_LIBRARY_PATH/LD_PRELOAD/LIBGL_DRIVERS_PATH) are always preserved.
 
+# ---- ldconfig lookup (shared by both probes) --------------------------------
+# PATH first; Debian/Ubuntu keep it in /sbin, which is not on a user's PATH.
+_ldconfig=$(command -v ldconfig 2>/dev/null) || _ldconfig=
+if [ -z "$_ldconfig" ]; then
+  for _cand in /sbin/ldconfig /usr/sbin/ldconfig; do
+    if [ -x "$_cand" ]; then _ldconfig="$_cand"; break; fi
+  done
+  unset _cand
+fi
+
 # ---- host GL probe + loadout Mesa/GLVND fallback (platform-conditioned) ----
 if [ "${LOADOUT_GUI_HOST_GL:-auto}" = "auto" ]; then
-  if command -v ldconfig >/dev/null 2>&1 \
-     && ! ldconfig -p 2>/dev/null | grep -q 'libEGL\.so\.1'; then
+  if [ -n "$_ldconfig" ] \
+     && ! "$_ldconfig" -p 2>/dev/null | grep -q 'libEGL\.so\.1'; then
     LOADOUT_GUI_HOST_GL=0
   else
     LOADOUT_GUI_HOST_GL=1
@@ -92,8 +102,8 @@ if [ "$_fc_mode" != "0" ]; then
   _host_fc=
   case "$_fc_mode" in
     auto)
-      if command -v ldconfig >/dev/null 2>&1; then
-        _host_fc=$(ldconfig -p 2>/dev/null | awk '/libfontconfig\.so\.1 /{print $NF; exit}')
+      if [ -n "$_ldconfig" ]; then
+        _host_fc=$("$_ldconfig" -p 2>/dev/null | awk '/libfontconfig\.so\.1 /{print $NF; exit}')
       fi
       ;;
     /*) _host_fc="$_fc_mode" ;;
@@ -129,4 +139,4 @@ if [ "$_fc_mode" != "0" ]; then
     unset _preload _restore_shim _shim_ok
   fi
 fi
-unset _host_fc _fc_mode
+unset _host_fc _fc_mode _ldconfig

@@ -127,9 +127,19 @@ vim.filetype.add({
         sub = "spice",
         net = "spice",
         pex = "spice",
-        pm = "spice",
         lib = "spice",
         inc = "spice",
+        -- .pm is both a SPICE model file and a Perl module: look inside.
+        pm = function(path, bufnr)
+            for _, l in ipairs(vim.api.nvim_buf_get_lines(bufnr or 0, 0, 200, false)) do
+                local card = l:lower():match("^%s*%.(%a+)%s")
+                if card == "model" or card == "subckt" or card == "lib" or card == "param" then
+                    return "spice"
+                end
+            end
+            local ok, ft = pcall(function() return require("vim.filetype.detect").pm(path, bufnr) end)
+            return ok and ft or "perl"
+        end,
     },
     pattern = {
         [".*%.spice"] = "spice",
@@ -146,13 +156,17 @@ vim.api.nvim_create_autocmd("BufReadPost", {
     callback = function(args)
         local line = vim.fn.line
         local valid_line = line([['"]]) >= 1 and line([['"]]) <= line("$")
-        local not_commit = vim.b[args.buf].filetype ~= "commit"
+        -- This runs before filetype detection, so ask for the type if unset.
+        local ft = vim.bo[args.buf].filetype
+        if ft == "" then ft = vim.filetype.match({ buf = args.buf }) end
+        local not_commit = ft ~= "gitcommit"
         if valid_line and not_commit then vim.cmd([[normal! g`"zz]]) end
     end,
 })
 
-if vim.g.loadout_plugins_enabled then
-    vim.api.nvim_create_autocmd({ "BufWritePre", "FileChangedShell", "InsertLeave" }, {
+-- Not FileChangedShell: any handler for it replaces the changed-on-disk warning.
+if vim.g.loadout_plugins_enabled and vim.g.cfg_enable_format ~= false then
+    vim.api.nvim_create_autocmd({ "BufWritePre", "InsertLeave" }, {
         group    = my_augroup1,
         pattern  = "*",
         callback = function(args) require("conform").format({ bufnr = args.buf }) end,
@@ -358,7 +372,7 @@ keymap("n", "<leader>w",  ":set wrap<cr>",   { noremap = true, silent = true, de
 keymap("n", "<leader>nw", ":set nowrap<cr>", { noremap = true, silent = true, desc = "Disable line wrap" })
 keymap("n", "<leader>ti", ":IBLToggle<cr>",  { noremap = true, silent = true, desc = "Toggle indent lines" })
 keymap("n", "<leader>ts", ToggleStuff,  { noremap = true, silent = true, desc = "Toggle prepare for copy selection" })
-keymap("n", "<leader>wsq", 'ysiw"',    { desc = "Word Surround Quotes" })
+keymap("n", "<leader>wsq", 'ciw"<C-r><C-o>-"<Esc>', { desc = "Word Surround Quotes" })
 keymap("n", "<leader>F",  "zR",        { desc = "Open all folds" })
 
 keymap("v", "<",  "<gv", noremap_silent)

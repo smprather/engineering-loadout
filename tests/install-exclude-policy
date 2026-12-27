@@ -45,4 +45,15 @@ env -i HOME="$test_home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" LANG="${LANG:-C.UT
 [ ! -e "$dest_dir/bin/pigz" ] || fail "excluded pigz was installed"
 grep -q "excluded by policy" "$test_home/install.log" || fail "no policy note in the install output"
 
+# A positional glob is a sweep, like a group: emptied by the policy it is a
+# no-op with a note, not the refusal a literal name gets.
+env -i HOME="$test_home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" LANG="${LANG:-C.UTF-8}" \
+    "$repo_dir/loadout" install -y 'pig*' --dest-dir "$dest_dir" --no-backup \
+    > "$test_home/glob.log" 2>&1 || {
+    tail -20 "$test_home/glob.log" >&2
+    fail "a glob emptied by the policy errored"
+}
+grep -q "Nothing to install" "$test_home/glob.log" || fail "emptied glob did not say so"
+[ ! -e "$dest_dir/bin/pigz" ] || fail "excluded pigz was installed by a glob"
+
 echo "Install exclude policy OK"

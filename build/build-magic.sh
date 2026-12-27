@@ -326,7 +326,10 @@ GUI_ENV_BLOCK="$REPO/build/gui-wrapper-env.sh"
     printf '# lib/magic/tcl/{magicexec,magicdnull}. Composed of: prefix header +\n'
     printf '# build/gui-wrapper-env.sh + the CAD_ROOT/TK_LIBRARY handoff.\n'
     # shellcheck disable=SC2016  # writing a shell script: $ must stay literal
-    printf 'prefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)\n'
+    printf '%s\n' '# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).'
+    printf '%s\n' '_self=$0'
+    printf '%s\n' '[ -L "$_self" ] && _self=$(readlink -f -- "$_self")'
+    printf 'prefix=$(CDPATH= cd -- "$(dirname -- "$_self")/.." && pwd -P)\n'
     printf 'CAD_ROOT="$prefix/lib"\n'
     printf 'export CAD_ROOT\n'
     printf '# Tk cannot find its script tree from lib/magic/tcl/ (executable-relative\n'
@@ -356,7 +359,10 @@ for s in ext2spice ext2sim; do
         head -1 "$STAGE/bin/$s"
         printf '# loadout: derive CAD_ROOT from this script'"'"'s install location.\n'
         # shellcheck disable=SC2016  # writing a shell script: $ must stay literal
-        printf 'prefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)\n'
+        printf '%s\n' '# Follow a symlink to this launcher (~/bin/x -> <prefix>/bin/x).'
+        printf '%s\n' '_self=$0'
+        printf '%s\n' '[ -L "$_self" ] && _self=$(readlink -f -- "$_self")'
+        printf 'prefix=$(CDPATH= cd -- "$(dirname -- "$_self")/.." && pwd -P)\n'
         printf 'CAD_ROOT="$prefix/lib"\n'
         printf 'export CAD_ROOT\n'
         tail -n +2 "$STAGE/bin/$s"
