@@ -237,7 +237,10 @@ overrides also apply to KLayout; no system configuration changes are needed.
 
 The GUI launchers keep Loadout's host-Fontconfig `LD_PRELOAD` out of child
 processes: `tmux`, shells, batch jobs and tools started inside a terminal
-inherit your environment, not the Fontconfig pin the wrapper needed itself.
+inherit your environment. The bundled GTK3 launchers also keep their X11
+and GIO module settings local to the application. A shell opened in MATE
+Terminal inherits your own GSettings backend, even though the terminal uses
+its keyfile backend.
 
 ```bash
 tests/prebuilt-binaries-almalinux8          # binary probe only
@@ -580,6 +583,8 @@ six-layer override chain (`global -> corp -> site -> team -> project -> user`),
 
 - `b` / `bb` / `bbb` ... -- `cd ..` up 1, 2, 3 levels
 - `cdd` / `cddd` ... -- `cd` to the N-th most recently modified directory
+- In tcsh, use `cd -- -dir` for a name starting with a dash, `cd -P link` for
+  the physical path, and `cd -L link` for the logical path. `cd -` goes back.
 - `g` -- ripgrep with sensible defaults (smart case, hidden, no-ignore)
 - `f` -- `fd` with sensible defaults, falls back to `find`
 - `gs` / `gc` / `gp` / `gd` / `ga` -- git status / commit / push / diff / add

@@ -43,6 +43,11 @@ tests/run-all               # Tier 1 + Tier 2 (installs into temp roots)
 tests/prebuilt-binaries-almalinux8 --full   # Tier 3, EL8 container, --network=none
 ```
 
+For GTK3 launcher changes, refresh shipped copies with
+`build/build-shell build/refresh-gui-wrappers --gtk3` and run
+`tests/gui-preload-restore`. The tcsh `cd` alias is exercised through a real
+PTY by `tests/install-env-tcsh`.
+
 Automation passes `-y` to `./loadout install` (non-TTY stdin aborts).
 
 ## Commit Rule

@@ -21,7 +21,9 @@ import lzma
 import os
 import subprocess
 import sys
+import tarfile
 import tempfile
+from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLATFORM = "payload/el8.x86_64.glibc2p28"
@@ -29,7 +31,7 @@ SHIM_XZ = os.path.join(REPO, PLATFORM, "lib64", "libloadout-preload-restore.so.x
 BLOCK = os.path.join(REPO, "build", "gui-wrapper-env.sh")
 REFRESH = os.path.join(REPO, "build", "refresh-gui-wrappers")
 
-PARENT_HELPERS = ("LOADOUT_CALLER_LD_PRELOAD=", "LOADOUT_CALLER_LD_PRELOAD_UNSET=")
+PARENT_HELPERS = ("LOADOUT_CALLER_LD_PRELOAD=", "LOADOUT_CALLER_LD_PRELOAD_UNSET=", "LOADOUT_APP_")
 
 
 def child_env(extra):
@@ -60,6 +62,68 @@ def check_child(name, lines, want_preload):
     return problems
 
 
+def check_gtk_launchers(prefix):
+    """Exercise the real wrappers with a probe in place of the display-dependent app."""
+    problems = []
+    payload = Path(REPO, PLATFORM)
+    bindir = prefix / "bin"
+    bindir.mkdir()
+    probe = prefix / "probe.py"
+    probe.write_text(
+        """import ctypes
+import json
+import subprocess
+
+get = ctypes.CDLL(None).g_getenv
+get.restype = ctypes.c_char_p
+keys = ["GDK_BACKEND", "GIO_MODULE_DIR", "GSETTINGS_BACKEND"]
+app = [get(key.encode()) for key in keys]
+print(json.dumps([value.decode() if value is not None else None for value in app]), flush=True)
+subprocess.run(["/bin/sh", "-c", "exec env"], check=True)
+""",
+        encoding="utf-8",
+    )
+    for app in ("mate-terminal", "xfce4-terminal"):
+        wrapper = bindir / app
+        if app == "mate-terminal":
+            with tarfile.open(payload / "runtime/mate-terminal.tar.xz") as archive:
+                wrapper.write_bytes(archive.extractfile("./bin/mate-terminal").read())
+        else:
+            wrapper.write_bytes(lzma.decompress((payload / "bin/xfce4-terminal.xz").read_bytes()))
+        wrapper.chmod(0o755)
+        (bindir / f"{app}.bin").symlink_to(sys.executable)
+        keys = ("GDK_BACKEND", "GIO_MODULE_DIR", "GSETTINGS_BACKEND")
+        for caller in ({}, dict.fromkeys(keys, ""), dict(zip(keys, ("wayland", "/caller/gio", "memory"), strict=True))):
+            # A caller who pins both settings on xfce needs no shim unless
+            # fontconfig also requests it. Use libc as a harmless stand-in.
+            modes = ["/lib64/libc.so.6"]
+            if app == "mate-terminal" or not caller.get("GDK_BACKEND"):
+                modes.append("0")
+            for fontconfig in modes:
+                env = {
+                    "PATH": "/usr/bin:/bin",
+                    "XDG_RUNTIME_DIR": str(prefix),
+                    "LOADOUT_GTK_X11": "1",
+                    "LOADOUT_GUI_HOST_GL": "1",
+                    "LOADOUT_GUI_HOST_FONTCONFIG": fontconfig,
+                    **caller,
+                }
+                out = subprocess.check_output([wrapper, probe], env=env, text=True).splitlines()
+                actual = json.loads(out[0])
+                want = [
+                    caller.get("GDK_BACKEND") or "x11",
+                    caller.get("GIO_MODULE_DIR") or str(prefix / "loadout-gio-empty"),
+                    "keyfile" if app == "mate-terminal" else caller.get("GSETTINGS_BACKEND"),
+                ]
+                if actual != want:
+                    problems.append(f"{app}: GLib sees {actual}, expected {want}")
+                problems.extend(check_child(app, out[1:], None))
+                child = dict(line.split("=", 1) for line in out[1:] if "=" in line)
+                if {key: child[key] for key in keys if key in child} != caller:
+                    problems.append(f"{app}: child did not inherit {caller}: {child}")
+    return problems
+
+
 def main():
     if not os.path.isfile(SHIM_XZ):
         print(f"FAIL: {os.path.relpath(SHIM_XZ, REPO)} is missing", file=sys.stderr)
@@ -67,7 +131,8 @@ def main():
     with lzma.open(SHIM_XZ, "rb") as fh:
         shim_bytes = fh.read()
     with tempfile.TemporaryDirectory(prefix=".loadout-gui-preload-") as tmp:
-        shim = os.path.join(tmp, "libloadout-preload-restore.so")
+        os.mkdir(os.path.join(tmp, "lib64"))
+        shim = os.path.join(tmp, "lib64", "libloadout-preload-restore.so")
         with open(shim, "wb") as fh:
             fh.write(shim_bytes)
 
@@ -100,6 +165,7 @@ def main():
         ]
         for name, extra, want, _detail in checks:
             problems.extend(check_child(name, child_env(extra), want))
+        problems.extend(check_gtk_launchers(Path(tmp)))
 
     block = open(BLOCK, encoding="utf-8").read()
     if "libloadout-preload-restore.so" not in block:
@@ -112,12 +178,10 @@ def main():
     if "libloadout-preload-restore.so" not in gui_libs:
         problems.append("gui_libs does not declare libloadout-preload-restore.so (shipped but unowned)")
 
-    check = subprocess.run([sys.executable, REFRESH, "--check"], capture_output=True, text=True)
-    if check.returncode != 0:
-        problems.append(
-            "shipped GUI wrappers do not carry the current block "
-            "(run build/refresh-gui-wrappers):\n" + (check.stdout + check.stderr).strip()
-        )
+    for flags in ([], ["--gtk3"]):
+        check = subprocess.run([sys.executable, REFRESH, "--check", *flags], capture_output=True, text=True)
+        if check.returncode != 0:
+            problems.append((check.stdout + check.stderr).strip())
 
     if problems:
         for problem in problems:

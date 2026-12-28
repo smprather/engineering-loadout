@@ -20735,3 +20735,18 @@
 2026-12-27T03:16:20Z	test:total	119	PASS	flags=--fast skipped=2
 2026-12-27T03:42:32Z	malware-scan-full	1245	PASS	YARA + ClamAV, 125789 files, 0 cached, 3 clamscan workers
 2026-12-27T03:54:32Z	tier3-full	626	PASS	prebuilt-binaries-almalinux8 --full: 319 OK, 22 skipped
+2026-12-28T17:52:11Z	gtk-runtime-probe	1	PASS	terminal-env-tcsh
+2026-12-28T17:52:30Z	build:shell	1	PASS	build-shell
+2026-12-28T17:57:44Z	gui-preload-restore	0	FAIL	terminal-env-tcsh
+2026-12-28T17:57:52Z	install-env-tcsh	90	PASS	terminal-env-tcsh
+2026-12-28T17:58:07Z	gui-preload-restore	1	FAIL	terminal-env-tcsh
+2026-12-28T17:58:39Z	gui-preload-restore	2	PASS	terminal-env-tcsh
+2026-12-28T17:59:12Z	gtk-terminal-install	1	FAIL	terminal-env-tcsh
+2026-12-28T18:00:54Z	build:gen-content-manifest	366	PASS	build-shell
+2026-12-28T18:01:01Z	gtk-terminal-install	2	PASS	terminal-env-tcsh
+2026-12-28T18:01:49Z	gtk-xvfb-terminals	8	FAIL	terminal-env-tcsh
+2026-12-28T18:02:17Z	gtk-xvfb-terminals	11	PASS	terminal-env-tcsh
+2026-12-28T18:04:09Z	clean-gate-tree	21	PASS	terminal-env-tcsh
+2026-12-28T18:28:08Z	tests/run-all--container	1370	PASS	terminal-env-tcsh
+2026-12-28T23:48:54Z	tests/run-all--fast	55	PASS	terminal-env-tcsh
+2026-12-28T23:49:00Z	el8-staged-payload	25	PASS	terminal-env-tcsh

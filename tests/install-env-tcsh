@@ -316,6 +316,28 @@ out=$(cd "$TMPHOME/probe" && tcsh_i 'cd newest/afile ; pwd')
 assert_no_csh_noise "cd to a file" "$out"
 echo "$out" | grep -q "probe/newest$" || fail "cd FILE did not land in its parent dir: [$out]"
 
+# tcsh's chdir has no --. The alias must consume it, protect literal option
+# names and keep the native directory-stack flags and previous directory.
+mkdir -p "$TMPHOME/probe/-p" "$TMPHOME/probe/-dir with space"
+ln -s newest "$TMPHOME/probe/link"
+out=$(cd "$TMPHOME/probe" && tcsh_i 'cd -- -p ; echo "DASH=$cwd"
+cd - ; echo "BACK=$cwd"
+cd -P -- link ; echo "PHYS=$cwd"
+cd -L ../link ; echo "LOG=$cwd"
+cd -v -- "../-dir with space" ; echo "SPACE=$cwd"
+cd -- ; echo "HOME=$cwd"')
+assert_no_csh_noise "cd options" "$out"
+for mark in "DASH=$TMPHOME/probe/-p" "BACK=$TMPHOME/probe" "PHYS=$TMPHOME/probe/newest" \
+            "LOG=$TMPHOME/probe/link" "SPACE=$TMPHOME/probe/-dir with space" "HOME=$TMPHOME"; do
+    echo "$out" | grep -qF "$mark" || fail "cd options: missing $mark: [$out]"
+done
+out=$(cd "$TMPHOME/probe" && tcsh_i 'cd -Q newest ; echo "BAD=$cwd"
+cd newest oldest ; echo "EXTRA=$cwd"')
+for mark in BAD EXTRA; do
+    echo "$out" | grep -q "$mark=$TMPHOME/probe$" || fail "invalid cd changed directory: [$out]"
+done
+case $out in *'Create it with parent directories?'*) fail "cd offered to create an option: [$out]" ;; esac
+
 out=$(cd "$TMPHOME/probe" && tcsh_i 'cd /nonexistent/definitely/not/here ; pwd')
 assert_no_csh_noise "cd to a missing path" "$out"
 echo "$out" | grep -q "probe$" || fail "cd to an uncreatable path moved us anyway: [$out]"

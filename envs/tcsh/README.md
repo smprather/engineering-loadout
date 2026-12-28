@@ -188,6 +188,10 @@ Behaviour:
 - **Every directory change lists**, via csh's native `cwdcmd`. It also carries
   OSC 7 (cwd reporting) to the terminal.
 - **`set implicitcd`** — typing a bare directory name changes to it.
+- **`cd`** accepts `--` before a dash-led path, `-P` for a physical directory
+  and `-L` for the usual logical path. The last mode wins. The native
+  `-p`, `-l`, `-v` and `-n` directory-stack flags still work. Use `cd -- -p`
+  to enter a directory called `-p` and `cd -` to go back.
 - **History** — per-PID, inherited from the parent shell, 10000 entries, dedup'd.
 - **`LOADOUT_ONLINE`** — the same parallel TCP probe the bash env runs.
 - **Fixed-socket ssh-agent** — `LOADOUT_CFG_ENABLE_SSH_AGENT=1` exports

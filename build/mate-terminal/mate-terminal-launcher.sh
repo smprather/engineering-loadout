@@ -186,6 +186,31 @@ unset _host_fc _fc_mode _ldconfig
 #       Wayland (XDG_SESSION_TYPE=wayland or WAYLAND_DISPLAY set). 1: force
 #       on. 0: never (pure passthrough, even on Wayland).
 
+# Give the bundled GTK stack a process-local override through g_getenv().
+# The shim consumes the private variables before main. It is needed even
+# when host fontconfig is disabled or absent. Old trees and paths that the
+# loader cannot represent retain the original exported fallback.
+loadout_gtk_pin() {
+  _gtk_shim="${LOADOUT_GUI_LIB64:-$prefix/lib64}/libloadout-preload-restore.so"
+  case "$_gtk_shim" in
+    *[[:space:]:]*) export "$1=$2"; return ;;
+  esac
+  if [ ! -f "$_gtk_shim" ]; then
+    export "$1=$2"
+    return
+  fi
+  if [ "${LOADOUT_CALLER_LD_PRELOAD+set}" != set ] \
+     && [ "${LOADOUT_CALLER_LD_PRELOAD_UNSET+set}" != set ]; then
+    if [ "${LD_PRELOAD+set}" = set ]; then
+      export LOADOUT_CALLER_LD_PRELOAD="$LD_PRELOAD"
+    else
+      export LOADOUT_CALLER_LD_PRELOAD_UNSET=1
+    fi
+    export LD_PRELOAD="$_gtk_shim${LD_PRELOAD:+:$LD_PRELOAD}"
+  fi
+  export "LOADOUT_APP_$1=$2"
+}
+
 # ---- GTK3 Wayland-session abort guard (EL8 gdk vs newer GNOME) ----
 if [ "${LOADOUT_GTK_X11:-auto}" = "auto" ]; then
   if [ -n "${DISPLAY:-}" ] \
@@ -197,7 +222,7 @@ if [ "${LOADOUT_GTK_X11:-auto}" = "auto" ]; then
 fi
 if [ "${LOADOUT_GTK_X11:-0}" = "1" ]; then
   if [ -z "${GDK_BACKEND:-}" ]; then
-    GDK_BACKEND=x11; export GDK_BACKEND
+    loadout_gtk_pin GDK_BACKEND x11
   fi
   # GIO loads any module in this directory into the app, so it is used only
   # when it is a real directory of ours, private and empty; otherwise nothing
@@ -216,7 +241,7 @@ if [ "${LOADOUT_GTK_X11:-0}" = "1" ]; then
         if [ -e "$_gtk_gio_entry" ] || [ -L "$_gtk_gio_entry" ]; then _gtk_gio_ok=0; fi
       done
       if [ "$_gtk_gio_ok" = "1" ]; then
-        GIO_MODULE_DIR="$_gtk_gio_empty"; export GIO_MODULE_DIR
+        loadout_gtk_pin GIO_MODULE_DIR "$_gtk_gio_empty"
       fi
       unset _gtk_gio_ok _gtk_gio_entry
     fi
@@ -225,5 +250,5 @@ if [ "${LOADOUT_GTK_X11:-0}" = "1" ]; then
 fi
 
 # keyfile persists at ~/.config/glib-2.0/settings/keyfile; no D-Bus needed.
-export GSETTINGS_BACKEND=keyfile
+loadout_gtk_pin GSETTINGS_BACKEND keyfile
 exec "$prefix/bin/mate-terminal.bin" "$@"

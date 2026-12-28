@@ -4,7 +4,7 @@
 # Backs the `cd` alias. The old alias embedded `\!*` inside a double-quoted
 # backtick, so `cd "dir with space"` nested quotes and csh reported
 # `Unmatched '`'.` -- the user's argument never reached cd-target intact.
-# A helper that PRINTS `chdir '<dir>'` and an eval without the surrounding
+# A helper that prints a quoted chdir and an eval without the surrounding
 # double quotes keeps the argument quoting intact.
 #
 # `chdir` (not `cd`) is deliberate: it is csh's builtin, it still fires
@@ -12,19 +12,59 @@
 
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd) || exit 1
 
+# chdir accepts -plvn but has no -- delimiter or -P/-L modes. Keep its
+# directory-stack display flags, and resolve a physical path here when asked.
+stack=
+mode=L
+while [ "$#" -gt 0 ]; do
+    case $1 in
+        --) shift; break ;;
+        -) break ;;
+        -?*) options=${1#-} ;;
+        *) break ;;
+    esac
+    while [ -n "$options" ]; do
+        flag=${options%"${options#?}"}
+        options=${options#?}
+        case $flag in
+            p|l|v|n) stack=$stack$flag ;;
+            P|L) mode=$flag ;;
+            e) ;;  # -Pe: a failed physical lookup below already fails the change.
+            *) echo "cd: invalid option: -$flag" >&2; exit 1 ;;
+        esac
+    done
+    shift
+done
+if [ "$#" -gt 1 ]; then
+    echo "cd: too many arguments" >&2
+    exit 1
+fi
+
 target=$("$here/cd-target" "$@") || exit $?
 [ -n "$target" ] || exit 1
+if [ "$target" != "-" ]; then
+    # tcsh scans for options even inside quotes.
+    case $target in -*) target=./$target ;; esac
+    if [ "$mode" = P ]; then
+        target=$(realpath -e -- "$target") || exit 1
+    fi
+fi
+
+printf 'chdir'
+if [ -n "$stack" ]; then
+    printf ' -%s' "$stack"
+fi
 
 # `chdir -` is csh's previous-directory special case; quoting it ("-") makes it
 # a literal directory name. Keep it unquoted.
 if [ "$target" = "-" ]; then
-    printf 'chdir -\n'
+    printf ' -\n'
     exit 0
 fi
 
 # csh-safe double-quoted word: see path-remove.
 # shellcheck disable=SC2016  # sed expressions intentionally use single quotes
-printf 'chdir "%s"\n' "$(printf '%s' "$target" | sed \
+printf ' "%s"\n' "$(printf '%s' "$target" | sed \
     -e 's/\\/\\\\/g' \
     -e 's/"/\\"/g' \
     -e 's/\$/\\$/g' \

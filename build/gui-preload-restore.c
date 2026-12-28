@@ -16,13 +16,43 @@
  * here -- before main(), hence before any fork/exec -- gives children exactly
  * the environment the caller had while the wrapped process keeps its binding.
  *
- * No DT_NEEDED on fontconfig and no dlopen: this shim is deliberately inert
- * beyond the environment, so it also works for apps that never touch
- * fontconfig.
+ * The bundled GDK and GIO read their backend choices via g_getenv() well
+ * AFTER startup. Give only that API the launcher's overrides. VTE builds
+ * its child environment from environ, so even a shell launched via an
+ * explicit envp or posix_spawn gets the caller's settings.
  *
  * Build: build/build-gui-preload-restore.sh (inside build/build-shell).
  */
 #include <stdlib.h>
+#include <string.h>
+
+static const char *gdk_backend;
+static const char *gio_module_dir;
+static const char *gsettings_backend;
+
+static const char *take_override(const char *name)
+{
+    const char *value = getenv(name);
+    if (!value)
+        return NULL;
+    /* GLib borrows this string for the lifetime of the process. */
+    const char *copy = strdup(value);
+    unsetenv(name);
+    return copy;
+}
+
+/* On Linux GLib's g_getenv delegates to getenv. Keep the shim libc-only:
+ * non-GTK clients also preload it and need no GLib dependency. */
+const char *g_getenv(const char *name)
+{
+    if (gdk_backend && strcmp(name, "GDK_BACKEND") == 0)
+        return gdk_backend;
+    if (gio_module_dir && strcmp(name, "GIO_MODULE_DIR") == 0)
+        return gio_module_dir;
+    if (gsettings_backend && strcmp(name, "GSETTINGS_BACKEND") == 0)
+        return gsettings_backend;
+    return getenv(name);
+}
 
 __attribute__((constructor)) static void loadout_restore_ld_preload(void)
 {
@@ -36,4 +66,8 @@ __attribute__((constructor)) static void loadout_restore_ld_preload(void)
 
     (void)unsetenv("LOADOUT_CALLER_LD_PRELOAD");
     (void)unsetenv("LOADOUT_CALLER_LD_PRELOAD_UNSET");
+
+    gdk_backend = take_override("LOADOUT_APP_GDK_BACKEND");
+    gio_module_dir = take_override("LOADOUT_APP_GIO_MODULE_DIR");
+    gsettings_backend = take_override("LOADOUT_APP_GSETTINGS_BACKEND");
 }

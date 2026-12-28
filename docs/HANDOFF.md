@@ -13,6 +13,26 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-28 -- GTK terminal children and tcsh cd options
+
+The integration and wheel fixes below landed on main in #32 and #33. This
+class C payload change fixes two follow-ups from the review.
+
+- The bundled GTK libraries read `GDK_BACKEND`, `GIO_MODULE_DIR` and MATE's
+  `GSETTINGS_BACKEND` through GLib. The preload shim supplies the application's
+  values there and consumes its helper variables before startup. Shells retain
+  the caller's values, including empty and unset. Reinstall `gui_libs` and the
+  affected GUI packages together, then restart the terminal process. The old
+  exported fallback still applies when a wrapper cannot preload the shim.
+- Reinstall `env-tcsh` for `cd -- -dir`, `-L` and `-P`. Native stack flags and
+  `cd -` still reach `chdir`. Unsupported flags and extra operands fail before
+  the directory creation prompt.
+- `tests/run-all --container` passed in a clean checkout (1369 s, three
+  skips: Helix and parity-plot unavailable, host Valgrind lacks glibc debug
+  symbols). Both nvim stash tests passed. EL8 smoke passed with 319 binaries
+  and 22 host-dependent skips. Xvfb shell launches in MATE Terminal and
+  Xfce Terminal confirmed that all three private settings stayed in the app.
+
 ## 2026-12-26 (2) -- alacritty-2d integrated, tmux patch fixed, deep review
 
 Branch `integrate/alacritty-2d-and-review`, not pushed. It merges
@@ -75,14 +95,11 @@ the plugin stash, which was not fetched; alacritty-2d in a NoMachine session.
 
 **Open**
 
-- `GDK_BACKEND`, `GIO_MODULE_DIR` and mate-terminal's `GSETTINGS_BACKEND` still
-  reach shells started in those terminals; needs interception at exec time.
 - `vuln-scan` is CLEAN, also with `--all-versions` (2026-12-27): docutils went to
   0.23.2, setuptools 84.0.0 and five superseded wheels with advisories were
   removed, and all 11 enabled python-tools resolve to the same versions as
   before. pillow 13.0.0 is baselined: no fixed release exists yet. Look for one
   at the next currency sweep.
-- tcsh `cd` does not have bash's option handling.
 
 ## 2026-12-26 -- patched tmux 3.8, gui_libs PCRE1 fix, alacritty-2d added
 
