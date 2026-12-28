@@ -6492,7 +6492,7 @@ build/build-shell build/build-gui-preload-restore.sh
 ```
 
 The script compiles with the payload's `cc`/`strip`, asserts the NEEDED
-closure is base-only (`libc.so.6`), stage-verifies the restore contract, and
+closure is base-only (`libc.so.6` and `libdl.so.2`), stage-verifies the restore contract, and
 writes `payload/el8.x86_64.glibc2p28/lib64/libloadout-preload-restore.so.xz`.
 No `--tag`: the shim has no upstream version to track.
 
@@ -6500,8 +6500,11 @@ The GTK3 wrappers also preload this shim when they need to override the
 display backend, GIO module directory or MATE keyfile backend, independently
 of host Fontconfig. The EL8 GDK and GIO libraries consult `g_getenv` for
 these three values. The shim consumes the private `LOADOUT_APP_*` inputs at
-startup and returns the overrides to those lookups. The caller's environment
-is therefore intact even when VTE copies it before spawning a child.
+startup. It checks the calling library with `dladdr` only for pinned keys.
+GDK reads its X11 setting and GIO reads its module or settings override.
+MATE enumerates the names in the environment and consults GLib again to
+assemble child values. Its own lookups must see the caller's settings, even
+when the caller exported an empty value.
 Run `build/build-shell build/refresh-gui-wrappers --gtk3` after changing
 `build/gtk3-launcher-env.sh`. The MATE launcher source also supplies the
 keyfile setting after that block. Verify both fragments with

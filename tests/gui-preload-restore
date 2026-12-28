@@ -72,17 +72,41 @@ def check_gtk_launchers(prefix):
     probe.write_text(
         """import ctypes
 import json
+import os
 import subprocess
+import sys
 
-get = ctypes.CDLL(None).g_getenv
+process = ctypes.CDLL(None)
+get = getattr(process, "g_getenv", process.getenv)
 get.restype = ctypes.c_char_p
 keys = ["GDK_BACKEND", "GIO_MODULE_DIR", "GSETTINGS_BACKEND"]
-app = [get(key.encode()) for key in keys]
-print(json.dumps([value.decode() if value is not None else None for value in app]), flush=True)
-subprocess.run(["/bin/sh", "-c", "exec env"], check=True)
+# Like MATE, build an explicit child environment using GLib lookups. Only
+# the bundled libraries themselves should see the launcher's overrides.
+child = dict(os.environ)
+for key in keys:
+    value = get(key.encode())
+    if value is None:
+        child.pop(key, None)
+    else:
+        child[key] = value.decode()
+if sys.argv[1] == "mate-terminal":
+    gio = ctypes.CDLL(sys.argv[2])
+    gio.g_settings_backend_get_default.restype = ctypes.c_void_p
+    gio.g_type_name_from_instance.argtypes = [ctypes.c_void_p]
+    gio.g_type_name_from_instance.restype = ctypes.c_char_p
+    backend = gio.g_type_name_from_instance(gio.g_settings_backend_get_default())
+    assert backend == b"GKeyfileSettingsBackend", backend
+print(json.dumps({key: child[key] for key in keys if key in child}), flush=True)
+subprocess.run(["/bin/sh", "-c", "exec env"], env=child, check=True)
 """,
         encoding="utf-8",
     )
+    # Verify the application's keyfile pin through the actual bundled GIO,
+    # separate from the GLib calls made by the app when constructing envp.
+    libdir = prefix / "lib64"
+    for lib in ("gio-2.0", "glib-2.0", "gobject-2.0", "gmodule-2.0", "ffi", "pcre", "selinux"):
+        (src,) = (payload / "lib64").glob(f"lib{lib}.so.*.xz")
+        (libdir / src.stem).write_bytes(lzma.decompress(src.read_bytes()))
     for app in ("mate-terminal", "xfce4-terminal"):
         wrapper = bindir / app
         if app == "mate-terminal":
@@ -102,21 +126,19 @@ subprocess.run(["/bin/sh", "-c", "exec env"], check=True)
             for fontconfig in modes:
                 env = {
                     "PATH": "/usr/bin:/bin",
+                    "HOME": str(prefix),
                     "XDG_RUNTIME_DIR": str(prefix),
                     "LOADOUT_GTK_X11": "1",
                     "LOADOUT_GUI_HOST_GL": "1",
                     "LOADOUT_GUI_HOST_FONTCONFIG": fontconfig,
                     **caller,
                 }
-                out = subprocess.check_output([wrapper, probe], env=env, text=True).splitlines()
+                out = subprocess.check_output(
+                    [wrapper, probe, app, libdir / "libgio-2.0.so.0"], env=env, text=True
+                ).splitlines()
                 actual = json.loads(out[0])
-                want = [
-                    caller.get("GDK_BACKEND") or "x11",
-                    caller.get("GIO_MODULE_DIR") or str(prefix / "loadout-gio-empty"),
-                    "keyfile" if app == "mate-terminal" else caller.get("GSETTINGS_BACKEND"),
-                ]
-                if actual != want:
-                    problems.append(f"{app}: GLib sees {actual}, expected {want}")
+                if actual != caller:
+                    problems.append(f"{app}: terminal sees {actual}, expected {caller}")
                 problems.extend(check_child(app, out[1:], None))
                 child = dict(line.split("=", 1) for line in out[1:] if "=" in line)
                 if {key: child[key] for key in keys if key in child} != caller:

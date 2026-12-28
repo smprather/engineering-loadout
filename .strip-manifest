@@ -392,7 +392,7 @@ sha256  29848328f90e38df833c969bfda0c64c663fdb1a1eb78946acb8024dc29cce66  payloa
 sha256  29848328f90e38df833c969bfda0c64c663fdb1a1eb78946acb8024dc29cce66  payload/el8.x86_64.glibc2p28/lib64/libjq.so.xz
 sha256  cda2bc50254750a1d928cd5737f6614b8015990c2064a6cf6d613a6586e6df5c  payload/el8.x86_64.glibc2p28/lib64/liblcms2.so.2.xz
 sha256  3ef5f5e785dff0a4a1f218aef86c66e47dd7240e9fe7fa4f1da4578f0f9a1f98  payload/el8.x86_64.glibc2p28/lib64/libloadout-fcinit.so.xz
-sha256  aae61f446829f7f97db064484bf19b919154a97cc427d44c08465244608ea2c0  payload/el8.x86_64.glibc2p28/lib64/libloadout-preload-restore.so.xz
+sha256  9d0676c9b6c1d86b93c3cf531043095ece89648c4468a312aa089f1cb7472177  payload/el8.x86_64.glibc2p28/lib64/libloadout-preload-restore.so.xz
 sha256  7655ba0a20883d4409b53abef1c6cee1916c48d45ec53e3d9305d1ef2bcd86f5  payload/el8.x86_64.glibc2p28/lib64/libncurses.so.6.xz
 sha256  65797a1c3a147803b9a6716b46af8006841bf6e68eac8314e29675425668319a  payload/el8.x86_64.glibc2p28/lib64/libncursesw.so.6.xz
 sha256  1e469a4b49d86dc0510743dcc807d06a7680bc732592e50800b50bd7fcd40795  payload/el8.x86_64.glibc2p28/lib64/liboctave.so.13.xz

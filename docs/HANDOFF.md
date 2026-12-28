@@ -20,7 +20,9 @@ class C payload change fixes two follow-ups from the review.
 
 - The bundled GTK libraries read `GDK_BACKEND`, `GIO_MODULE_DIR` and MATE's
   `GSETTINGS_BACKEND` through GLib. The preload shim supplies the application's
-  values there and consumes its helper variables before startup. Shells retain
+  values only to GDK and GIO. MATE also calls `g_getenv` when copying each
+  exported variable to a child. A global override leaked through that second
+  lookup even when the original variable was empty. Shells now retain
   the caller's values, including empty and unset. Reinstall `gui_libs` and the
   affected GUI packages together, then restart the terminal process. The old
   exported fallback still applies when a wrapper cannot preload the shim.
@@ -30,8 +32,11 @@ class C payload change fixes two follow-ups from the review.
 - `tests/run-all --container` passed in a clean checkout (1369 s, three
   skips: Helix and parity-plot unavailable, host Valgrind lacks glibc debug
   symbols). Both nvim stash tests passed. EL8 smoke passed with 319 binaries
-  and 22 host-dependent skips. Xvfb shell launches in MATE Terminal and
-  Xfce Terminal confirmed that all three private settings stayed in the app.
+  and 22 host-dependent skips. Real MATE and Xfce child shells under Xvfb
+  preserved unset, empty and explicit values. Tracing both terminals showed
+  GIO opening the private module directory. The regression gate loads the
+  shipped GIO and asserts MATE still selects the keyfile backend even when
+  the caller exports `GSETTINGS_BACKEND=memory`.
 
 ## 2026-12-26 (2) -- alacritty-2d integrated, tmux patch fixed, deep review
 

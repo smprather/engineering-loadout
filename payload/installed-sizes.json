@@ -2256,7 +2256,7 @@
     "payload/el8.x86_64.glibc2p28/lib64/libjq.so.xz": 394048,
     "payload/el8.x86_64.glibc2p28/lib64/liblcms2.so.2.xz": 386608,
     "payload/el8.x86_64.glibc2p28/lib64/libloadout-fcinit.so.xz": 6184,
-    "payload/el8.x86_64.glibc2p28/lib64/libloadout-preload-restore.so.xz": 6160,
+    "payload/el8.x86_64.glibc2p28/lib64/libloadout-preload-restore.so.xz": 6184,
     "payload/el8.x86_64.glibc2p28/lib64/libncurses.so.6.xz": 189224,
     "payload/el8.x86_64.glibc2p28/lib64/libncursesw.so.6.xz": 274000,
     "payload/el8.x86_64.glibc2p28/lib64/liboctave.so.13.xz": 20706536,

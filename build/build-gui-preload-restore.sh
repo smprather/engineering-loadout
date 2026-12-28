@@ -48,7 +48,7 @@ STAGE=$(mktemp -d "${TMPDIR:-/tmp}/gui-preload-restore-XXXXXX")
 trap 'rm -rf "$STAGE"' EXIT
 
 echo "==> Compiling $SONAME ..."
-cc -shared -fPIC -O2 -Wl,-soname,"$SONAME" -o "$STAGE/$SONAME" "$SRC"
+cc -shared -fPIC -O2 -Wl,-soname,"$SONAME" -o "$STAGE/$SONAME" "$SRC" -ldl
 "$STRIP" "$STAGE/$SONAME"
 
 # System-only closure: the shim is preloaded into arbitrary GUI processes, so
@@ -64,7 +64,7 @@ done
 if [ -n "$unexpected" ]; then
     echo "ERROR: $SONAME needs sonames outside the EL8 base allowlist:" >&2
     printf '  %s\n' $unexpected >&2
-    echo "  The shim must stay libc-only (setenv/unsetenv/getenv)." >&2
+    echo "  The shim must need only libc and libdl." >&2
     exit 1
 fi
 
