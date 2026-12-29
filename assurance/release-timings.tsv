@@ -20751,3 +20751,4 @@
 2026-12-28T23:48:54Z	tests/run-all--fast	55	PASS	terminal-env-tcsh
 2026-12-28T23:49:00Z	el8-staged-payload	25	PASS	terminal-env-tcsh
 2026-12-28T23:54:27Z	gtk-library-scope	1	PASS	terminal-env-tcsh
+2026-12-29T00:13:40Z	tests/run-all--container	955	PASS	terminal-env-tcsh

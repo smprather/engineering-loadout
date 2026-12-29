@@ -29,7 +29,8 @@ class C payload change fixes two follow-ups from the review.
 - Reinstall `env-tcsh` for `cd -- -dir`, `-L` and `-P`. Native stack flags and
   `cd -` still reach `chdir`. Unsupported flags and extra operands fail before
   the directory creation prompt.
-- `tests/run-all --container` passed in a clean checkout (1369 s, three
+- `tests/run-all --container` passed in a clean checkout (1369 s initial,
+  955 s after the MATE environment-copy correction, three
   skips: Helix and parity-plot unavailable, host Valgrind lacks glibc debug
   symbols). Both nvim stash tests passed. EL8 smoke passed with 319 binaries
   and 22 host-dependent skips. Real MATE and Xfce child shells under Xvfb
