@@ -8,10 +8,14 @@ only lands the next time each app is rebuilt, and rebuilding surfer (cargo),
 klayout (Qt), magic/xschem (source) and the rest just to rewrite ~120 lines of
 shared shell costs hours while changing nothing else.
 
-This tool rewrites ONLY the block. It is byte-verified: each shipped wrapper
+By default this tool rewrites only the block. It is byte-verified: each shipped wrapper
 must contain the previous block exactly once, and the replacement is written
 only after that assertion, so a wrapper that drifted (or a fragment that was
 edited in place) fails loudly instead of being silently overwritten.
+
+--gtk3 selects build/gtk3-launcher-env.sh and its consumers. MATE has a
+launcher-specific GSettings override after the block. Use the composed
+launcher as its source and verify that the archived script matches it.
 
 Old block: `git show <rev>:build/gui-wrapper-env.sh` (default rev HEAD) -- the
 workflow is edit the block, then refresh before committing. --old-block FILE
@@ -36,6 +40,7 @@ previous one (the T1 gate tests/gui-preload-restore runs it). It never writes.
 
 Run inside the EL8 build container (payload bytes are EL8-only):
     build/build-shell build/refresh-gui-wrappers
+    build/build-shell build/refresh-gui-wrappers --gtk3
 """
 
 import argparse
@@ -74,21 +79,30 @@ SOURCES = [
     "build/mate-terminal/mate-terminal-launcher.sh",
 ]
 
+GTK_DIRECT = [
+    "bin/gvim.xz",
+    "bin/gtkwave.xz",
+    "bin/rtlbrowse.xz",
+    "bin/twinwave.xz",
+    "bin/xfce4-terminal.xz",
+]
+MATE_SOURCE = "build/mate-terminal/mate-terminal-launcher.sh"
+
 
 def fail(msg):
     print(f"ERROR: {msg}", file=sys.stderr)
     sys.exit(1)
 
 
-def git_block(rev):
+def git_block(rev, block_rel):
     try:
         return subprocess.run(
-            ["git", "-C", REPO, "show", f"{rev}:{BLOCK_REL}"],
+            ["git", "-C", REPO, "show", f"{rev}:{block_rel}"],
             check=True,
             capture_output=True,
         ).stdout
     except subprocess.CalledProcessError:
-        fail(f"cannot read {BLOCK_REL} from git rev {rev!r}; pass --old-block FILE")
+        fail(f"cannot read {block_rel} from git rev {rev!r}; pass --old-block FILE")
 
 
 def xz_decode(path):
@@ -173,7 +187,7 @@ def process_direct(path, old, new, check):
     return [f"  current {label}"], [], False
 
 
-def process_archive(path, old, new, check):
+def process_archive(path, old, new, check, launcher=None):
     """Rewrite every wrapper member carrying the block.
 
     Streaming: members are copied to a plain sibling .tar as they are read, so
@@ -192,6 +206,8 @@ def process_archive(path, old, new, check):
                 if not member.isfile():
                     continue
                 data = src.extractfile(member).read()
+                if launcher is not None and member.name == "./bin/mate-terminal" and data != launcher:
+                    problems.append(f"{label}: mate-terminal launcher differs from {MATE_SOURCE}")
                 member_problems = check_block(f"{label}:{member.name}", data, old, new)
                 # Non-wrapper members (ELFs, data) legitimately carry no block.
                 problems.extend(p for p in member_problems if "no copy of the current block" not in p)
@@ -211,6 +227,14 @@ def process_archive(path, old, new, check):
                         continue
                     data = src.extractfile(member).read()
                     new_data, count = swap(data, old, new)
+                    if launcher is not None and member.name == "./bin/mate-terminal" and count == 1:
+                        # Never discard a change outside the block. Only the
+                        # original keyfile export needs migrating on old trees.
+                        new_data = new_data.replace(
+                            b"export GSETTINGS_BACKEND=keyfile\n", b"loadout_gtk_pin GSETTINGS_BACKEND keyfile\n"
+                        )
+                        if new_data != launcher:
+                            problems.append(f"{label}: mate-terminal launcher differs from {MATE_SOURCE}")
                     if new_data is None:
                         problems.append(f"{label}:{member.name}: previous block occurs {count} times")
                         dst.addfile(member, io.BytesIO(data))
@@ -245,7 +269,8 @@ def process_archive(path, old, new, check):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Re-inline build/gui-wrapper-env.sh into the shipped GUI wrappers.")
+    parser = argparse.ArgumentParser(description="Re-inline a shared launcher block into the shipped GUI wrappers.")
+    parser.add_argument("--gtk3", action="store_true", help="refresh the GTK3 fragment in GTK launchers only")
     parser.add_argument(
         "--check",
         action="store_true",
@@ -264,21 +289,25 @@ def main():
     )
     args = parser.parse_args()
 
-    with open(os.path.join(REPO, BLOCK_REL), "rb") as fh:
+    block_rel = "build/gtk3-launcher-env.sh" if args.gtk3 else BLOCK_REL
+    sources = ["build/gvim-launcher.sh", MATE_SOURCE] if args.gtk3 else SOURCES
+    direct = GTK_DIRECT if args.gtk3 else DIRECT
+    archives = ["runtime/mate-terminal.tar.xz"] if args.gtk3 else ARCHIVES
+    with open(os.path.join(REPO, block_rel), "rb") as fh:
         new = fh.read()
     if not new.endswith(b"\n"):
-        fail(f"{BLOCK_REL} does not end in a newline; inlining would fuse fragments")
+        fail(f"{block_rel} does not end in a newline; inlining would fuse fragments")
 
     if args.check:
         # The old block is only needed to detect a stale copy; without
         # --old-block the current-block check still runs.
         old = open(args.old_block, "rb").read() if args.old_block else new
     else:
-        old = open(args.old_block, "rb").read() if args.old_block else git_block(args.rev)
+        old = open(args.old_block, "rb").read() if args.old_block else git_block(args.rev, block_rel)
         if old == new:
             fail(
                 "the previous and current blocks are identical -- nothing to refresh "
-                "(did you forget to edit build/gui-wrapper-env.sh?)"
+                f"(did you forget to edit {block_rel}?)"
             )
     if not old.endswith(b"\n"):
         fail("previous block does not end in a newline")
@@ -287,7 +316,7 @@ def main():
     problems = []
     rewrote = False
 
-    for path in SOURCES:
+    for path in sources:
         full = os.path.join(REPO, path)
         if not os.path.isfile(full):
             problems.append(f"{path}: missing")
@@ -298,7 +327,7 @@ def main():
         rewrote = rewrote or changed
 
     for platform in platform_dirs():
-        for rel in DIRECT:
+        for rel in direct:
             full = os.path.join(platform, rel)
             if not os.path.isfile(full):
                 problems.append(f"{os.path.relpath(full, REPO)}: missing")
@@ -307,12 +336,16 @@ def main():
             messages.extend(lines)
             problems.extend(errs)
             rewrote = rewrote or changed
-        for rel in ARCHIVES:
+        for rel in archives:
             full = os.path.join(platform, rel)
             if not os.path.isfile(full):
                 problems.append(f"{os.path.relpath(full, REPO)}: missing")
                 continue
-            lines, errs, changed = process_archive(full, old, new, args.check)
+            launcher = None
+            if args.gtk3:
+                with open(os.path.join(REPO, MATE_SOURCE), "rb") as fh:
+                    launcher = fh.read()
+            lines, errs, changed = process_archive(full, old, new, args.check, launcher)
             messages.extend(lines)
             problems.extend(errs)
             rewrote = rewrote or changed
@@ -326,7 +359,7 @@ def main():
         fail(f"{len(problems)} GUI wrapper target(s) out of sync")
 
     if args.check:
-        print(f"OK: every shipped GUI wrapper carries the current block ({BLOCK_REL})")
+        print(f"OK: every targeted wrapper carries the current block ({block_rel})")
         return
 
     if not rewrote:

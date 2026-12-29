@@ -54,7 +54,7 @@ done
 
 if [ -d "$base" ] && [ -w "$base" ] && [ -r /dev/tty ]; then
     printf '%s does not exist. Create it with parent directories? [y]/n ' "$target" > /dev/tty
-    read -r answer < /dev/tty
+    read -r answer < /dev/tty || exit 1
     case $answer in
         ''|y|Y)
             if mkdir -p -- "$target" 2>/dev/tty; then

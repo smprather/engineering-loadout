@@ -21,7 +21,9 @@ import lzma
 import os
 import subprocess
 import sys
+import tarfile
 import tempfile
+from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLATFORM = "payload/el8.x86_64.glibc2p28"
@@ -29,7 +31,7 @@ SHIM_XZ = os.path.join(REPO, PLATFORM, "lib64", "libloadout-preload-restore.so.x
 BLOCK = os.path.join(REPO, "build", "gui-wrapper-env.sh")
 REFRESH = os.path.join(REPO, "build", "refresh-gui-wrappers")
 
-PARENT_HELPERS = ("LOADOUT_CALLER_LD_PRELOAD=", "LOADOUT_CALLER_LD_PRELOAD_UNSET=")
+PARENT_HELPERS = ("LOADOUT_CALLER_LD_PRELOAD=", "LOADOUT_CALLER_LD_PRELOAD_UNSET=", "LOADOUT_APP_")
 
 
 def child_env(extra):
@@ -60,6 +62,90 @@ def check_child(name, lines, want_preload):
     return problems
 
 
+def check_gtk_launchers(prefix):
+    """Exercise the real wrappers with a probe in place of the display-dependent app."""
+    problems = []
+    payload = Path(REPO, PLATFORM)
+    bindir = prefix / "bin"
+    bindir.mkdir()
+    probe = prefix / "probe.py"
+    probe.write_text(
+        """import ctypes
+import json
+import os
+import subprocess
+import sys
+
+process = ctypes.CDLL(None)
+get = getattr(process, "g_getenv", process.getenv)
+get.restype = ctypes.c_char_p
+keys = ["GDK_BACKEND", "GIO_MODULE_DIR", "GSETTINGS_BACKEND"]
+# Like MATE, build an explicit child environment using GLib lookups. Only
+# the bundled libraries themselves should see the launcher's overrides.
+child = dict(os.environ)
+for key in keys:
+    value = get(key.encode())
+    if value is None:
+        child.pop(key, None)
+    else:
+        child[key] = value.decode()
+if sys.argv[1] == "mate-terminal":
+    gio = ctypes.CDLL(sys.argv[2])
+    gio.g_settings_backend_get_default.restype = ctypes.c_void_p
+    gio.g_type_name_from_instance.argtypes = [ctypes.c_void_p]
+    gio.g_type_name_from_instance.restype = ctypes.c_char_p
+    backend = gio.g_type_name_from_instance(gio.g_settings_backend_get_default())
+    assert backend == b"GKeyfileSettingsBackend", backend
+print(json.dumps({key: child[key] for key in keys if key in child}), flush=True)
+subprocess.run(["/bin/sh", "-c", "exec env"], env=child, check=True)
+""",
+        encoding="utf-8",
+    )
+    # Verify the application's keyfile pin through the actual bundled GIO,
+    # separate from the GLib calls made by the app when constructing envp.
+    libdir = prefix / "lib64"
+    for lib in ("gio-2.0", "glib-2.0", "gobject-2.0", "gmodule-2.0", "ffi", "pcre", "selinux"):
+        (src,) = (payload / "lib64").glob(f"lib{lib}.so.*.xz")
+        (libdir / src.stem).write_bytes(lzma.decompress(src.read_bytes()))
+    for app in ("mate-terminal", "xfce4-terminal"):
+        wrapper = bindir / app
+        if app == "mate-terminal":
+            with tarfile.open(payload / "runtime/mate-terminal.tar.xz") as archive:
+                wrapper.write_bytes(archive.extractfile("./bin/mate-terminal").read())
+        else:
+            wrapper.write_bytes(lzma.decompress((payload / "bin/xfce4-terminal.xz").read_bytes()))
+        wrapper.chmod(0o755)
+        (bindir / f"{app}.bin").symlink_to(sys.executable)
+        keys = ("GDK_BACKEND", "GIO_MODULE_DIR", "GSETTINGS_BACKEND")
+        for caller in ({}, dict.fromkeys(keys, ""), dict(zip(keys, ("wayland", "/caller/gio", "memory"), strict=True))):
+            # A caller who pins both settings on xfce needs no shim unless
+            # fontconfig also requests it. Use libc as a harmless stand-in.
+            modes = ["/lib64/libc.so.6"]
+            if app == "mate-terminal" or not caller.get("GDK_BACKEND"):
+                modes.append("0")
+            for fontconfig in modes:
+                env = {
+                    "PATH": "/usr/bin:/bin",
+                    "HOME": str(prefix),
+                    "XDG_RUNTIME_DIR": str(prefix),
+                    "LOADOUT_GTK_X11": "1",
+                    "LOADOUT_GUI_HOST_GL": "1",
+                    "LOADOUT_GUI_HOST_FONTCONFIG": fontconfig,
+                    **caller,
+                }
+                out = subprocess.check_output(
+                    [wrapper, probe, app, libdir / "libgio-2.0.so.0"], env=env, text=True
+                ).splitlines()
+                actual = json.loads(out[0])
+                if actual != caller:
+                    problems.append(f"{app}: terminal sees {actual}, expected {caller}")
+                problems.extend(check_child(app, out[1:], None))
+                child = dict(line.split("=", 1) for line in out[1:] if "=" in line)
+                if {key: child[key] for key in keys if key in child} != caller:
+                    problems.append(f"{app}: child did not inherit {caller}: {child}")
+    return problems
+
+
 def main():
     if not os.path.isfile(SHIM_XZ):
         print(f"FAIL: {os.path.relpath(SHIM_XZ, REPO)} is missing", file=sys.stderr)
@@ -67,7 +153,8 @@ def main():
     with lzma.open(SHIM_XZ, "rb") as fh:
         shim_bytes = fh.read()
     with tempfile.TemporaryDirectory(prefix=".loadout-gui-preload-") as tmp:
-        shim = os.path.join(tmp, "libloadout-preload-restore.so")
+        os.mkdir(os.path.join(tmp, "lib64"))
+        shim = os.path.join(tmp, "lib64", "libloadout-preload-restore.so")
         with open(shim, "wb") as fh:
             fh.write(shim_bytes)
 
@@ -100,6 +187,7 @@ def main():
         ]
         for name, extra, want, _detail in checks:
             problems.extend(check_child(name, child_env(extra), want))
+        problems.extend(check_gtk_launchers(Path(tmp)))
 
     block = open(BLOCK, encoding="utf-8").read()
     if "libloadout-preload-restore.so" not in block:
@@ -112,12 +200,10 @@ def main():
     if "libloadout-preload-restore.so" not in gui_libs:
         problems.append("gui_libs does not declare libloadout-preload-restore.so (shipped but unowned)")
 
-    check = subprocess.run([sys.executable, REFRESH, "--check"], capture_output=True, text=True)
-    if check.returncode != 0:
-        problems.append(
-            "shipped GUI wrappers do not carry the current block "
-            "(run build/refresh-gui-wrappers):\n" + (check.stdout + check.stderr).strip()
-        )
+    for flags in ([], ["--gtk3"]):
+        check = subprocess.run([sys.executable, REFRESH, "--check", *flags], capture_output=True, text=True)
+        if check.returncode != 0:
+            problems.append((check.stdout + check.stderr).strip())
 
     if problems:
         for problem in problems:
