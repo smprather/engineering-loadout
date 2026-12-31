@@ -4788,3 +4788,10 @@ corporate lag; EL9's stack (GTK 3.24 / GLib 2.68) dissolves this specific
 class, so a private-EL8-stack project should be judged against the fleet's EL9
 timeline -- it may never be worth building for EL8 alone.
 
+
+## 2026-12-31 -- release preparation
+
+Bleach 6.4.0 GHSA-g75f-g53v-794x is accepted for this release by the user.
+Email linkification of untrusted input with `parse_email=True` can exhaust CPU.
+The bundled nbconvert uses `bleach.clean`. Custom users of the affected option
+remain exposed. Upstream has no fixed release as of this review.
