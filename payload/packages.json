@@ -3467,7 +3467,23 @@
         "env",
         "terminal"
       ],
-      "description": "Alacritty config (TOML)"
+      "description": "Alacritty config (TOML)",
+      "depends": [
+        "env-alacritty-mocha"
+      ]
+    },
+    "env-alacritty-mocha": {
+      "kind": "env",
+      "source": "envs/alacritty/themes/catppuccin_mocha.toml",
+      "install_to": "~/.config/alacritty/themes/catppuccin_mocha.toml",
+      "platforms": [
+        "linux"
+      ],
+      "tags": [
+        "env",
+        "terminal"
+      ],
+      "description": "Catppuccin Mocha palette imported by env-alacritty"
     },
     "env-xfce4-terminal": {
       "kind": "env",

@@ -1,6 +1,6 @@
 #!/bin/bash
 # install-alacritty-2d: the terminal opens from a relocated prefix with only its
-# own dependency closure installed.
+# own dependency closure installed, plus env-alacritty in a fresh HOME.
 #
 # Asserts, through --dest-dir (never the real HOME):
 #   1. `alacritty-2d --version` prints the registry version.
@@ -44,6 +44,18 @@ echo "Installing alacritty-2d into: $DEST"
 [ -f "$DEST/share/licenses/alacritty-2d/VTE-COPYING.LGPL3" ] || fail "VTE's license is not installed"
 [ -x "$DEST/share/alacritty-2d/session-check" ] || fail "session-check is not installed"
 
+cfg="$T/home/.config/alacritty"
+mkdir -p "$cfg/themes"
+echo '# user palette' >"$cfg/themes/local.toml"
+"${clean[@]}" "$REPO/loadout" install -y env-alacritty --no-backup >"$T/env.log" 2>&1 || {
+    tail -20 "$T/env.log" >&2
+    fail "env-alacritty install failed"
+}
+for file in alacritty.toml themes/catppuccin_mocha.toml; do
+    cmp "$REPO/envs/alacritty/$file" "$cfg/$file" || fail "missing or stale $file"
+done
+grep -qx '# user palette' "$cfg/themes/local.toml" || fail "unrelated theme changed"
+
 got=$("${clean[@]}" "$DEST/bin/alacritty-2d" --version) || fail "--version exited non-zero"
 case "$got" in "alacritty $want"*) echo "  OK: $got" ;; *) fail "--version printed '$got' (want $want)" ;; esac
 
@@ -73,7 +85,7 @@ S
 chmod +x "$T/shell"
 cat >"$T/c.toml" <<C
 [general]
-import = ["$REPO/envs/alacritty/alacritty.toml"]
+import = ["$cfg/alacritty.toml"]
 [keyboard]
 bindings = [{ key = "F5", action = "SpawnNewInstance" }]
 [terminal]
@@ -85,7 +97,7 @@ wait_for() {
     for _ in $(seq 80); do [ "$(count)" -ge "$1" ] && return 0; sleep 0.25; done
     return 1
 }
-"${clean[@]}" DISPLAY="$disp" "$DEST/bin/alacritty-2d" --config-file "$T/c.toml" >"$T/term.log" 2>&1 &
+"${clean[@]}" DISPLAY="$disp" "$DEST/bin/alacritty-2d" -v --config-file "$T/c.toml" >"$T/term.log" 2>&1 &
 term_pid=$!
 wait_for 1 || fail "the terminal never started its shell"
 
@@ -97,12 +109,14 @@ check_instance() { # files of one shell: suffix
     ! grep -E '/lib(GL|EGL|GLX|GLdispatch)[.-]' "$T/out/maps.$1" || fail "a GL library is mapped"
     ! grep -E '^(LD_|ALACRITTY_LAUNCHER=|LOADOUT_)' "$T/out/env.$1" || fail "launcher variables reached the shell"
     grep -qx 'TERM=xterm-256color' "$T/out/env.$1" || fail "unexpected $(grep '^TERM=' "$T/out/env.$1")"
+    ! grep -q '^WINIT_X11_SCALE_FACTOR=' "$T/out/env.$1" || fail "the profile forced a host-specific X11 scale"
     # The launcher execs the ELF, and pins the host's fontconfig if there is one.
     if ldconfig -p 2>/dev/null | grep -q 'libfontconfig\.so\.1 .*x86-64'; then
         grep -q 'libfontconfig' "$T/out/maps.$1" || fail "no fontconfig mapped"
         ! grep -q "$DEST/lib64/libfontconfig" "$T/out/maps.$1" || fail "the launcher was bypassed: bundled fontconfig on a host that has one"
     fi
 }
+grep -qF "$cfg/themes/catppuccin_mocha.toml" "$T/term.log" || fail "the installed theme was not loaded"
 ! grep -E '\[(WARN|ERROR)' "$T/term.log" || fail "the shipped alacritty.toml does not load cleanly"
 first=$(basename "$(find "$T/out" -name 'ready.*')")
 check_instance "${first#ready.}"

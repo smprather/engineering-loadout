@@ -57,7 +57,8 @@ for f in \
     "$H/.config/editorconfig/editorconfig" \
     "$H/.config/pip/pip.conf" \
     "$H/.config/wezterm/wezterm.lua" \
-    "$H/.config/alacritty/alacritty.toml"; do
+    "$H/.config/alacritty/alacritty.toml" \
+    "$H/.config/alacritty/themes/catppuccin_mocha.toml"; do
     assert_ro "$f" 444
 done
 for d in \

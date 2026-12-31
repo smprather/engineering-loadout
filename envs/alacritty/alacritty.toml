@@ -1,111 +1,82 @@
-# Alacritty terminal config (TOML, Alacritty v0.17+; also read by alacritty-2d).
-# Mirrors envs/wezterm/wezterm.lua as closely as Alacritty supports.
-# Settings with no Alacritty equivalent are documented in comments (not dropped).
+[general]
+import = ["~/.config/alacritty/themes/catppuccin_mocha.toml"]
+live_config_reload = true
 
-# --- TERM --------------------------------------------------------------------
-# Alacritty sets TERM=alacritty wherever the host has that terminfo entry, and
-# then ssh hosts and corporate tools without it see an unknown terminal. Pin the
-# name every host knows (24-bit colour is announced through COLORTERM anyway).
+# Keep TERM usable over SSH on hosts without Alacritty terminfo.
 [env]
 TERM = "xterm-256color"
 
-# --- Font --------------------------------------------------------------------
-# WezTerm: config.font_size = 11
-#          config.font = wezterm.font_with_fallback({
-#              { family = "Iosevka Nerd Font Mono", weight = "Medium" },
-#              { family = "Hack Nerd Font Mono",   weight = "Medium" },
-#          })
-#          config.line_height = 0.9
-# Alacritty has no font fallback list: it uses one family, and alacritty-2d falls
-# back to a proportional font when that family is missing. Iosevka is no longer
-# bundled, so the family here is the bundled "Hack Nerd Font Mono" (wezterm.lua's
-# own fallback). With Iosevka installed on the host, switch by setting
-# family = "Iosevka Nerd Font Mono" and style = "Medium" below.
-# The relative line_height = 0.9 has no direct Alacritty key (only integer-pixel
-# font.offset / font.glyph_offset, not a line-height factor). Omitted intentionally.
+[window]
+dimensions = { columns = 100, lines = 30 }
+dynamic_padding = true
+padding = { x = 1, y = 1 }
+decorations = "Full"
+opacity = 1.0
+decorations_theme_variant = "Dark"
+
+[scrolling]
+history = 10000
+multiplier = 3
+
 [font]
+normal = { family = "Hack Nerd Font Mono", style = "Regular" }
+bold = { family = "Hack Nerd Font Mono", style = "Bold" }
+italic = { family = "Hack Nerd Font Mono", style = "Italic" }
+bold_italic = { family = "Hack Nerd Font Mono", style = "Bold Italic" }
 size = 11.0
+offset = { x = 0, y = 2 }
 
-[font.normal]
-family = "Hack Nerd Font Mono"
-style = "Regular"
-
-# --- Selection ---------------------------------------------------------------
-# WezTerm copies selections to the clipboard by default (CompleteSelection
-# defaults to ClipboardAndPrimarySelection); the local wezterm.lua does not set
-# a selection key. save_to_clipboard copies the selection to both the primary
-# selection and the clipboard (Alacritty default is false).
-[selection]
-save_to_clipboard = true
-
-# --- Bell --------------------------------------------------------------------
-# WezTerm: config.audible_bell = "Disabled"
-#          config.visual_bell = { fade_in_duration_ms = 0, fade_out_duration_ms = 0,
-#                                 target = "CursorColor" }
-# Alacritty has no audible bell and no visual-bell fade/target controls. A zero
-# duration disables the visual bell flash (no bell.command is configured).
 [bell]
+command = "None"
 duration = 0
 
-# --- Keyboard ----------------------------------------------------------------
-# WezTerm disables default assignments for these keys so the terminal/app
-# receives them. Alacritty's ReceiveChar removes the default binding and allows
-# the key to be received as input (the closest equivalent).
-#
-# WezTerm: config.enable_kitty_keyboard = true
-# Alacritty enables the Kitty keyboard protocol unconditionally (no config key).
-#
-# Unset defaults / pass-through bindings (Linux has no built-in Alt+Enter
-# fullscreen or Ctrl+Shift+Left/Right window bindings; these are declarative).
-[[keyboard.bindings]]
-key = "Return"
-mods = "Alt"
-action = "ReceiveChar"
+[colors]
+draw_bold_text_with_bright_colors = true
 
-[[keyboard.bindings]]
-key = "Left"
-mods = "Control|Shift"
-action = "ReceiveChar"
+# Keep the background black while taking the foreground and ANSI colours from Mocha.
+[colors.primary]
+background = "0x000000"
 
-[[keyboard.bindings]]
-key = "Right"
-mods = "Control|Shift"
-action = "ReceiveChar"
+[selection]
+semantic_escape_chars = ",│`|:\"' ()[]{}<>\t"
+save_to_clipboard = true
 
-# --- Mouse -------------------------------------------------------------------
-# WezTerm binds Right/Middle down (no mods) to PasteFrom("Clipboard") and, when
-# mouse reporting is active, Shift+Left/Right/Middle selection/paste helpers.
-# Alacritty mouse bindings trigger on button press (or wheel) only -- there is no
-# release/drag trigger, no Nop action, no per-mouse_reporting selector, and no
-# SelectText/ExtendSelection mouse action. These cover the direct paste bindings;
-# the Shift+* mouse_reporting-specific WezTerm bindings have no Alacritty
-# equivalent and are intentionally omitted.
-#
-# WezTerm: config.bypass_mouse_reporting_modifiers = "ALT"
-# Alacritty hardcodes Shift as the mouse-reporting bypass modifier (not
-# configurable). Shift-held mouse events bypass app mouse reporting, so these
-# no-mod bindings still apply when Shift is the bypass modifier.
-#
-# WezTerm: config.swallow_mouse_click_on_window_focus = true
-# No Alacritty equivalent (focus-click is not configurable as a swallow action).
-[[mouse.bindings]]
-mouse = "Right"
-action = "Paste"
+[cursor]
+style = { shape = "Block", blinking = "Never" }
+unfocused_hollow = true
+thickness = 0.15
 
-[[mouse.bindings]]
-mouse = "Middle"
-action = "Paste"
+# Shift+right-click pastes. Bare right-click reaches tmux in mouse mode.
+[mouse]
+hide_when_typing = true
+bindings = [
+  { mouse = "Middle", mods = "None", action = "PasteSelection" },
+  { mouse = "Right", mods = "Shift", action = "Paste" },
+]
 
-# --- WezTerm-only settings (no Alacritty equivalent) -------------------------
-# config.exit_behavior = "Close"
-#   Alacritty exits on window close by default (no config key).
-# config.adjust_window_size_when_changing_font_size = false
-#   Alacritty font-size actions do not resize the window (no config key).
-# config.hide_tab_bar_if_only_one_tab = true
-#   Alacritty has no tab bar.
-# config.window_close_confirmation = "NeverPrompt"
-#   Alacritty has no close-confirmation prompt (no config key).
-# config.swallow_mouse_click_on_window_focus = true
-#   No Alacritty equivalent (see mouse note above).
-# config.bypass_mouse_reporting_modifiers = "ALT"
-#   Hardcoded to Shift in Alacritty (see mouse note above).
+[keyboard]
+bindings = [
+  { key = "Paste", mods = "None", action = "Paste" },
+  { key = "Copy", mods = "None", action = "Copy" },
+  { key = "L", mods = "Control", action = "ClearLogNotice" },
+  { key = "L", mods = "Control", mode = "~Vi", chars = "\f" },
+  { key = "PageUp", mods = "Shift", mode = "~Alt", action = "ScrollPageUp" },
+  { key = "PageDown", mods = "Shift", mode = "~Alt", action = "ScrollPageDown" },
+  { key = "Home", mods = "Shift", mode = "~Alt", action = "ScrollToTop" },
+  { key = "End", mods = "Shift", mode = "~Alt", action = "ScrollToBottom" },
+  { key = "V", mods = "Control|Shift", action = "Paste" },
+  { key = "C", mods = "Control|Shift", action = "Copy" },
+  { key = "F", mods = "Control|Shift", action = "SearchForward" },
+  { key = "B", mods = "Control|Shift", action = "SearchBackward" },
+  { key = "C", mods = "Control|Shift", mode = "Vi", action = "ClearSelection" },
+  { key = "Return", mods = "Shift", chars = "\u001B\r" },
+  { key = "=", mods = "Control", action = "IncreaseFontSize" },
+  { key = "Plus", mods = "Control", action = "IncreaseFontSize" },
+  { key = "-", mods = "Control", action = "DecreaseFontSize" },
+  { key = "Minus", mods = "Control", action = "DecreaseFontSize" },
+  { key = "Key0", mods = "Control", action = "ResetFontSize" },
+  { key = "Return", mods = "Alt", action = "None" },
+  # Let tmux handle Ctrl+Shift+Left and Ctrl+Shift+Right.
+  { key = "Left", mods = "Control|Shift", action = "ReceiveChar" },
+  { key = "Right", mods = "Control|Shift", action = "ReceiveChar" },
+]

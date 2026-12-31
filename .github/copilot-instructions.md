@@ -50,6 +50,9 @@ PTY by `tests/install-env-tcsh`.
 
 Automation passes `-y` to `./loadout install` (non-TTY stdin aborts).
 
+For Alacritty profile edits, run `tests/install-alacritty-2d`. It verifies
+that `env-alacritty` installs its imported palette in a fresh HOME.
+
 ## Commit Rule
 
 Before every commit, sync the cold-start docs (README.md, AGENTS.md, this file,
