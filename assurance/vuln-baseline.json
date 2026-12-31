@@ -7,6 +7,12 @@
         "GHSA-rr9w-vmjp-9cg9"
       ],
       "reason": "No fixed version published (2026-12-27). A process crash only: ImageMath integer division or modulo of INT32_MIN by -1. cicwave (via matplotlib) and python-loaded ship pillow; users' own python-loaded code could reach it only by running ImageMath with a -1 divisor on an untrusted 32-bit image. Update pillow when a fixed release exists."
+    },
+    "bleach@6.4.0": {
+      "advisories": [
+        "GHSA-g75f-g53v-794x"
+      ],
+      "reason": "Approved 2026-12-31. No fixed release is published. Email linkification of untrusted input with parse_email=True can exhaust CPU. Bundled nbconvert uses bleach.clean and does not invoke the affected option. Custom consumers remain exposed; reassess when a fix is available."
     }
   }
 }
