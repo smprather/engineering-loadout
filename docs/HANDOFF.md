@@ -13,6 +13,18 @@ a sync target:
 - `docs/archive/2026-09-04-enhancement-request-permissions-management.md` -- the
   permissions-management request fielded and implemented 2026-09-04
 
+## 2026-12-30 -- Alacritty profile and palette
+
+`env-alacritty` now carries the portable Alacritty profile and depends on
+`env-alacritty-mocha` for its imported Catppuccin Mocha palette. Keep both
+as individual managed files so a reinstall preserves other palettes. The
+only configured family is Hack Nerd Font Mono (11 pt, all four faces).
+`font-hack` supplies it on machines that need it. The profile pins a black
+background and `TERM=xterm-256color`. The host supplies display scaling, and
+Alacritty uses its default title, window class and working directory.
+`tests/install-alacritty-2d` installs the profile in a fresh HOME and checks
+the imported file and both child shells under Xvfb.
+
 ## 2026-12-28 -- GTK terminal children and tcsh cd options
 
 The integration and wheel fixes below landed on main in #32 and #33. This

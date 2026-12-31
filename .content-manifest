@@ -372,7 +372,6 @@ sha256  146d5b3cd0b4a14c72900fda8ce8ce96707e86bf781a33a7562ab6142860f9e9  payloa
 sha256  148a27e0d4ce914af127e98255269ec9c1e25d93c739764da5825989b2b79b4f  payload/treesitter/prebuilt/linux-x86_64-glibc/parser/gitattributes.so.xz
 sha256  149535a60eceb1254b4f1628551112f5c81ed0dd755a54ee5a61dacd1038f84e  payload/treesitter/vendor/nvim-treesitter/tests/indent/c_spec.lua
 sha256  14aea904ed700b97e891ae699cf761ea6567ba403a319b729b36dd75b1d6fa6c  payload/el8.x86_64.glibc2p28/runtime/pyright.tar.xz
-sha256  14b23208c2477c4e08b758f5fdadc9f18f0aef6677ad1adcc5a663d53fa179d8  payload/packages.json
 sha256  14c90b8e30b0bc2690e3442a3af5488b719aa2e46a55ec539ff0c109c1c18730  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/javadoc/highlights.scm
 sha256  14c90b8e30b0bc2690e3442a3af5488b719aa2e46a55ec539ff0c109c1c18730  payload/treesitter/vendor/nvim-treesitter/runtime/queries/javadoc/highlights.scm
 sha256  14c9ab7bf4ca9f911abbd960a793686b5962de24aae4dfbc65c5bbac3fc093aa  payload/el8.x86_64.glibc2p28/lib64/libffi.so.6.xz
@@ -389,6 +388,7 @@ sha256  158d21527d5e43b9f17dc12c11114ad25babf08f9bf230a22473fc5a7824bbf4  payloa
 sha256  158d21527d5e43b9f17dc12c11114ad25babf08f9bf230a22473fc5a7824bbf4  payload/treesitter/vendor/nvim-treesitter/runtime/queries/slim/folds.scm
 sha256  15a3ebc0f43c2d0a50eeafea25e19046c68398e487b9f1f5b517f7c0f40f976a  payload/el8.x86_64.glibc2p28/wheels/asttokens-3.0.1-py3-none-any.whl
 sha256  15c3d230a9dc09ecdb7dc56db91f4a31be21d591949a524cdc371b750f23bf3d  payload/treesitter/prebuilt/linux-x86_64-glibc/parser/agda.so.xz
+sha256  15ca60d31f4477cbc4ad769c1d82fa8ddc26deeaf504bf72d3a663d609409a03  payload/installed-sizes.json
 sha256  15decc0fe293d9e3f924bd483f3d76f3d0ff26845112a470e3f8842fec2c82a1  payload/el8.x86_64.glibc2p28/wheels/websockets-17.3-cp315-cp315-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl
 sha256  15e6782b7b1319029e385f7b89ae23309e8465ef2a628c1d60f3e1ba3038a541  payload/treesitter/prebuilt/linux-x86_64-glibc/parser/superhtml.so.xz
 sha256  15ed96a41d97e00bc4a3c970f1b9b834ec282f0b069ed962b4a55d56c0dfef89  payload/treesitter/vendor/nvim-treesitter/doc/nvim-treesitter.txt
@@ -1453,6 +1453,7 @@ sha256  54684f51520e95876d0d87a0a6e36b5b9603606f45a6735c4a5bfe4be08a69fe  payloa
 sha256  547945486ea029de5d3a0e51a145f367acbc0054cb728d338d7d82bf95f68434  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/vim/injections.scm
 sha256  547945486ea029de5d3a0e51a145f367acbc0054cb728d338d7d82bf95f68434  payload/treesitter/vendor/nvim-treesitter/runtime/queries/vim/injections.scm
 sha256  549673fca8077f7ef210fe8433b2f4e199c08a2d12e3bac9e322050fcf72eaf8  payload/treesitter/vendor/nvim-treesitter/tests/indent/c/array.c
+sha256  549a7e2520fa5d9ce5c8cfd5f4575e81e8acbf328d6c9270df2daf73301c341f  payload/packages.json
 sha256  54d27757b99eb6bdc473502425ac5f14e2c5e9e005fec5552269bc1e2f49e779  payload/treesitter/prebuilt/linux-x86_64-glibc/parser-info/soql.lua
 sha256  54e200ca81c091db25703795831910fb4e8600a15f0177cae158d8110698b0ff  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/jsdoc/highlights.scm
 sha256  54e200ca81c091db25703795831910fb4e8600a15f0177cae158d8110698b0ff  payload/treesitter/vendor/nvim-treesitter/runtime/queries/jsdoc/highlights.scm
@@ -3827,7 +3828,6 @@ sha256  dfc9baf3e682e325f27326f3776b954413c8565cbc749f99b42349455b60737b  payloa
 sha256  dfe61366bf376b6717a3849eb219620aa1988fc58ae977738ecaaca4308e247b  payload/treesitter/prebuilt/linux-x86_64-glibc/queries/cmake/folds.scm
 sha256  dfe61366bf376b6717a3849eb219620aa1988fc58ae977738ecaaca4308e247b  payload/treesitter/vendor/nvim-treesitter/runtime/queries/cmake/folds.scm
 sha256  dfeb49ad0a636b613c2dcdc303422dd1ce5a65d95d97145cf4568173c61f262d  payload/el8.x86_64.glibc2p28/runtime/clang-headers.tar.xz
-sha256  dffb0df89e21ad63b529fc75c06ae8ebe9c5d92fc3c047a8a940cb78c4da65e8  payload/installed-sizes.json
 sha256  dffedccb6d66603096647b2c534b7888d068b70b80492a0084c2af0cbca3a4b7  payload/el8.x86_64.glibc2p28/runtime/pdftotext.tar.xz
 sha256  e07cdf27a841d063e77603f803f08aabc7a4ca2f176c444a7fa1f22290572ac9  payload/el8.x86_64.glibc2p28/runtime/bash-docs.tar.xz
 sha256  e07de8473b7191d633a265e1d5687fb8bd7ffca1e5a87270a150290b1a98fdb6  payload/el8.x86_64.glibc2p28/bin/clang++.xz

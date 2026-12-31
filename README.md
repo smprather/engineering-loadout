@@ -489,8 +489,13 @@ Alacritty fork that draws on the CPU. It is optional and reads the
 `env-alacritty` config:
 
 ```bash
-./loadout install alacritty-2d env-alacritty
+./loadout install alacritty-2d env-alacritty font-hack
 ```
+
+The profile uses Hack Nerd Font Mono at 11 pt, Catppuccin Mocha on a black
+background, and a 100 × 30 window. `env-alacritty` pulls in its theme. You can
+omit `font-hack` if the machine already has Hack Nerd Font Mono. Shift+right-click
+pastes and a plain right-click reaches tmux when mouse reporting is active.
 
 WezTerm *shell integration* (semantic zones / OSC 7 cwd / user vars) is vendored at
 `envs/bash/global/wezterm/wezterm.sh` and sourced by the bash config from
